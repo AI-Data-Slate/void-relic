@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:ip": "node scripts/check-ip.mjs",
-    "check:data": "node scripts/check-data-cli.mjs",
+    "check:data": "vite-node scripts/check-data.ts",
+    "sim": "vite-node scripts/sim.ts",
     "check": "npm run lint && npm run typecheck && npm run test && npm run check:ip && npm run check:data"
   },
   "devDependencies": {

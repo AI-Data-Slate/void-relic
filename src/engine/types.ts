@@ -66,8 +66,14 @@ export interface CardDef {
   ops: Op[];
   exhaust?: boolean;
   power?: PowerDef;
-  /** Copies in the starter deck (default 1). */
+  /** Copies in the starter deck (default 1; content sets 0 for cards earned later). */
   count?: number;
+  /** Presentation / reward metadata (ignored by the engine). */
+  rarity?: 'common' | 'uncommon' | 'rare';
+  text?: string;
+  flavour?: string;
+  /** Id of the base card when this def is an upgraded version. */
+  upgradeOf?: string;
 }
 
 export interface CardInstance {
@@ -107,6 +113,9 @@ export interface EnemyDef {
   pattern: Intent[];
   /** `cycle` (default) walks the pattern; `random` picks with the RNG. */
   patternMode?: 'cycle' | 'random';
+  tier?: 'normal' | 'elite' | 'boss';
+  /** When this unit would die, it transforms into `enemy` instead (boss phases). See encounter.ts. */
+  nextPhase?: { enemy: string; spawn?: { enemy: string; rank: Rank }[]; dread?: number };
 }
 
 export interface AfflictionDef {
@@ -190,6 +199,7 @@ export type EventType =
   | 'bleed'
   | 'dread'
   | 'affliction'
+  | 'phase'
   | 'win'
   | 'lose';
 
