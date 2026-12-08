@@ -1,5 +1,7 @@
 import './ui/theme/theme.css';
 import './style.css';
+import './ui/combat/cinematic.css';
+import './ui/endings.css';
 import './ui/combat/combat.css';
 import './ui/map/map.css';
 import './ui/nodes/nodes.css';
@@ -26,5 +28,5 @@ if (fight) {
   };
   start();
 } else {
-  startApp(mount, GAME_DATA);
+  startApp(mount, GAME_DATA, { short: params.get('route') === 'short' });
 }

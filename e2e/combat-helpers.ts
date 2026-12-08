@@ -15,9 +15,24 @@ async function pickCard(page: Page) {
 }
 
 /** Play the whole fight with the mouse only. Returns the number of turns taken. */
-export async function winWithMouse(page: Page, onMidFight?: () => Promise<void>): Promise<number> {
+export async function winWithMouse(
+  page: Page,
+  onMidFight?: () => Promise<void>,
+  onPhase?: () => Promise<void>,
+): Promise<number> {
   let midDone = false;
+  let phaseDone = false;
   for (let step = 0; step < MAX_STEPS && !(await isOver(page)); step++) {
+    if (
+      !phaseDone &&
+      (await page
+        .getByTestId('phase-banner')
+        .isVisible()
+        .catch(() => false))
+    ) {
+      phaseDone = true;
+      if (onPhase) await onPhase();
+    }
     const card = await pickCard(page);
     if (!card) {
       await page.getByRole('button', { name: /End Turn/ }).click();
@@ -29,12 +44,28 @@ export async function winWithMouse(page: Page, onMidFight?: () => Promise<void>)
       await onMidFight();
     }
     if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
-      await page.locator('.unit.targetable').first().click();
+      const target = page.locator('.unit.targetable').first();
+      if (await target.count()) {
+        await target.click();
+      } else {
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: /End Turn/ }).click();
+      }
     } else {
       await card.click(); // self / no-target cards: second click plays
     }
   }
   await expect(result(page)).toBeVisible();
+  return Number(await page.locator('.combat').getAttribute('data-turn'));
+}
+
+/** End turns until the party falls. Returns the number of turns survived. */
+export async function loseWithMouse(page: Page): Promise<number> {
+  for (let step = 0; step < MAX_STEPS && !(await isOver(page)); step++) {
+    await page.getByRole('button', { name: /End Turn/ }).click();
+  }
+  await expect(result(page)).toBeVisible();
+  expect(result(page)).toHaveAttribute('data-outcome', 'lost');
   return Number(await page.locator('.combat').getAttribute('data-turn'));
 }
 

@@ -8,11 +8,11 @@ import { makeReward } from './rewards';
 import { finishRemoval, makeShop } from './shop';
 import { STARTING_SCRAP, type FightTier, type Journey } from './types';
 
-export function newJourney(data: GameData, seed: string): Journey {
+export function newJourney(data: GameData, seed: string, floorCount?: number): Journey {
   return {
     version: 1,
     seed,
-    map: generateMap(seed),
+    map: generateMap(seed, floorCount),
     at: null,
     visited: [],
     run: createRun(data.content, seed),
@@ -90,7 +90,8 @@ export function winFight(data: GameData, j: Journey, run: RunState, st: CombatSt
   j.node = makeReward(data, j, node.kind as FightTier, node.bonusOffers ?? 0);
 }
 
-export function loseFight(j: Journey): void {
+export function loseFight(j: Journey, run?: RunState, st?: CombatState): void {
+  if (run && st) finishCombat(run, st);
   j.status = 'lost';
   j.node = null;
 }

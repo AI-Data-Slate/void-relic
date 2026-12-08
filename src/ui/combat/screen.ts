@@ -50,6 +50,7 @@ export function mountCombat(
       <div class="side enemies" aria-label="Enemies"></div>
     </section>
     <div class="status-line" role="status" aria-live="polite"></div>
+    <div class="phase-banner" data-testid="phase-banner" role="status" aria-live="assertive" hidden></div>
     <footer class="console">
       <div class="left-console">
         <div class="energy-orb" role="img"><b class="energy-now"></b><span>/${MAX_ENERGY}</span></div>

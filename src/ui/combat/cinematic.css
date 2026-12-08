@@ -1,0 +1,82 @@
+/* Boss phase-change beat: an SVG fracture behind the battlefield. */
+.phase-banner {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  top: 38%;
+  width: min(34rem, 88vw);
+  padding: 1.1rem 1.6rem;
+  transform: translate(-50%, -50%);
+  color: #fff4dd;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  letter-spacing: 0.09em;
+  text-align: center;
+  text-shadow:
+    0 0.12rem 0 #000,
+    0 0 0.7rem #000,
+    0 0 0.3rem #000;
+  background: linear-gradient(
+    90deg,
+    rgb(11 10 9 / 95%),
+    rgb(24 16 12 / 97%) 10%,
+    rgb(24 16 12 / 97%) 90%,
+    rgb(11 10 9 / 95%)
+  );
+  border-top: 0.2rem solid var(--torch);
+  border-bottom: 0.2rem solid var(--torch);
+  box-shadow: 0 0 2rem rgb(0 0 0 / 85%);
+  pointer-events: none;
+}
+
+.phase-banner[hidden] {
+  display: none;
+}
+
+.phase-banner::before {
+  content: '';
+  position: absolute;
+  inset: -0.6rem 10%;
+  border: 0.1rem solid rgb(232 163 61 / 55%);
+  clip-path: polygon(
+    0 10%,
+    18% 45%,
+    8% 90%,
+    42% 62%,
+    54% 100%,
+    72% 55%,
+    100% 78%,
+    84% 12%,
+    52% 36%
+  );
+  opacity: 0.7;
+}
+
+.phase-banner.phase-show {
+  animation: phase-reveal 2.6s ease-out forwards;
+}
+
+@keyframes phase-reveal {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.02);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phase-banner.phase-show {
+    animation: none;
+  }
+}
