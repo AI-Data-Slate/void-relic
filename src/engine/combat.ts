@@ -151,7 +151,7 @@ export function spawnEnemy(st: CombatState, enemyId: string, rank: Rank, ambush 
 
 // ---- turns ----------------------------------------------------------------
 
-function startTurn(st: CombatState): void {
+export function startTurn(st: CombatState): void {
   st.turn += 1;
   st.phase = 'player';
   st.energy = MAX_ENERGY;

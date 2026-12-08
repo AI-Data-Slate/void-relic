@@ -7,3 +7,4 @@ package-lock.json
 *.svg
 PLAN.md
 LICENSE
+docs/balance.md

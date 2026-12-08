@@ -1,0 +1,68 @@
+import type { RelicDef } from './types';
+
+export const RELICS: RelicDef[] = [
+  {
+    id: 'emberLantern',
+    name: 'Ember Lantern',
+    rarity: 'common',
+    text: 'Every hero starts each fight with 3 Block.',
+    flavour: 'It still burns. Nobody wants to ask what it is burning.',
+    combatStart: [{ op: 'block', target: 'allAllies', amount: 3 }],
+  },
+  {
+    id: 'dampenerCoil',
+    name: 'Dampener Coil',
+    rarity: 'uncommon',
+    text: "Bastion's Recoil is reduced by 2 (minimum 1).",
+    flavour: 'Salvaged from a lift that never stopped, only slowed.',
+    modifiers: { recoilReduction: 2 },
+  },
+  {
+    id: 'surgeonsSigil',
+    name: "Surgeon's Sigil",
+    rarity: 'uncommon',
+    text: 'Ferrum repairs 2 more Integrity.',
+    flavour: 'Stamped into the staff by a hand that knew exactly what it was doing.',
+    modifiers: { repairBonus: 2 },
+  },
+  {
+    id: 'hoardersSatchel',
+    name: "Hoarder's Satchel",
+    rarity: 'common',
+    text: 'Gain 25% more scrap from fights.',
+    flavour: 'Heavy. Every pocket has another pocket.',
+    modifiers: { scrapPct: 25 },
+  },
+  {
+    id: 'crackedOptic',
+    name: 'Cracked Optic',
+    rarity: 'uncommon',
+    text: 'Draw 1 extra card on the first turn of each fight.',
+    flavour: 'Nine insists the crack helps him see around corners.',
+    modifiers: { startDraw: 1 },
+  },
+  {
+    id: 'broodGlassShard',
+    name: 'Brood-Glass Shard',
+    rarity: 'rare',
+    text: 'Enemies start each fight with 1 Vulnerable.',
+    flavour: 'Cold to the touch. The swarm will not look at it.',
+    combatStart: [{ op: 'applyStatus', target: 'allFoes', status: 'vulnerable', stacks: 1 }],
+  },
+  {
+    id: 'candleStub',
+    name: 'Candle Stub',
+    rarity: 'common',
+    text: 'Shrines lower Dread by an extra 15.',
+    flavour: 'Lit once, long ago, for someone who did not come back.',
+    modifiers: { shrineDread: 15 },
+  },
+  {
+    id: 'luckyTooth',
+    name: 'Suspiciously Familiar Tooth',
+    rarity: 'rare',
+    text: 'Every hero starts each fight with 1 Strength.',
+    flavour: '"Not MINE, obviously," says Nine. "Damn. Maybe mine."',
+    combatStart: [{ op: 'applyStatus', target: 'allAllies', status: 'strength', stacks: 1 }],
+  },
+];
