@@ -13,3 +13,19 @@ cards.
 - All names, enemies and card text are original. CI rejects franchise terms.
 
 License: MIT (code and original art).
+
+## Development
+
+```sh
+npm ci
+npm run dev
+npm run check       # lint + typecheck + unit tests + IP gate + data gate
+npx playwright test # e2e (requires npx playwright install chromium)
+```
+
+`npm run check:ip` scans game sources and docs for forbidden franchise terms; the definitions live in
+`PLAN.md` and `scripts/banned-terms.mjs`, which are excluded from the scan.
+
+## Deploy
+
+Pushes to `main` build with `VITE_BASE=/void-relic/` and deploy to GitHub Pages via Actions.
