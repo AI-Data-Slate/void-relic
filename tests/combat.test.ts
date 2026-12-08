@@ -360,16 +360,101 @@ describe('taunt / guard redirect', () => {
 });
 
 describe('statuses lifecycle', () => {
-  it('turn statuses clear at end of turn', () => {
+  it('round statuses lose one stack per round, not the whole status', () => {
     const { st } = newCombat();
     const bastion = heroFor(st, 'bastion')!;
-    bastion.statuses.strength = 1;
+    bastion.statuses.strength = 3;
     bastion.statuses.vulnerable = 1;
-    bastion.statuses.weak = 1;
     endTurn(st);
-    expect(bastion.statuses.strength).toBeUndefined();
+    expect(bastion.statuses.strength).toBe(2);
     expect(bastion.statuses.vulnerable).toBeUndefined();
-    expect(bastion.statuses.weak).toBeUndefined();
+  });
+
+  it('weak on an enemy still applies to its attack this round', () => {
+    const { st } = newCombat();
+    const foe = enemies(st)[0];
+    foe.statuses.weak = 1;
+    const target = heroFor(st, 'bastion')!;
+    const before = target.hp;
+    endTurn(st);
+    expect(before - target.hp).toBe(3); // 4 - ceil(4*0.25) = 3
+  });
+
+  it('enemy self-strength survives into its next attack', () => {
+    const { st } = newCombat();
+    for (const e of enemies(st)) e.dead = true;
+    const turret = spawnEnemy(st, 'turret', 1);
+    turret.step = 1; // Charge next
+    turret.statuses = {};
+    turret.intent = st.content.enemies.turret.pattern[1];
+    endTurn(st); // Charge: +2 strength, decays to 1
+    expect(turret.statuses.strength).toBe(1);
+  });
+
+  it('hand is discarded at end of turn and redrawn to 5', () => {
+    const { st } = newCombat();
+    const total = st.draw.length + st.hand.length;
+    for (const e of enemies(st)) e.hp = e.maxHp = 999;
+    endTurn(st);
+    expect(st.hand).toHaveLength(5);
+    // Deck conservation: nothing is created or destroyed across piles.
+    expect(st.draw.length + st.discard.length + st.hand.length).toBe(total);
+  });
+
+  it('negative dread reduces the meter', () => {
+    const { content, st } = newCombat();
+    st.dread = 50;
+    const c = cardIn(content, 'calming');
+    give(st, c);
+    playCard(st, c);
+    expect(st.dread).toBe(35);
+  });
+
+  it('corrode shreds block gained and decays', () => {
+    const { content, st } = newCombat();
+    const bastion = heroFor(st, 'bastion')!;
+    bastion.statuses.corrode = 3;
+    const c = cardIn(content, 'shield'); // 7 block
+    give(st, c);
+    playCard(st, c, bastion.id);
+    expect(bastion.block).toBe(4);
+    endTurn(st);
+    expect(bastion.statuses.corrode).toBe(2);
+  });
+
+  it('multi-hit stops once the target is dead (one death event)', () => {
+    const { content, st } = newCombat();
+    const foe = enemies(st)[0];
+    foe.hp = 3;
+    const c = cardIn(content, 'volley');
+    give(st, c);
+    playCard(st, c, foe.id);
+    expect(st.log.filter((e) => e.type === 'death')).toHaveLength(1);
+  });
+
+  it('taunt does not redirect area attacks', () => {
+    const { st } = newCombat();
+    for (const e of enemies(st)) e.dead = true;
+    const foe = spawnEnemy(st, 'skitterling', 1);
+    foe.intent = {
+      id: 'aoe',
+      name: 'Sweep',
+      mode: 'all',
+      ops: [{ op: 'damage', target: 'allFoes', amount: 3 }],
+    };
+    heroFor(st, 'bastion')!.statuses.taunt = 1;
+    const ferrum = heroFor(st, 'ferrum')!;
+    const before = ferrum.hp;
+    endTurn(st);
+    expect(before - ferrum.hp).toBe(3);
+  });
+
+  it('unit ids cannot collide', () => {
+    const { st } = newCombat();
+    const a = spawnEnemy(st, 'skitterling', 1);
+    const b = spawnEnemy(st, 'skitterling', 2);
+    expect(a.id).not.toBe(b.id);
+    expect(a.id).toContain('#');
   });
 
   it('bleed ticks then decrements', () => {

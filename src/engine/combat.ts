@@ -125,7 +125,7 @@ function makeHeroUnit(content: Content, _iid: number, defId: string, rank: Rank)
 export function spawnEnemy(st: CombatState, enemyId: string, rank: Rank, ambush = false): Unit {
   const def = st.content.enemies[enemyId];
   const unit: Unit = {
-    id: `${def.id}${st.nextUnitId++}`,
+    id: `${def.id}#${st.nextUnitId++}`,
     defId: def.id,
     name: def.name,
     side: 'enemy',
@@ -177,10 +177,11 @@ function startTurn(st: CombatState): void {
 export function endTurn(st: CombatState): void {
   if (st.phase !== 'player') return;
   st.phase = 'enemy';
-  clearTurnStatuses(st);
+  discardHand(st);
   runEnemyTurn(st);
   handleBleed(st);
   decrementStatuses(st);
+  decayRoundStatuses(st);
   for (const u of st.units) u.skipping = false;
 
   const left = heroesLeft(st);
@@ -332,7 +333,7 @@ export function playCard(st: CombatState, card: CardInstance, targetId?: string)
       ops: def.power.ops,
     });
   }
-  if (def.exhaust) exhaustCard(st, card);
+  if (def.exhaust || def.power) exhaustCard(st, card);
   else discardCard(st, card);
 
   if (enemiesAlive(st) === 0) {
@@ -414,9 +415,10 @@ function applyDamage(
   amount: number,
   ignoreBlock: boolean,
   kind: 'damage' | 'heat' | 'recoil' | 'bleed',
+  redirect = true,
 ): void {
-  if (amount <= 0) return;
-  const redirected = redirectIncoming(st, actor, target);
+  if (amount <= 0 || target.dead || target.downed) return;
+  const redirected = redirect ? redirectIncoming(st, actor, target) : target;
   if (redirected.id !== target.id) {
     log(st, { type: 'redirect', from: target.id, to: redirected.id });
     target = redirected;
@@ -464,6 +466,10 @@ function markFelled(st: CombatState, u: Unit, _attacker: Side): void {
 }
 
 function gainBlock(st: CombatState, unit: Unit, amount: number): void {
+  if (amount <= 0) return;
+  const shred = Math.min(unit.statuses.corrode ?? 0, amount);
+  if (shred > 0) log(st, { type: 'block', id: unit.id, amount: shred, shredded: true });
+  amount -= shred;
   if (amount <= 0) return;
   unit.block = Math.min(MAX_BLOCK_CAP, unit.block + amount);
   log(st, { type: 'block', id: unit.id, amount, gained: true });
@@ -514,10 +520,14 @@ function handleBleed(st: CombatState): void {
 
 // ---- status lifecycle -----------------------------------------------------
 
-function clearTurnStatuses(st: CombatState): void {
+/** Strength/Vulnerable/Weak/Corrode lose one stack at the end of each full round (after enemies act). */
+function decayRoundStatuses(st: CombatState): void {
   for (const u of st.units) {
-    for (const s of ['strength', 'vulnerable', 'weak'] as StatusId[]) {
-      if (u.statuses[s] !== undefined) delete u.statuses[s];
+    for (const s of ['strength', 'vulnerable', 'weak', 'corrode'] as StatusId[]) {
+      const cur = u.statuses[s] ?? 0;
+      if (cur <= 0) continue;
+      if (cur - 1 <= 0) delete u.statuses[s];
+      else u.statuses[s] = cur - 1;
     }
   }
 }
@@ -645,19 +655,28 @@ export function resolveOp(
   }
   if ('target' in op) {
     const targets = targetUnits(st, op.target, actor, chosen);
+    const single = op.target === 'chosen' || op.target === 'randomFoe';
     for (const t of targets) {
-      resolveTargetedOp(st, op, actor, t, xPay);
+      resolveTargetedOp(st, op, actor, t, xPay, single);
     }
   }
 }
 
-function resolveTargetedOp(st: CombatState, op: Op, actor: Unit, t: Unit, xPay: number): void {
+function resolveTargetedOp(
+  st: CombatState,
+  op: Op,
+  actor: Unit,
+  t: Unit,
+  xPay: number,
+  redirect: boolean,
+): void {
   switch (op.op) {
     case 'damage': {
       const amount = evalValue(actor, xPay, op.amount);
       const hits = op.hits ?? 1;
       for (let i = 0; i < hits; i++) {
-        applyDamage(st, actor, t, amount, op.ignoreBlock ?? false, 'damage');
+        if (t.dead || t.downed) break;
+        applyDamage(st, actor, t, amount, op.ignoreBlock ?? false, 'damage', redirect);
       }
       break;
     }
@@ -727,11 +746,11 @@ function repairUnit(st: CombatState, unit: Unit, amount: number): void {
 // ---- Dread ----------------------------------------------------------------
 
 export function raiseDread(st: CombatState, amount: number): void {
-  if (amount <= 0) return;
+  if (amount === 0) return;
   const before = st.dread;
-  st.dread = Math.min(DREAD_MAX, st.dread + amount);
+  st.dread = Math.max(0, Math.min(DREAD_MAX, st.dread + amount));
   log(st, { type: 'dread', amount: st.dread - before, total: st.dread });
-  if (st.dread >= DREAD_MAX) triggerAffliction(st);
+  if (amount > 0 && st.dread >= DREAD_MAX) triggerAffliction(st);
 }
 
 function triggerAffliction(st: CombatState): void {
