@@ -36,7 +36,12 @@ body::after {
   inset: 0;
   z-index: 90;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 46%, transparent 55%, rgb(0 0 0 / 82%) 100%);
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    transparent 62%,
+    rgb(0 0 0 / 38%) 88%,
+    rgb(0 0 0 / 62%) 100%
+  );
 }
 
 .grit-defs {

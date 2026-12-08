@@ -7,10 +7,10 @@ export function gritDefs(): string {
 <svg class="grit-defs" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <filter id="grit-film" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" seed="7" result="noise"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
       <feColorMatrix in="noise" type="saturate" values="0" result="mono"/>
       <feComponentTransfer in="mono" result="grain">
-        <feFuncA type="linear" slope="0.16"/>
+        <feFuncA type="linear" slope="0.08"/>
       </feComponentTransfer>
       <feBlend in="SourceGraphic" in2="grain" mode="multiply"/>
     </filter>
