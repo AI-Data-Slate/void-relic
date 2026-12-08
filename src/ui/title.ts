@@ -1,7 +1,15 @@
 import { gritDefs } from './theme/defs';
 import { STRINGS } from '../data/strings';
 
-export function titleScreen(): HTMLElement {
+export interface TitleOpts {
+  /** A resumable run is saved. */
+  hasSave: boolean;
+  /** Start a new run; `seed` is empty when the player left the field blank. */
+  onNew(seed: string): void;
+  onContinue(): void;
+}
+
+export function titleScreen(opts: TitleOpts): HTMLElement {
   const root = document.createElement('main');
   root.className = 'title-screen';
   root.innerHTML = `
@@ -21,13 +29,24 @@ export function titleScreen(): HTMLElement {
         </svg>
         <p class="title-card-text">A party boards the dark. Something aboard has been waiting.</p>
       </div>
-      <button class="begin-button" type="button">${STRINGS.beginRun}</button>
-      <p class="title-hint" role="status">Run preparation is not yet available.</p>
+      <div class="title-actions">
+        ${opts.hasSave ? '<button class="begin-button continue-button" type="button">Continue</button>' : ''}
+        <button class="begin-button new-button" type="button">${STRINGS.beginRun}</button>
+        <label class="seed-field">Seed
+          <input class="seed-input" name="seed" type="text" autocomplete="off" spellcheck="false" placeholder="random" maxlength="40" />
+        </label>
+      </div>
+      <p class="title-hint" role="status">${opts.hasSave ? 'A run is waiting in the dark.' : 'Leave the seed blank for a random run.'}</p>
     </div>`;
-  const button = root.querySelector<HTMLButtonElement>('.begin-button');
-  button?.addEventListener('click', () => {
-    const hint = root.querySelector<HTMLElement>('.title-hint');
-    if (hint) hint.textContent = 'The airlock stays sealed for now.';
+  const input = root.querySelector<HTMLInputElement>('.seed-input');
+  const start = (): void => opts.onNew(input?.value.trim() ?? '');
+  root.querySelector('.new-button')?.addEventListener('click', start);
+  root.querySelector('.continue-button')?.addEventListener('click', opts.onContinue);
+  input?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    // Swallow the keypress so it cannot also activate the node focused by the next screen.
+    e.preventDefault();
+    start();
   });
   return root;
 }

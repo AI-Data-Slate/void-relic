@@ -1,0 +1,52 @@
+import type { RunMap } from '../engine/map';
+import type { RunState } from '../engine/types';
+
+/** An interactive choice an effect leaves for the player (deck pickers). */
+export type PendingPick =
+  | { kind: 'offer'; cards: string[] }
+  /** `price` is charged only when a card is actually removed (shop). */
+  | { kind: 'remove'; price?: number; cancellable?: boolean }
+  | { kind: 'upgrade' };
+
+export interface ShopItem {
+  id: string;
+  price: number;
+  sold: boolean;
+}
+
+export type FightTier = 'fight' | 'elite' | 'boss';
+
+export interface NodeState {
+  nodeId: string;
+  kind: FightTier | 'event' | 'shop' | 'shrine' | 'reward';
+  /** Fight nodes: the encounter being fought. */
+  encounter?: string;
+  /** Fight nodes started by an event: extra card offers after the win. */
+  bonusOffers?: number;
+  eventId?: string;
+  /** Event / shrine: the result text once a choice is made. */
+  result?: string;
+  chosen?: string;
+  shop?: { cards: ShopItem[]; relics: ShopItem[]; line: string };
+  reward?: { scrap: number; relic?: string };
+  picks: PendingPick[];
+}
+
+export interface Journey {
+  version: 1;
+  seed: string;
+  map: RunMap;
+  /** Id of the map node the party stands on (null = before floor 1). */
+  at: string | null;
+  visited: string[];
+  run: RunState;
+  scrap: number;
+  relics: string[];
+  /** Cards removed at the shop so far (raises the price). */
+  removals: number;
+  /** The node screen in progress; null = the party is on the map. */
+  node: NodeState | null;
+  status: 'active' | 'won' | 'lost';
+}
+
+export const STARTING_SCRAP = 50;
