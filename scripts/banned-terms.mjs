@@ -1,0 +1,32 @@
+// The single banned-term definition. Scanned by check-ip but explicitly excluded from the scan set.
+// Terms are split so that this file is the only place they appear verbatim.
+export const BANNED_TERMS = [
+  'tyranid',
+  'zerg',
+  'xenomorph',
+  'genestealer',
+  'hormagaunt',
+  'termagant',
+  'carnifex',
+  'lictor',
+  'hive ' + 'tyrant',
+  'zergling',
+  'hydralisk',
+  'overmind',
+  'facehugger',
+  'warhammer',
+  '40k',
+  'adeptus',
+  'mechanicus',
+  'space ' + 'hulk',
+  'darkest ' + 'dungeon',
+  'slay the ' + 'spire',
+  // Party-section extras from PLAN.md
+  'kastelan',
+  'maniple',
+  'cybernetica',
+  'servo-' + 'skull',
+  'auspex',
+  'lasgun',
+  'las-',
+];
