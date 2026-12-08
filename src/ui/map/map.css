@@ -1,0 +1,144 @@
+.map-screen {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(232 163 61 / 14%), transparent 60%),
+    repeating-linear-gradient(118deg, #14110e 0 3px, #100e0c 3px 6px);
+  filter: url(#grit-film);
+}
+
+.map-legend {
+  margin: 0;
+  padding: 0.3rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--parchment-dark);
+}
+
+.map-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 8rem);
+  padding: 0.5rem 1rem 3rem;
+}
+
+.map-board {
+  position: relative;
+  width: min(44rem, 100%);
+  margin: 0 auto;
+}
+
+.map-ship {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.map-ship .hull {
+  fill: rgb(26 22 19 / 70%);
+  stroke: var(--brass);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-ship .bulkhead {
+  stroke: rgb(169 131 71 / 22%);
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-ship .edge {
+  stroke: rgb(216 199 164 / 28%);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-ship .edge.walked {
+  stroke: var(--rust);
+  stroke-dasharray: none;
+}
+
+.map-ship .edge.open {
+  stroke: var(--torch);
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+
+.map-node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  width: 4.6rem;
+  padding: 0.3rem 0.2rem;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  color: var(--bone);
+  background: rgb(11 10 9 / 78%);
+  border: 0.14rem solid rgb(216 199 164 / 30%);
+  border-radius: 0.35rem;
+  opacity: 0.6;
+  cursor: default;
+}
+
+.map-node svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-node.type-elite {
+  color: var(--blood);
+}
+
+.map-node.type-shop {
+  color: var(--brass);
+}
+
+.map-node.type-shrine {
+  color: var(--brood);
+}
+
+.map-node.type-boss {
+  width: 6rem;
+  color: var(--torch);
+}
+
+.map-node.visited {
+  opacity: 0.45;
+  border-color: var(--rust);
+}
+
+.map-node.here {
+  opacity: 1;
+  border-color: var(--brass);
+  box-shadow: 0 0 0.8rem rgb(169 131 71 / 55%);
+}
+
+.map-node.reachable {
+  opacity: 1;
+  cursor: pointer;
+  background: rgb(26 22 19 / 95%);
+  border-color: var(--torch);
+  box-shadow: 0 0 1rem rgb(232 163 61 / 50%);
+}
+
+.map-node.reachable:hover,
+.map-node.reachable:focus-visible {
+  outline: 0.2rem solid var(--torch);
+  outline-offset: 0.15rem;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-node.reachable:hover,
+  .map-node.reachable:focus-visible {
+    transform: translate(-50%, -50%);
+  }
+}

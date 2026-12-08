@@ -14,11 +14,23 @@ export interface CombatScreen {
 }
 
 /** Mount the combat screen for `ctl` into `host`. `onRestart` rebuilds the same fight. */
+export interface CombatFlow {
+  /** Result-button label (default "Fight again"). */
+  continueLabel?: string;
+  /** When set, the result button / Enter calls this instead of `onRestart`. */
+  onFinish?: (won: boolean) => void;
+}
+
 export function mountCombat(
   host: HTMLElement,
   ctl: CombatController,
   onRestart: () => void,
+  flow: CombatFlow = {},
 ): CombatScreen {
+  const finish = (): void => {
+    if (flow.onFinish) flow.onFinish(ctl.st.phase === 'won');
+    else onRestart();
+  };
   const root = document.createElement('main');
   root.className = 'combat';
   root.innerHTML = `
@@ -103,6 +115,7 @@ export function mountCombat(
     const result = q('.result');
     result.hidden = !over;
     if (over) {
+      q('.restart').textContent = flow.continueLabel ?? 'Fight again';
       result.dataset.outcome = st.phase;
       q('.result-title').textContent = st.phase === 'won' ? 'Victory' : 'Defeat';
       q('.result-sub').textContent =
@@ -185,7 +198,7 @@ export function mountCombat(
     if (el?.classList.contains('targetable')) playSelected(el.dataset.uid);
   });
   q('.end-turn').addEventListener('click', endTurn);
-  q('.restart').addEventListener('click', onRestart);
+  q('.restart').addEventListener('click', finish);
 
   const unbind = bindKeys({
     selectCard(i) {
@@ -200,7 +213,7 @@ export function mountCombat(
       return true;
     },
     confirm() {
-      if (ctl.st.phase === 'won' || ctl.st.phase === 'lost') onRestart();
+      if (ctl.st.phase === 'won' || ctl.st.phase === 'lost') finish();
       else if (selectedView())
         playSelected(selectedView()?.needsPick ? (cursor ?? undefined) : undefined);
     },

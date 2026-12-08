@@ -15,6 +15,7 @@ import {
   type GameEvent,
   type Intent,
   type PlayFailure,
+  type RunState,
   type Unit,
 } from '../../engine';
 
@@ -65,14 +66,20 @@ export interface Outcome {
 export class CombatController {
   readonly st: CombatState;
   readonly enc: EncounterDef;
+  /** The run this fight draws from; `finishCombat(run, st)` banks the result into it. */
+  readonly run: RunState;
 
+  /** `source` is a seed (fresh run) or a run state the fight mutates (pass a clone to keep the original). */
   constructor(
     readonly content: Content,
     enc: EncounterDef,
-    seed: string | number,
+    source: string | number | RunState,
+    setup?: (st: CombatState) => void,
   ) {
     this.enc = enc;
-    this.st = createEncounter(content, createRun(content, seed), enc);
+    this.run = typeof source === 'object' ? source : createRun(content, source);
+    this.st = createEncounter(content, this.run, enc);
+    setup?.(this.st);
   }
 
   /** Events logged since `from` (an index into the engine log). */

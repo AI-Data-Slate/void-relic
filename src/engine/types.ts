@@ -226,11 +226,22 @@ export interface CombatState {
   dread: number;
   nextUnitId: number;
   log: GameEvent[];
+  mods?: CombatMods;
 }
 
 export interface HeroState {
   id: string;
   hp: number;
+  /** Max HP override earned during the run (defaults to the hero def). */
+  maxHp?: number;
+}
+
+/** Run-long modifiers (relics) the engine honours during a fight. */
+export interface CombatMods {
+  /** Recoil is reduced by this much (minimum 1). */
+  recoilReduction?: number;
+  /** Repair restores this much more. */
+  repairBonus?: number;
 }
 
 export interface RunState {

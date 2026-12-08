@@ -71,7 +71,9 @@ export function createCombat(
   );
   for (const h of run.heroes) {
     const u = units.find((x) => x.defId === h.id);
-    if (u) u.hp = h.hp;
+    if (!u) continue;
+    if (h.maxHp) u.maxHp = h.maxHp;
+    u.hp = Math.min(h.hp, u.maxHp);
   }
   const draw = run.deck.map((c) => ({ ...c }));
   rngShuffle(run.rng, draw);
@@ -672,7 +674,14 @@ export function resolveOp(
       raiseDread(st, op.amount);
       return;
     case 'recoil':
-      applyDamage(st, actor, actor, evalValue(actor, xPay, op.amount), true, 'recoil');
+      applyDamage(
+        st,
+        actor,
+        actor,
+        recoilAmount(st, evalValue(actor, xPay, op.amount)),
+        true,
+        'recoil',
+      );
       return;
     default:
       break;
@@ -711,7 +720,12 @@ function resolveTargetedOp(
       healUnit(st, t, evalValue(actor, xPay, op.amount));
       break;
     case 'repair':
-      repairUnit(st, t, evalValue(actor, xPay, op.amount));
+      repairUnit(
+        st,
+        t,
+        evalValue(actor, xPay, op.amount) +
+          (actor.side === 'hero' ? (st.mods?.repairBonus ?? 0) : 0),
+      );
       break;
     case 'applyStatus':
       applyStatus(st, t, op.status, evalValue(actor, xPay, op.stacks));
@@ -727,11 +741,25 @@ function resolveTargetedOp(
       log(st, { type: 'heat', id: t.id, cleared: true });
       break;
     case 'recoil':
-      applyDamage(st, actor, actor, evalValue(actor, xPay, op.amount), true, 'recoil');
+      applyDamage(
+        st,
+        actor,
+        actor,
+        recoilAmount(st, evalValue(actor, xPay, op.amount)),
+        true,
+        'recoil',
+      );
       break;
     default:
       break;
   }
+}
+
+/** Relic recoil reduction: never below 1 (and never raises a smaller hit). */
+function recoilAmount(st: CombatState, amount: number): number {
+  const cut = st.mods?.recoilReduction ?? 0;
+  if (!cut || amount <= 0) return amount;
+  return Math.min(amount, Math.max(1, amount - cut));
 }
 
 function healUnit(st: CombatState, unit: Unit, amount: number): void {

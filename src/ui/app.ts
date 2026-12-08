@@ -1,0 +1,131 @@
+import { GAME_DATA, type GameData } from '../data';
+import { chooseRandomSeed } from '../game/seed';
+import { enterNode, leaveNode, loseFight, newJourney, winFight } from '../game/journey';
+import { relicSetup } from '../game/relics';
+import { clearSave, loadJourney, saveJourney } from '../game/save';
+import type { Journey } from '../game/types';
+import { CombatController } from './combat/controller';
+import { mountCombat, type CombatScreen } from './combat/screen';
+import { h } from './dom';
+import { mapScreen } from './map/map';
+import { eventScreen } from './nodes/event';
+import type { Act } from './nodes/frame';
+import { rewardScreen } from './nodes/reward';
+import { shopScreen } from './nodes/shop';
+import { shrineScreen } from './nodes/shrine';
+import { titleScreen } from './title';
+
+/** The run router: title -> map -> node screens -> map, saving after every step. */
+export function startApp(mount: HTMLElement, data: GameData = GAME_DATA): void {
+  let j: Journey | null = null;
+  let combat: CombatScreen | undefined;
+
+  const act: Act = {
+    commit: () => {
+      if (j) saveJourney(j);
+      render();
+    },
+    leave: () => {
+      if (j && leaveNode(j)) act.commit();
+    },
+  };
+
+  function show(el: HTMLElement): void {
+    combat?.destroy();
+    combat = undefined;
+    mount.replaceChildren(el);
+    window.scrollTo(0, 0);
+  }
+
+  function title(): void {
+    j = null;
+    show(
+      titleScreen({
+        hasSave: loadJourney(data) !== null,
+        onNew: (seed) => {
+          j = newJourney(data, seed || chooseRandomSeed());
+          act.commit();
+        },
+        onContinue: () => {
+          j = loadJourney(data);
+          if (j) render();
+          else title();
+        },
+      }),
+    );
+  }
+
+  function fight(run: Journey): void {
+    const node = run.node;
+    const enc = node?.encounter ? data.encounters[node.encounter] : undefined;
+    if (!node || !enc) return;
+    // The fight works on a copy: reloading mid-fight replays it from the saved pre-fight state.
+    const ctl = new CombatController(
+      data.content,
+      enc,
+      structuredClone(run.run),
+      relicSetup(data, run),
+    );
+    const start = (): void => {
+      combat?.destroy();
+      combat = mountCombat(mount, ctl, () => undefined, {
+        continueLabel: 'Continue',
+        onFinish: (won) => {
+          if (won) winFight(data, run, ctl.run, ctl.st);
+          else loseFight(run);
+          act.commit();
+        },
+      });
+    };
+    start();
+  }
+
+  function ending(run: Journey): void {
+    clearSave();
+    const won = run.status === 'won';
+    const root = h(
+      'main',
+      'end-screen',
+      `<div class="parchment-card end-card" data-testid="ending" data-outcome="${run.status}">
+        <h1>${won ? 'The Artifact' : 'Lost to the Dark'}</h1>
+        <p>${won ? 'The vault is open. The relic is yours.' : 'The party falls aboard the derelict.'}</p>
+        <p>Seed <b>${run.seed}</b> \u00B7 ${run.visited.length} nodes walked \u00B7 ${run.run.deck.length} cards</p>
+        <button type="button" class="begin-button">Back to title</button>
+      </div>`,
+    );
+    root.querySelector('button')?.addEventListener('click', title);
+    show(root);
+  }
+
+  function render(): void {
+    if (!j) return title();
+    if (j.status !== 'active') return ending(j);
+    const node = j.node;
+    if (!node) {
+      const run = j;
+      show(
+        mapScreen(run, data, (id) => {
+          if (enterNode(data, run, id)) act.commit();
+        }),
+      );
+      return;
+    }
+    switch (node.kind) {
+      case 'fight':
+      case 'elite':
+      case 'boss':
+        fight(j);
+        return;
+      case 'event':
+        return show(eventScreen(j, data, act));
+      case 'shop':
+        return show(shopScreen(j, data, act));
+      case 'shrine':
+        return show(shrineScreen(j, data, act));
+      case 'reward':
+        return show(rewardScreen(j, data, act));
+    }
+  }
+
+  render();
+}

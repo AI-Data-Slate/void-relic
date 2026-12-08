@@ -1,0 +1,124 @@
+import type { GameData } from '../../data';
+import { reachableNodes, type MapNode, type NodeType } from '../../engine/map';
+import type { Journey } from '../../game/types';
+import { h } from '../dom';
+import { gritDefs } from '../theme/defs';
+import { runHud } from '../hud';
+
+export const NODE_LABEL: Record<NodeType, string> = {
+  fight: 'Fight',
+  elite: 'Elite',
+  event: 'Event',
+  shop: 'Salvage Shop',
+  shrine: 'Shrine',
+  boss: 'Vault Warden',
+};
+
+/** One ink glyph per node type, drawn in a 24x24 box. */
+const GLYPH: Record<NodeType, string> = {
+  fight: '<path d="M5 19 L19 5 M13 5 H19 V11 M5 5 L19 19" />',
+  elite: '<path d="M12 3 L15 10 L21 10 L16 14 L18 21 L12 17 L6 21 L8 14 L3 10 L9 10 Z" />',
+  event: '<path d="M9 8 a3 3 0 1 1 4 3 q-1 1 -1 3 M12 18 v1" />',
+  shop: '<path d="M4 9 H20 L18 20 H6 Z M8 9 V6 a4 4 0 0 1 8 0 V9" />',
+  shrine: '<path d="M12 3 C16 8 17 11 12 20 C7 11 8 8 12 3 Z M12 20 V22" />',
+  boss: '<path d="M4 20 V8 L8 12 L12 5 L16 12 L20 8 V20 Z M8 16 H16" />',
+};
+
+const jitter = (id: string, axis: number): number => {
+  let n = axis * 7919;
+  for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+  return (n % 41) / 10 - 2; // -2..+2 percent
+};
+
+/** Percent position of a node on the deck schematic (floor 1 at the bottom). */
+export function nodePos(node: MapNode, floors: number): { x: number; y: number } {
+  const x = node.floor === floors ? 50 : 18 + node.lane * 32;
+  const y = 100 - ((node.floor - 0.5) / floors) * 100;
+  return { x: x + jitter(node.id, 1), y: y + jitter(node.id, 2) * 0.4 };
+}
+
+/** The map: an inked deck schematic of the derelict. Reachable nodes are buttons. */
+export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => void): HTMLElement {
+  const root = h('main', 'map-screen');
+  const floors = j.map.floors.length;
+  const reach = new Set(reachableNodes(j.map, j.at).map((n) => n.id));
+  const visited = new Set(j.visited);
+  root.dataset.at = j.at ?? '';
+  root.dataset.floors = String(floors);
+
+  const lines: string[] = [];
+  for (const n of j.map.floors.flat()) {
+    const a = nodePos(n, floors);
+    for (const lane of n.next) {
+      const t = j.map.floors[n.floor]?.find((m) => m.lane === lane);
+      if (!t) continue;
+      const b = nodePos(t, floors);
+      const walked = visited.has(n.id) && visited.has(t.id);
+      const open = n.id === j.at && reach.has(t.id);
+      lines.push(
+        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="edge${walked ? ' walked' : ''}${open ? ' open' : ''}" />`,
+      );
+    }
+  }
+  const board = h('div', 'map-board');
+  board.style.height = `${floors * 5.4}rem`;
+  board.innerHTML = `
+    <svg class="map-ship" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" filter="url(#grit-ink)">
+      <rect x="6" y="1" width="88" height="98" class="hull" />
+      <line x1="34" y1="1" x2="34" y2="99" class="bulkhead" /><line x1="66" y1="1" x2="66" y2="99" class="bulkhead" />
+      ${lines.join('')}
+    </svg>`;
+  for (const n of j.map.floors.flat()) {
+    const p = nodePos(n, floors);
+    const can = reach.has(n.id);
+    const b = h(
+      'button',
+      `map-node type-${n.type}${can ? ' reachable' : ''}${visited.has(n.id) ? ' visited' : ''}${n.id === j.at ? ' here' : ''}`,
+    );
+    b.type = 'button';
+    b.style.left = `${p.x}%`;
+    b.style.top = `${p.y}%`;
+    b.dataset.id = n.id;
+    b.dataset.type = n.type;
+    b.dataset.floor = String(n.floor);
+    b.disabled = !can;
+    b.setAttribute(
+      'aria-label',
+      `Floor ${n.floor}: ${NODE_LABEL[n.type]}${can ? ' (reachable)' : ''}`,
+    );
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[n.type]}</svg><span class="node-name">${NODE_LABEL[n.type]}</span>`;
+    b.addEventListener('click', () => onEnter(n.id));
+    board.append(b);
+  }
+  const scroller = h('div', 'map-scroll');
+  scroller.append(board);
+  const legend = h(
+    'p',
+    'map-legend',
+    `Floor <b data-testid="floor">${j.at ? Number(j.at.split('-')[0]) : 0}</b> of ${floors} \u00B7 choose a lit node. Arrow keys move between lit nodes, Enter enters.`,
+  );
+  root.innerHTML = gritDefs();
+  root.append(runHud(j, data), legend, scroller);
+  root.addEventListener('keydown', (e) => keyNav(root, e));
+  queueMicrotask(() => {
+    const first = root.querySelector<HTMLElement>('.map-node.reachable');
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: 'center' });
+  });
+  return root;
+}
+
+function keyNav(root: HTMLElement, e: KeyboardEvent): void {
+  const step =
+    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+      ? 1
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+        ? -1
+        : 0;
+  if (!step) return;
+  const lit = Array.from(root.querySelectorAll<HTMLElement>('.map-node.reachable'));
+  if (!lit.length) return;
+  e.preventDefault();
+  const at = lit.indexOf(document.activeElement as HTMLElement);
+  lit[(at + step + lit.length) % lit.length].focus();
+}
