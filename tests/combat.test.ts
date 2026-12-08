@@ -387,8 +387,32 @@ describe('statuses lifecycle', () => {
     turret.step = 1; // Charge next
     turret.statuses = {};
     turret.intent = st.content.enemies.turret.pattern[1];
-    endTurn(st); // Charge: +2 strength, decays to 1
-    expect(turret.statuses.strength).toBe(1);
+    endTurn(st); // Charge: +2 strength, applied this enemy turn so it does not decay yet
+    expect(turret.statuses.strength).toBe(2);
+  });
+
+  it('a debuff applied by an enemy intent survives into the next player turn', () => {
+    const { st } = newCombat();
+    for (const e of enemies(st)) e.dead = true;
+    const spit = spawnEnemy(st, 'spit', 1);
+    spit.intent = st.content.enemies.spit.pattern[0];
+    endTurn(st);
+    expect(st.phase).toBe('player');
+    const afflicted = heroes(st).filter((h) => (h.statuses.corrode ?? 0) > 0);
+    expect(afflicted).toHaveLength(1);
+    expect(afflicted[0].statuses.corrode).toBe(1);
+  });
+
+  it('an enemy-applied debuff then decays after the following enemy turn', () => {
+    const { st } = newCombat();
+    for (const e of enemies(st)) e.dead = true;
+    const spit = spawnEnemy(st, 'spit', 1);
+    spit.intent = st.content.enemies.spit.pattern[0];
+    endTurn(st);
+    const hit = heroes(st).find((h) => (h.statuses.corrode ?? 0) > 0)!;
+    endTurn(st); // held before this enemy turn, so it decays now (re-hit may restack)
+    const stacks = hit.statuses.corrode ?? 0;
+    expect(stacks).toBeLessThanOrEqual(1);
   });
 
   it('hand is discarded at end of turn and redrawn to 5', () => {

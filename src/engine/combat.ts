@@ -181,10 +181,11 @@ export function endTurn(st: CombatState): void {
   if (st.phase !== 'player') return;
   st.phase = 'enemy';
   discardHand(st);
+  const held = snapshotRoundStatuses(st);
   runEnemyTurn(st);
   handleBleed(st);
   decrementStatuses(st);
-  decayRoundStatuses(st);
+  decayRoundStatuses(st, held);
   for (const u of st.units) u.skipping = false;
 
   const left = heroesLeft(st);
@@ -524,9 +525,28 @@ function handleBleed(st: CombatState): void {
 // ---- status lifecycle -----------------------------------------------------
 
 /** Strength/Vulnerable/Weak/Corrode lose one stack at the end of each full round (after enemies act). */
-function decayRoundStatuses(st: CombatState): void {
+const ROUND_STATUSES: StatusId[] = ['strength', 'vulnerable', 'weak', 'corrode'];
+
+/** Which round statuses each unit held before the enemy turn (those are the only ones that may decay). */
+function snapshotRoundStatuses(st: CombatState): Map<string, Set<StatusId>> {
+  const snap = new Map<string, Set<StatusId>>();
   for (const u of st.units) {
-    for (const s of ['strength', 'vulnerable', 'weak', 'corrode'] as StatusId[]) {
+    snap.set(u.id, new Set(ROUND_STATUSES.filter((s) => (u.statuses[s] ?? 0) > 0)));
+  }
+  return snap;
+}
+
+/**
+ * Round statuses lose one stack after the enemy turn, but only if the unit already held
+ * the status before enemies acted. A debuff applied during the enemy turn therefore
+ * survives into the next player turn and the following enemy turn.
+ */
+function decayRoundStatuses(st: CombatState, held: Map<string, Set<StatusId>>): void {
+  for (const u of st.units) {
+    const had = held.get(u.id);
+    if (!had) continue;
+    for (const s of ROUND_STATUSES) {
+      if (!had.has(s)) continue;
       const cur = u.statuses[s] ?? 0;
       if (cur <= 0) continue;
       if (cur - 1 <= 0) delete u.statuses[s];
