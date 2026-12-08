@@ -1,0 +1,54 @@
+import { failureText, type CardView } from './controller';
+
+const esc = (s: string): string =>
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+
+const RANGE_LABEL = { melee: 'Melee', ranged: 'Ranged', none: 'Skill' } as const;
+const TARGET_LABEL = { enemy: 'Enemy', ally: 'Ally', self: 'Self', none: 'No target' } as const;
+
+/** Render one parchment card (hero seal colour, cost, text, unplayable reason). */
+export function cardElement(view: CardView, index: number, selected: boolean): HTMLButtonElement {
+  const { def, owner } = view;
+  const reason = failureText(view);
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = `card parchment-card hero-${def.owner}`;
+  el.classList.toggle('unplayable', Boolean(view.failure));
+  el.classList.toggle('grief', view.failure === 'grief');
+  el.classList.toggle('selected', selected);
+  el.dataset.iid = String(view.card.iid);
+  el.dataset.card = def.id;
+  el.dataset.index = String(index);
+  el.dataset.target = def.target;
+  el.dataset.playable = view.failure ? 'false' : 'true';
+  el.setAttribute('aria-pressed', String(selected));
+  el.setAttribute('aria-disabled', String(Boolean(view.failure)));
+  el.setAttribute(
+    'aria-label',
+    `${index + 1}. ${def.name}, cost ${String(view.cost)}. ${def.text ?? ''}${reason ? ` Unplayable: ${reason}` : ''}`,
+  );
+  if (reason) el.title = reason;
+  const key = index < 9 ? String(index + 1) : index === 9 ? '0' : '';
+  el.innerHTML = `
+    <span class="card-cost" aria-hidden="true">${String(view.cost)}</span>
+    <span class="card-key" aria-hidden="true">${key}</span>
+    <span class="card-name">${esc(def.name)}</span>
+    <span class="card-owner"><span class="card-seal" aria-hidden="true"></span>${esc(owner?.name ?? def.owner)}</span>
+    <span class="card-type">${RANGE_LABEL[def.range]} \u00B7 ${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}</span>
+    <span class="card-text">${esc(def.text ?? '')}</span>
+    ${reason ? `<span class="card-reason" role="tooltip">${esc(reason)}</span>` : ''}
+    ${view.failure === 'grief' ? '<span class="grief-stamp" aria-hidden="true">GRIEF</span>' : ''}`;
+  return el;
+}
+
+export function renderHand(
+  host: HTMLElement,
+  views: CardView[],
+  selectedIid: number | null,
+): HTMLButtonElement[] {
+  host.replaceChildren();
+  const els = views.map((v, i) => cardElement(v, i, v.card.iid === selectedIid));
+  host.append(...els);
+  host.dataset.count = String(views.length);
+  return els;
+}

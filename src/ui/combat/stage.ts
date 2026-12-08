@@ -1,0 +1,150 @@
+import type { StatusId, Unit } from '../../engine';
+import type { CombatController, IntentChip } from './controller';
+import { loadPuppet } from './puppet';
+
+const STATUS_CODE: Record<StatusId, [string, string]> = {
+  strength: ['STR', 'Strength'],
+  vulnerable: ['VUL', 'Vulnerable'],
+  weak: ['WEAK', 'Weak'],
+  bleed: ['BLD', 'Bleed'],
+  corrode: ['COR', 'Corrode'],
+  stun: ['STUN', 'Stun'],
+  overheat: ['OVH', 'Overheat'],
+  guard: ['GRD', 'Guard'],
+  taunt: ['TNT', 'Taunt'],
+};
+
+const ICON: Record<IntentChip['kind'], string> = {
+  attack: '\u2694',
+  block: '\u26E8',
+  debuff: '\u2620',
+  buff: '\u25B2',
+  summon: '\u271A',
+};
+
+const esc = (s: string): string =>
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+
+export interface StageRefs {
+  heroes: HTMLElement;
+  enemies: HTMLElement;
+}
+
+export function unitElement(u: Unit): HTMLElement {
+  const el = document.createElement('div');
+  el.className = `unit ${u.side}`;
+  el.dataset.uid = u.id;
+  el.dataset.def = u.defId;
+  el.tabIndex = -1;
+  el.innerHTML = `
+    <div class="intent" hidden></div>
+    <div class="puppet" aria-hidden="true"></div>
+    <div class="ground-shadow"></div>
+    <div class="plate">
+      <div class="unit-name"></div>
+      <div class="bar"><div class="bar-fill"></div><span class="bar-text"></span></div>
+      <div class="badges"></div>
+    </div>`;
+  const puppet = el.querySelector<HTMLElement>('.puppet');
+  void loadPuppet(u.defId).then((svg) => {
+    if (puppet) puppet.innerHTML = svg;
+  });
+  return el;
+}
+
+function badge(cls: string, text: string, title: string): string {
+  return `<span class="badge ${cls}" title="${esc(title)}">${esc(text)}</span>`;
+}
+
+function badgesFor(u: Unit): string {
+  const out: string[] = [];
+  if (u.block > 0) out.push(badge('b-block', `\u26E8 ${u.block}`, `Block ${u.block}`));
+  if (u.side === 'hero' && u.defId === 'bastion') {
+    out.push(badge('b-heat', `Heat ${u.heat}/5`, `Heat ${u.heat} of 5. At 5 Bastion overheats.`));
+  } else if (u.heat > 0) {
+    out.push(badge('b-heat', `Heat ${u.heat}`, `Heat ${u.heat}`));
+  }
+  for (const [id, stacks] of Object.entries(u.statuses) as [StatusId, number][]) {
+    if (!stacks) continue;
+    const [code, name] = STATUS_CODE[id];
+    out.push(badge(`s-${id}`, `${code} ${stacks}`, `${name} ${stacks}`));
+  }
+  if (u.affliction) out.push(badge('b-afflict', u.affliction, `Affliction: ${u.affliction}`));
+  if (u.skipping) out.push(badge('b-skip', 'SKIPS TURN', 'Cannot play cards this turn'));
+  return out.join('');
+}
+
+function intentHtml(chips: IntentChip[], unit: Unit): string {
+  const name = unit.intent?.name ?? '';
+  const parts = chips.map((c) => {
+    const num =
+      c.value !== undefined
+        ? `<b class="num">${c.value}${c.hits && c.hits > 1 ? `\u00D7${c.hits}` : ''}</b>`
+        : '';
+    return `<span class="chip ${c.kind}" title="${esc(c.label)}"><i>${ICON[c.kind]}</i>${num}</span>`;
+  });
+  return `<span class="chips">${parts.join('')}</span><span class="intent-name">${esc(name)}</span>`;
+}
+
+/** Update one unit element from the engine state. */
+export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void {
+  const label = u.side === 'hero' && u.kind === 'machine' ? 'INT' : 'HP';
+  const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
+  el.classList.toggle('downed', u.downed);
+  el.classList.toggle('dead', u.dead);
+  el.dataset.rank = String(u.rank);
+  el.setAttribute(
+    'aria-label',
+    `${u.name}, rank ${u.rank}, ${label} ${u.hp} of ${u.maxHp}${u.downed ? ', downed' : ''}`,
+  );
+  const name = el.querySelector('.unit-name');
+  if (name) name.innerHTML = `<span class="rank-tag">R${u.rank}</span>${esc(u.name)}`;
+  const fill = el.querySelector<HTMLElement>('.bar-fill');
+  if (fill) fill.style.width = `${pct}%`;
+  const text = el.querySelector('.bar-text');
+  if (text) text.textContent = `${label} ${u.hp}/${u.maxHp}`;
+  const badges = el.querySelector('.badges');
+  if (badges) badges.innerHTML = badgesFor(u);
+  const intent = el.querySelector<HTMLElement>('.intent');
+  if (intent) {
+    const chips = u.side === 'enemy' && ctl.st.phase === 'player' ? ctl.intentChips(u) : [];
+    intent.hidden = chips.length === 0;
+    intent.innerHTML = chips.length ? intentHtml(chips, u) : '';
+    intent.dataset.kind = chips[0]?.kind ?? '';
+  }
+}
+
+/** Heroes: rank 3 on the far left, rank 1 nearest the centre. Enemies: rank 1 nearest the centre. */
+export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
+  const mine = units.filter((u) => u.side === side && !u.dead);
+  const sign = side === 'hero' ? -1 : 1;
+  return mine.sort((a, b) => sign * (a.rank - b.rank) || units.indexOf(a) - units.indexOf(b));
+}
+
+/** Sync the stage DOM with engine units (adds ambushers, drops dead units after their fade). */
+export function syncStage(refs: StageRefs, ctl: CombatController): void {
+  const units = ctl.st.units;
+  for (const side of ['hero', 'enemy'] as const) {
+    const host = side === 'hero' ? refs.heroes : refs.enemies;
+    const order = layoutOrder(units, side);
+    const have = new Map<string, HTMLElement>();
+    host.querySelectorAll<HTMLElement>('.unit').forEach((el) => have.set(el.dataset.uid ?? '', el));
+    order.forEach((u, i) => {
+      let el = have.get(u.id);
+      if (!el) {
+        el = unitElement(u);
+        if (u.side === 'enemy' && ctl.st.turn > 1) el.classList.add('arrives');
+      }
+      if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);
+      have.delete(u.id);
+      patchUnit(el, u, ctl);
+    });
+    // Anything left is dead: let the fade play, then remove.
+    for (const el of have.values()) {
+      const u = units.find((x) => x.id === el.dataset.uid);
+      if (u) patchUnit(el, u, ctl);
+      el.classList.add('dead');
+      window.setTimeout(() => el.remove(), 1600);
+    }
+  }
+}

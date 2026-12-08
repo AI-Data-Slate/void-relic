@@ -1,0 +1,171 @@
+import {
+  cardCost,
+  createRun,
+  createEncounter,
+  endEncounterTurn,
+  evalValue,
+  heroFor,
+  playEncounterCard,
+  playFailure,
+  type CardDef,
+  type CardInstance,
+  type CombatState,
+  type Content,
+  type EncounterDef,
+  type GameEvent,
+  type Intent,
+  type PlayFailure,
+  type Unit,
+} from '../../engine';
+
+/** What the player sees about one card in hand. */
+export interface CardView {
+  card: CardInstance;
+  def: CardDef;
+  cost: number | 'X';
+  owner: Unit | undefined;
+  /** Why the card cannot be played right now (target problems are not failures here). */
+  failure: PlayFailure | null;
+  /** Needs the player to pick a unit (enemy / ally); self and none cards do not. */
+  needsPick: boolean;
+}
+
+export interface IntentChip {
+  kind: 'attack' | 'block' | 'debuff' | 'buff' | 'summon';
+  /** Shown number, if any. */
+  value?: number;
+  hits?: number;
+  label: string;
+}
+
+const FAILURE_TEXT: Record<PlayFailure, (v: CardView) => string> = {
+  notPlayerPhase: () => 'Not your turn.',
+  notInHand: () => 'Card is not in hand.',
+  grief: (v) =>
+    `${v.owner?.name ?? 'The owner'} is downed. This card is Grief until the fight ends.`,
+  stunned: (v) => `${v.owner?.name ?? 'The owner'} is stunned and cannot play cards this turn.`,
+  energy: (v) => `Not enough energy (costs ${String(v.cost)}).`,
+  meleeRank: (v) =>
+    `Melee cards need the owner in rank 1 or 2 (${v.owner?.name ?? 'owner'} is in rank ${String(v.owner?.rank ?? '?')}).`,
+  needsTarget: () => 'Pick a target.',
+  badTarget: () => 'That is not a legal target.',
+};
+
+export function failureText(v: CardView): string {
+  return v.failure ? FAILURE_TEXT[v.failure](v) : '';
+}
+
+export interface Outcome {
+  ok: boolean;
+  reason?: PlayFailure;
+  events: GameEvent[];
+}
+
+/** DOM-free driver around the engine: the UI asks it questions and sends it intents. */
+export class CombatController {
+  readonly st: CombatState;
+  readonly enc: EncounterDef;
+
+  constructor(
+    readonly content: Content,
+    enc: EncounterDef,
+    seed: string | number,
+  ) {
+    this.enc = enc;
+    this.st = createEncounter(content, createRun(content, seed), enc);
+  }
+
+  /** Events logged since `from` (an index into the engine log). */
+  eventsSince(from: number): GameEvent[] {
+    return this.st.log.slice(from);
+  }
+
+  get logLength(): number {
+    return this.st.log.length;
+  }
+
+  hand(): CardView[] {
+    return this.st.hand.map((card) => {
+      const def = this.st.content.cards[card.cardId];
+      const failure = playFailure(this.st, card);
+      return {
+        card,
+        def,
+        cost: def.cost === 'X' ? 'X' : cardCost(this.st, card),
+        owner: heroFor(this.st, card.owner),
+        failure: failure === 'needsTarget' ? null : failure,
+        needsPick: def.target === 'enemy' || def.target === 'ally',
+      };
+    });
+  }
+
+  /** Units a card can legally be played on (empty for none/self cards, which auto-target). */
+  targetsFor(view: CardView): Unit[] {
+    if (!view.needsPick || view.failure) return [];
+    return this.st.units.filter((u) => playFailure(this.st, view.card, u.id) === null);
+  }
+
+  play(view: CardView, targetId?: string): Outcome {
+    const from = this.logLength;
+    const id = view.def.target === 'self' ? view.owner?.id : targetId;
+    const res = playEncounterCard(this.st, view.card, id);
+    return res.ok
+      ? { ok: true, events: this.eventsSince(from) }
+      : { ok: false, reason: res.reason, events: [] };
+  }
+
+  endTurn(): Outcome {
+    const from = this.logLength;
+    if (this.st.phase !== 'player') return { ok: false, reason: 'notPlayerPhase', events: [] };
+    endEncounterTurn(this.st, this.enc);
+    return { ok: true, events: this.eventsSince(from) };
+  }
+
+  /** Number-and-icon summary of an enemy's telegraphed intent. */
+  intentChips(unit: Unit): IntentChip[] {
+    const intent: Intent | undefined = unit.intent;
+    if (!intent || unit.dead) return [];
+    const chips: IntentChip[] = [];
+    const weak = (unit.statuses.weak ?? 0) > 0;
+    for (const op of intent.ops) {
+      switch (op.op) {
+        case 'damage': {
+          const base = evalValue(unit, 0, op.amount) + (unit.statuses.strength ?? 0);
+          const value = Math.max(0, Math.floor(weak ? base * 0.75 : base));
+          chips.push({ kind: 'attack', value, hits: op.hits, label: 'Attack' });
+          break;
+        }
+        case 'block':
+          chips.push({ kind: 'block', value: evalValue(unit, 0, op.amount), label: 'Defend' });
+          break;
+        case 'applyStatus': {
+          const buff = op.target === 'self' || op.target === 'allAllies';
+          chips.push({
+            kind: buff ? 'buff' : 'debuff',
+            value: evalValue(unit, 0, op.stacks),
+            label: `${buff ? 'Buff' : 'Inflicts'} ${op.status}`,
+          });
+          break;
+        }
+        case 'spawn':
+          chips.push({ kind: 'summon', label: 'Summons' });
+          break;
+        default:
+          break;
+      }
+    }
+    if (!chips.length) chips.push({ kind: 'buff', label: intent.name });
+    return chips;
+  }
+}
+
+export function newCombat(
+  content: Content,
+  encounters: Record<string, EncounterDef>,
+  encounterId: string,
+  seed: string | number,
+): CombatController {
+  const enc = encounters[encounterId];
+  if (!enc) throw new Error(`Unknown encounter: ${encounterId}`);
+  return new CombatController(content, enc, seed);
+}
