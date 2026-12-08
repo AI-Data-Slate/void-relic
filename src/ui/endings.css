@@ -1,0 +1,113 @@
+/* Endings: herald-framed reveal and the Heralds' run record. */
+.end-screen.victory {
+  background:
+    radial-gradient(ellipse at 50% 24%, rgb(232 163 61 / 26%), transparent 58%),
+    repeating-linear-gradient(118deg, #14110e 0 3px, #100e0c 3px 6px);
+}
+
+.end-screen.defeat {
+  background:
+    radial-gradient(ellipse at 50% 70%, rgb(128 38 29 / 30%), transparent 62%),
+    repeating-linear-gradient(118deg, #100d0b 0 3px, #0b0908 3px 6px);
+}
+
+.end-card {
+  position: relative;
+  gap: 0.75rem;
+  width: min(46rem, 94vw);
+  padding: 1.4rem;
+  text-align: center;
+  font-family: var(--font-display);
+  filter: url(#grit-film);
+}
+
+.herald-frame {
+  width: min(30rem, 88vw);
+  margin: 0 auto;
+}
+
+.heralds {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.end-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  letter-spacing: 0.04em;
+  color: var(--rust);
+}
+
+.defeat .end-title {
+  color: #6d1b17;
+}
+
+.end-flavour {
+  margin: 0;
+  font-style: italic;
+  opacity: 0.85;
+}
+
+.end-seed {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.summary-card {
+  width: min(54rem, 96vw);
+}
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+}
+
+.summary-stats > div {
+  padding: 0.5rem 0.3rem;
+  border: 0.1rem solid rgb(138 69 43 / 60%);
+  background: rgb(11 10 9 / 30%);
+}
+
+.summary-stats dt {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.summary-stats dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--torch);
+}
+
+.summary-deck-title {
+  margin: 0.8rem 0 0;
+  border-bottom: 0.12rem solid var(--rust);
+  padding-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.summary-deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.summary-deck .card-tile {
+  width: 6.4rem;
+  font-size: 0.68rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-card,
+  .end-screen {
+    animation: none;
+  }
+}

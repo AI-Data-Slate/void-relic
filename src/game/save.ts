@@ -35,6 +35,9 @@ export function loadJourney(data: GameData, s: Storage | null = store()): Journe
       Array.isArray(j.map?.floors) &&
       j.run?.deck?.every((c) => known(c.cardId)) &&
       j.relics.every((r) => data.relics.some((x) => x.id === r));
+    if (ok && !j.run.stats) {
+      j.run.stats = { damageDealt: 0, damageTaken: 0 };
+    }
     return ok ? j : null;
   } catch {
     return null;

@@ -40,6 +40,7 @@ export function createRun(content: Content, seed: number | string): RunState {
     dread: 0,
     nextIid: deck.length,
     fights: 0,
+    stats: { damageDealt: 0, damageTaken: 0 },
   };
 }
 
@@ -876,6 +877,18 @@ export function finishCombat(run: RunState, st: CombatState): void {
     const u = st.units.find((x) => x.side === 'hero' && x.defId === h.id);
     if (!u) continue;
     h.hp = u.downed ? 1 : u.hp;
+  }
+  // Damage is banked from the log so Recoil, Bleed and blocked-overkill are not double counted.
+  const sides = new Map(st.units.map((u) => [u.id, u.side]));
+  for (const ev of st.log) {
+    if (ev.type !== 'damage' && ev.type !== 'bleed' && ev.type !== 'recoil') continue;
+    const amount = typeof ev.amount === 'number' ? ev.amount : 0;
+    if (amount <= 0) continue;
+    const target = sides.get(String(ev.id));
+    const source = sides.get(String(ev.source));
+    if (target === 'enemy') run.stats.damageDealt += amount;
+    else if (target === 'hero') run.stats.damageTaken += amount;
+    else if (source === 'hero' && ev.type === 'recoil') run.stats.damageTaken += amount;
   }
   run.dread = st.dread;
   run.fights += 1;

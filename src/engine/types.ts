@@ -244,6 +244,11 @@ export interface CombatMods {
   repairBonus?: number;
 }
 
+export interface RunStats {
+  damageDealt: number;
+  damageTaken: number;
+}
+
 export interface RunState {
   seed: string | number;
   rng: RngState;
@@ -252,6 +257,7 @@ export interface RunState {
   dread: number;
   nextIid: number;
   fights: number;
+  stats: RunStats;
 }
 
 export type PlayResult = { ok: true } | { ok: false; reason: PlayFailure };

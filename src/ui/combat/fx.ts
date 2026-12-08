@@ -1,4 +1,5 @@
 import type { GameEvent } from '../../engine';
+import { playPhaseCinematic } from './cinematic';
 
 /** Damage at or above this shakes the screen. */
 export const BIG_HIT = 10;
@@ -49,7 +50,7 @@ export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEv
     t += STAGGER_MS;
     return at;
   };
-  for (const ev of events) {
+  for (const [i, ev] of events.entries()) {
     const amount = typeof ev.amount === 'number' ? ev.amount : 0;
     switch (ev.type) {
       case 'play':
@@ -95,6 +96,11 @@ export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEv
       case 'dread':
         if (amount > 0) pulse(root.querySelector<HTMLElement>('.dread'), 'throb', t, 600);
         break;
+      case 'phase': {
+        const spawns = events.slice(i + 1).filter((e) => e.type === 'spawn').length;
+        playPhaseCinematic(root, String(ev.name ?? 'the nest'), spawns);
+        break;
+      }
       default:
         break;
     }

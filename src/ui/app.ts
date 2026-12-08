@@ -1,4 +1,5 @@
 import { GAME_DATA, type GameData } from '../data';
+import type { CombatState } from '../engine';
 import { chooseRandomSeed } from '../game/seed';
 import { enterNode, leaveNode, loseFight, newJourney, winFight } from '../game/journey';
 import { relicSetup } from '../game/relics';
@@ -6,7 +7,6 @@ import { clearSave, loadJourney, saveJourney } from '../game/save';
 import type { Journey } from '../game/types';
 import { CombatController } from './combat/controller';
 import { mountCombat, type CombatScreen } from './combat/screen';
-import { h } from './dom';
 import { mapScreen } from './map/map';
 import { eventScreen } from './nodes/event';
 import type { Act } from './nodes/frame';
@@ -15,10 +15,38 @@ import { shopScreen } from './nodes/shop';
 import { shrineScreen } from './nodes/shrine';
 import { titleScreen } from './title';
 
+import { endingScreen, summaryScreen, type EndingStep } from './endings';
+
 /** The run router: title -> map -> node screens -> map, saving after every step. */
-export function startApp(mount: HTMLElement, data: GameData = GAME_DATA): void {
+export function startApp(
+  mount: HTMLElement,
+  data: GameData = GAME_DATA,
+  opts: { short?: boolean } = {},
+): void {
   let j: Journey | null = null;
   let combat: CombatScreen | undefined;
+  let endStep: EndingStep = 'reveal';
+  const floorCount = opts.short ? 2 : undefined;
+
+  /** Debug route: short map and a boosted loadout so a seeded fight-to-boss run fits an e2e test. */
+  function makeJourney(seed: string): Journey {
+    const run = newJourney(data, seed, floorCount);
+    if (opts.short) {
+      run.relics = [
+        'emberLantern',
+        'crackedOptic',
+        'dampenerCoil',
+        'surgeonsSigil',
+        'broodGlassShard',
+        'luckyTooth',
+      ];
+      for (const hero of run.run.heroes) {
+        hero.maxHp = hero.hp + 250;
+        hero.hp = hero.maxHp;
+      }
+    }
+    return run;
+  }
 
   const act: Act = {
     commit: () => {
@@ -39,11 +67,12 @@ export function startApp(mount: HTMLElement, data: GameData = GAME_DATA): void {
 
   function title(): void {
     j = null;
+    endStep = 'reveal';
     show(
       titleScreen({
         hasSave: loadJourney(data) !== null,
         onNew: (seed) => {
-          j = newJourney(data, seed || chooseRandomSeed());
+          j = makeJourney(seed || chooseRandomSeed());
           act.commit();
         },
         onContinue: () => {
@@ -60,19 +89,26 @@ export function startApp(mount: HTMLElement, data: GameData = GAME_DATA): void {
     const enc = node?.encounter ? data.encounters[node.encounter] : undefined;
     if (!node || !enc) return;
     // The fight works on a copy: reloading mid-fight replays it from the saved pre-fight state.
-    const ctl = new CombatController(
-      data.content,
-      enc,
-      structuredClone(run.run),
-      relicSetup(data, run),
-    );
+    const setup = (st: CombatState): void => {
+      relicSetup(data, run)(st);
+      // Debug route only: a strong opening loadout keeps the shortened run winnable.
+      if (opts.short) {
+        for (const u of st.units) {
+          if (u.side === 'hero') u.statuses.strength = (u.statuses.strength ?? 0) + 12;
+        }
+      }
+    };
+    const ctl = new CombatController(data.content, enc, structuredClone(run.run), setup);
     const start = (): void => {
       combat?.destroy();
       combat = mountCombat(mount, ctl, () => undefined, {
         continueLabel: 'Continue',
         onFinish: (won) => {
           if (won) winFight(data, run, ctl.run, ctl.st);
-          else loseFight(run);
+          else {
+            run.run = ctl.run;
+            loseFight(run, ctl.run, ctl.st);
+          }
           act.commit();
         },
       });
@@ -82,19 +118,21 @@ export function startApp(mount: HTMLElement, data: GameData = GAME_DATA): void {
 
   function ending(run: Journey): void {
     clearSave();
-    const won = run.status === 'won';
-    const root = h(
-      'main',
-      'end-screen',
-      `<div class="parchment-card end-card" data-testid="ending" data-outcome="${run.status}">
-        <h1>${won ? 'The Artifact' : 'Lost to the Dark'}</h1>
-        <p>${won ? 'The vault is open. The relic is yours.' : 'The party falls aboard the derelict.'}</p>
-        <p>Seed <b>${run.seed}</b> \u00B7 ${run.visited.length} nodes walked \u00B7 ${run.run.deck.length} cards</p>
-        <button type="button" class="begin-button">Back to title</button>
-      </div>`,
-    );
-    root.querySelector('button')?.addEventListener('click', title);
-    show(root);
+    const opts = {
+      data,
+      journey: run,
+      step: endStep,
+      onContinue: () => {
+        endStep = 'summary';
+        ending(run);
+      },
+      onNewRun: (seed: string) => {
+        j = makeJourney(seed);
+        endStep = 'reveal';
+        act.commit();
+      },
+    };
+    show(endStep === 'summary' ? summaryScreen(opts) : endingScreen(opts));
   }
 
   function render(): void {
