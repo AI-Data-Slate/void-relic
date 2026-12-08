@@ -1,0 +1,297 @@
+@import './stage.css';
+@import './hand.css';
+@import './fx.css';
+
+.combat {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: 100vh;
+  min-height: 34rem;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  filter: url(#grit-film);
+}
+
+.backdrop-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Animated light lives in its own composited layer so the grain filter stays static. */
+.torchlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10% 24%, rgb(232 163 61 / 28%), transparent 34%),
+    radial-gradient(circle at 90% 24%, rgb(232 163 61 / 28%), transparent 34%);
+  animation: torch-flicker 2.1s ease-in-out infinite alternate;
+}
+
+.hud {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1.25rem;
+  background: linear-gradient(180deg, rgb(11 10 9 / 92%), rgb(11 10 9 / 0%));
+}
+
+.hud-title {
+  display: flex;
+  gap: 0.9rem;
+  align-items: baseline;
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+.enc-name {
+  font-size: 1.15rem;
+  color: var(--torch);
+}
+
+.turn {
+  font-size: 0.85rem;
+  color: var(--parchment-dark);
+}
+
+.dread {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(22rem, 40vw);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dread-bar {
+  flex: 1;
+  height: 0.8rem;
+  background: var(--ink);
+  border: 0.14rem solid var(--brass);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.dread-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--brood), var(--torch) 55%, var(--blood));
+  transition: width 0.4s ease-out;
+}
+
+.dread.throb {
+  animation: throb 0.6s ease-out;
+}
+
+.status-line {
+  position: relative;
+  z-index: 2;
+  min-height: 1.6rem;
+  padding: 0.2rem 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--bone);
+  background: rgb(11 10 9 / 55%);
+}
+
+.console {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem;
+  padding: 0.5rem 1rem 0.9rem;
+  background: linear-gradient(0deg, rgb(11 10 9 / 96%) 60%, rgb(11 10 9 / 0%));
+}
+
+.left-console {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+.pile b {
+  margin-left: 0.3rem;
+  color: var(--torch);
+}
+
+.energy-orb {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 4.2rem;
+  height: 4.2rem;
+  padding-top: 1rem;
+  border-radius: 50%;
+  border: 0.2rem solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #f4c46a, var(--torch) 45%, var(--rust));
+  color: var(--ink);
+  box-shadow:
+    0 0 1.2rem rgb(232 163 61 / 55%),
+    inset 0 0 0.6rem rgb(0 0 0 / 40%);
+}
+
+.energy-orb b {
+  font-size: 1.7rem;
+}
+
+.end-turn {
+  align-self: center;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  padding: 0.8rem 1.2rem;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--brass), var(--rust));
+  border: 0.15rem solid var(--ink);
+  border-radius: var(--frame-radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.end-turn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.end-turn:hover:not(:disabled),
+.end-turn:focus-visible {
+  outline: 0.2rem solid var(--torch);
+  outline-offset: 0.15rem;
+}
+
+kbd {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  border: 0.1rem solid var(--ink);
+  border-radius: 0.2rem;
+  background: rgb(0 0 0 / 22%);
+}
+
+.result {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 62%);
+}
+
+.result[hidden] {
+  display: none;
+}
+
+.result-card {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  min-width: 20rem;
+  padding: 1.6rem 2.4rem;
+  text-align: center;
+}
+
+.result-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  letter-spacing: 0.1em;
+  color: var(--rust);
+}
+
+.result[data-outcome='won'] .result-title {
+  color: var(--brood);
+}
+
+.result[data-outcome='lost'] .result-title {
+  color: var(--blood);
+}
+
+.result-sub {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.restart {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  padding: 0.6rem 1.5rem;
+  color: var(--parchment);
+  background: var(--ink-soft);
+  border: 0.15rem solid var(--brass);
+  border-radius: var(--frame-radius);
+  cursor: pointer;
+}
+
+@keyframes throb {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-7px, 3px);
+  }
+  40% {
+    transform: translate(6px, -4px);
+  }
+  60% {
+    transform: translate(-4px, -2px);
+  }
+  80% {
+    transform: translate(3px, 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .torchlight,
+  .dread.throb,
+  .stage.shake,
+  .unit .puppet,
+  .unit .puppet *,
+  .float,
+  .unit.arrives {
+    animation: none !important;
+  }
+
+  .dread-fill {
+    transition: none;
+  }
+}
+
+.left-console,
+.status-line {
+  text-shadow: 0 0 0.3rem #000;
+}
+
+.left-console {
+  color: var(--bone);
+}

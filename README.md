@@ -29,3 +29,10 @@ npx playwright test # e2e (requires npx playwright install chromium)
 ## Deploy
 
 Pushes to `main` build with `VITE_BASE=/void-relic/` and deploy to GitHub Pages via Actions.
+
+## Combat screen (debug entry)
+
+Until the map lands, open a fight directly: `/?fight=<encounterId>&seed=<seed>`, e.g.
+`/?fight=swarmPack&seed=e2e-1`. Play with the mouse (click a card, click a target, End Turn) or the
+keyboard (`1`-`9`/`0` select, arrows/Tab move the target, `Enter` plays, `Esc` cancels, `E` ends the turn).
+Puppets load from `public/art/<id>.svg` and fall back to a generated placeholder with the same named groups.

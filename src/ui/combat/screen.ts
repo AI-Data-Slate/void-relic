@@ -1,0 +1,218 @@
+import { DREAD_MAX, MAX_ENERGY, type GameEvent } from '../../engine';
+import { gritDefs } from '../theme/defs';
+import { backdropSvg } from './backdrop';
+import { failureText, type CardView, type CombatController } from './controller';
+import { playEvents } from './fx';
+import { renderHand } from './hand';
+import { bindKeys } from './keys';
+import { syncStage, type StageRefs } from './stage';
+
+export interface CombatScreen {
+  root: HTMLElement;
+  /** Remove global listeners. */
+  destroy(): void;
+}
+
+/** Mount the combat screen for `ctl` into `host`. `onRestart` rebuilds the same fight. */
+export function mountCombat(
+  host: HTMLElement,
+  ctl: CombatController,
+  onRestart: () => void,
+): CombatScreen {
+  const root = document.createElement('main');
+  root.className = 'combat';
+  root.innerHTML = `
+    ${gritDefs()}
+    <div class="backdrop">${backdropSvg()}</div>
+    <div class="torchlight" aria-hidden="true"></div>
+    <header class="hud">
+      <div class="hud-title"><span class="enc-name"></span><span class="turn"></span></div>
+      <div class="dread" role="meter" aria-label="Dread" aria-valuemin="0" aria-valuemax="${DREAD_MAX}">
+        <span class="dread-label">Dread</span>
+        <div class="dread-bar"><div class="dread-fill"></div></div>
+        <b class="dread-num"></b>
+      </div>
+    </header>
+    <section class="stage" aria-label="Battlefield">
+      <div class="side heroes" aria-label="Party"></div>
+      <div class="side enemies" aria-label="Enemies"></div>
+    </section>
+    <div class="status-line" role="status" aria-live="polite"></div>
+    <footer class="console">
+      <div class="left-console">
+        <div class="energy-orb" role="img"><b class="energy-now"></b><span>/${MAX_ENERGY}</span></div>
+        <div class="pile">Draw <b class="n-draw"></b></div>
+        <div class="pile">Discard <b class="n-discard"></b></div>
+        <div class="pile">Exhaust <b class="n-exhaust"></b></div>
+      </div>
+      <div class="hand" role="group" aria-label="Hand"></div>
+      <button type="button" class="end-turn">End Turn <kbd>E</kbd></button>
+    </footer>
+    <div class="result" data-testid="result" hidden>
+      <div class="result-card parchment-card">
+        <h2 class="result-title"></h2>
+        <p class="result-sub"></p>
+        <button type="button" class="restart">Fight again</button>
+      </div>
+    </div>`;
+  host.replaceChildren(root);
+
+  const q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel) as T;
+  const stage = q('.stage');
+  const refs: StageRefs = { heroes: q('.heroes'), enemies: q('.enemies') };
+  const statusLine = q('.status-line');
+  let selectedIid: number | null = null;
+  let cursor: string | null = null;
+  let views: CardView[] = [];
+
+  const selectedView = (): CardView | undefined => views.find((v) => v.card.iid === selectedIid);
+  const targetIds = (): string[] => {
+    const v = selectedView();
+    if (!v) return [];
+    const ok = new Set(ctl.targetsFor(v).map((u) => u.id));
+    return Array.from(stage.querySelectorAll<HTMLElement>('.unit'))
+      .map((e) => e.dataset.uid ?? '')
+      .filter((id) => ok.has(id));
+  };
+  const say = (msg: string): void => {
+    statusLine.textContent = msg;
+  };
+
+  function render(): void {
+    const st = ctl.st;
+    views = ctl.hand();
+    if (selectedIid !== null && !selectedView()) selectedIid = null;
+    root.dataset.phase = st.phase;
+    root.dataset.turn = String(st.turn);
+    q('.enc-name').textContent = ctl.enc.name;
+    q('.turn').textContent = `Turn ${st.turn}`;
+    q('.energy-now').textContent = String(st.energy);
+    q('.energy-orb').setAttribute('aria-label', `Energy ${st.energy} of ${MAX_ENERGY}`);
+    q('.n-draw').textContent = String(st.draw.length);
+    q('.n-discard').textContent = String(st.discard.length);
+    q('.n-exhaust').textContent = String(st.exhaust.length);
+    const dread = q('.dread');
+    dread.setAttribute('aria-valuenow', String(st.dread));
+    q('.dread-fill').style.width = `${Math.min(100, (st.dread / DREAD_MAX) * 100)}%`;
+    q('.dread-num').textContent = `${st.dread}/${DREAD_MAX}`;
+    syncStage(refs, ctl);
+    renderHand(q('.hand'), views, selectedIid);
+    q<HTMLButtonElement>('.end-turn').disabled = st.phase !== 'player';
+    markTargets();
+    const over = st.phase === 'won' || st.phase === 'lost';
+    const result = q('.result');
+    result.hidden = !over;
+    if (over) {
+      result.dataset.outcome = st.phase;
+      q('.result-title').textContent = st.phase === 'won' ? 'Victory' : 'Defeat';
+      q('.result-sub').textContent =
+        st.phase === 'won'
+          ? `The way is clear after ${st.turn} turn${st.turn === 1 ? '' : 's'}.`
+          : 'The party falls in the dark.';
+    }
+  }
+
+  function markTargets(): void {
+    const ids = new Set(targetIds());
+    if (cursor && !ids.has(cursor)) cursor = null;
+    if (!cursor && ids.size) cursor = Array.from(ids)[0];
+    root.dataset.targeting = ids.size ? 'true' : 'false';
+    stage.querySelectorAll<HTMLElement>('.unit').forEach((el) => {
+      const id = el.dataset.uid ?? '';
+      el.classList.toggle('targetable', ids.has(id));
+      el.classList.toggle('targeted', ids.has(id) && id === cursor);
+    });
+  }
+
+  function act(events: GameEvent[]): void {
+    selectedIid = null;
+    cursor = null;
+    render();
+    playEvents(root, stage, events);
+  }
+
+  function select(view: CardView): void {
+    if (ctl.st.phase !== 'player') return;
+    if (view.failure) {
+      selectedIid = null;
+      say(failureText(view));
+      render();
+      return;
+    }
+    selectedIid = view.card.iid;
+    cursor = null;
+    say(
+      view.needsPick
+        ? `${view.def.name}: choose a target (click, arrows/Tab, Enter).`
+        : `${view.def.name}: click it again or press Enter to play.`,
+    );
+    render();
+  }
+
+  function playSelected(targetId?: string): void {
+    const view = selectedView();
+    if (!view) return;
+    const out = ctl.play(view, targetId);
+    if (!out.ok) {
+      say(failureText({ ...view, failure: out.reason ?? null }));
+      return;
+    }
+    say(`${view.def.name} played.`);
+    act(out.events);
+  }
+
+  function endTurn(): void {
+    if (ctl.st.phase !== 'player') return;
+    const out = ctl.endTurn();
+    say('Enemies act.');
+    act(out.events);
+  }
+
+  q('.hand').addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.card');
+    const view = views.find((v) => String(v.card.iid) === el?.dataset.iid);
+    if (!view) return;
+    if (view.card.iid === selectedIid) {
+      if (view.needsPick) {
+        selectedIid = null;
+        say('');
+        render();
+      } else playSelected();
+    } else select(view);
+  });
+  stage.addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.unit');
+    if (el?.classList.contains('targetable')) playSelected(el.dataset.uid);
+  });
+  q('.end-turn').addEventListener('click', endTurn);
+  q('.restart').addEventListener('click', onRestart);
+
+  const unbind = bindKeys({
+    selectCard(i) {
+      if (views[i]) select(views[i]);
+    },
+    cycleTarget(step) {
+      const ids = targetIds();
+      if (!ids.length) return false;
+      const at = cursor ? ids.indexOf(cursor) : -1;
+      cursor = ids[(at + step + ids.length) % ids.length];
+      markTargets();
+      return true;
+    },
+    confirm() {
+      if (ctl.st.phase === 'won' || ctl.st.phase === 'lost') onRestart();
+      else if (selectedView())
+        playSelected(selectedView()?.needsPick ? (cursor ?? undefined) : undefined);
+    },
+    cancel() {
+      selectedIid = null;
+      say('');
+      render();
+    },
+    endTurn,
+  });
+
+  render();
+  say(`Turn 1. ${ctl.st.hand.length} cards drawn.`);
+  return { root, destroy: unbind };
+}
