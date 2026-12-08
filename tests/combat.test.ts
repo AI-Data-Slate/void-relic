@@ -449,6 +449,27 @@ describe('statuses lifecycle', () => {
     expect(before - ferrum.hp).toBe(3);
   });
 
+  it('an overheated enemy skips one turn, then recovers', () => {
+    const { st } = newCombat();
+    const foe = enemies(st)[0];
+    foe.statuses.overheat = 1;
+    const bastion = heroFor(st, 'bastion')!;
+    const before = bastion.hp;
+    endTurn(st);
+    expect(bastion.hp).toBe(before);
+    expect(foe.statuses.overheat).toBeUndefined();
+  });
+
+  it('hero stun loses one stack per skipped turn', () => {
+    const { st } = newCombat();
+    const ferrum = heroFor(st, 'ferrum')!;
+    ferrum.statuses.stun = 2;
+    for (const e of enemies(st)) e.hp = e.maxHp = 999;
+    endTurn(st);
+    expect(ferrum.skipping).toBe(true);
+    expect(ferrum.statuses.stun).toBe(1);
+  });
+
   it('unit ids cannot collide', () => {
     const { st } = newCombat();
     const a = spawnEnemy(st, 'skitterling', 1);

@@ -162,8 +162,11 @@ function startTurn(st: CombatState): void {
     if (u.side === 'hero' && !u.downed) {
       const overheated = (u.statuses.overheat ?? 0) > 0;
       const stunned = (u.statuses.stun ?? 0) > 0;
-      if (overheated) delete u.statuses.overheat;
-      if (stunned) delete u.statuses.stun;
+      for (const s of ['overheat', 'stun'] as StatusId[]) {
+        const cur = u.statuses[s] ?? 0;
+        if (cur <= 1) delete u.statuses[s];
+        else u.statuses[s] = cur - 1;
+      }
       u.skipping = overheated || stunned;
       if (u.skipping) log(st, { type: 'stunSkip', id: u.id });
     }
@@ -534,8 +537,9 @@ function decayRoundStatuses(st: CombatState): void {
 
 function decrementStatuses(st: CombatState): void {
   for (const u of st.units) {
-    for (const s of ['stun', 'taunt'] as StatusId[]) {
-      if (u.side === 'hero' && s === 'stun') continue;
+    for (const s of ['stun', 'taunt', 'overheat'] as StatusId[]) {
+      // Hero stun/overheat are consumed in startTurn (one stack per skipped turn).
+      if (u.side === 'hero' && s !== 'taunt') continue;
       const cur = u.statuses[s] ?? 0;
       if (cur <= 0) continue;
       if (cur - 1 <= 0) delete u.statuses[s];
@@ -562,7 +566,7 @@ function assignIntents(st: CombatState): void {
 function runEnemyTurn(st: CombatState): void {
   for (const u of st.units) {
     if (u.side !== 'enemy' || u.dead) continue;
-    if ((u.statuses.stun ?? 0) > 0) {
+    if ((u.statuses.stun ?? 0) > 0 || (u.statuses.overheat ?? 0) > 0) {
       log(st, { type: 'stunSkip', id: u.id });
       continue;
     }
