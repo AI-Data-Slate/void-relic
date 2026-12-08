@@ -1,0 +1,245 @@
+import type { RngState } from './rng';
+
+export type Rank = 1 | 2 | 3;
+export type Side = 'hero' | 'enemy';
+export type UnitKind = 'flesh' | 'machine';
+
+export const STATUS_IDS = [
+  'strength',
+  'vulnerable',
+  'weak',
+  'bleed',
+  'corrode',
+  'stun',
+  'overheat',
+  'guard',
+  'taunt',
+] as const;
+export type StatusId = (typeof STATUS_IDS)[number];
+
+/** Debuffs a cleanse effect may remove. */
+export const DEBUFFS: readonly StatusId[] = ['vulnerable', 'weak', 'bleed', 'corrode', 'stun'];
+
+/** A number, or a formula over X (X-cost cards) and the actor's Heat. */
+export type Value = number | { base?: number; perX?: number; perHeat?: number };
+
+/**
+ * Target selectors, relative to the acting unit.
+ * `chosen` = the card's chosen target (or the intent's resolved targets).
+ */
+export type TargetSpec =
+  'self' | 'chosen' | 'chosenRank' | 'allFoes' | 'allAllies' | 'otherAllies' | 'randomFoe';
+
+export type Op =
+  | { op: 'damage'; target: TargetSpec; amount: Value; hits?: number; ignoreBlock?: boolean }
+  | { op: 'block'; target: TargetSpec; amount: Value }
+  | { op: 'heal'; target: TargetSpec; amount: Value }
+  | { op: 'repair'; target: TargetSpec; amount: Value }
+  | { op: 'applyStatus'; target: TargetSpec; status: StatusId; stacks: Value }
+  | { op: 'removeStatus'; target: TargetSpec; status: StatusId; stacks?: Value }
+  | { op: 'draw'; n: Value }
+  | { op: 'gainEnergy'; n: Value }
+  | { op: 'heat'; target: TargetSpec; amount: Value }
+  | { op: 'clearHeat'; target: TargetSpec }
+  | { op: 'recoil'; amount: Value }
+  | { op: 'spawn'; enemy: string; rank?: Rank; ambush?: boolean }
+  | { op: 'dread'; amount: number };
+
+export type PowerTrigger = 'turnStart' | 'onRecoil';
+export interface PowerDef {
+  trigger: PowerTrigger;
+  ops: Op[];
+}
+
+export type CardRange = 'melee' | 'ranged' | 'none';
+export type CardTarget = 'enemy' | 'ally' | 'self' | 'none';
+
+export interface CardDef {
+  id: string;
+  name: string;
+  owner: string;
+  cost: number | 'X';
+  range: CardRange;
+  target: CardTarget;
+  /** Restrict an `ally` target to flesh or machine heroes. */
+  targetKind?: UnitKind;
+  ops: Op[];
+  exhaust?: boolean;
+  power?: PowerDef;
+  /** Copies in the starter deck (default 1). */
+  count?: number;
+}
+
+export interface CardInstance {
+  iid: number;
+  cardId: string;
+  owner: string;
+}
+
+export interface HeroDef {
+  id: string;
+  name: string;
+  kind: UnitKind;
+  maxHp: number;
+  rank: Rank;
+  hovers?: boolean;
+}
+
+export type IntentMode = 'front' | 'random' | 'lowestHp' | 'rank' | 'all' | 'self' | 'ally';
+export interface Intent {
+  id: string;
+  name: string;
+  mode: IntentMode;
+  /** For `rank` mode: which hero ranks are hit. */
+  ranks?: Rank[];
+  melee?: boolean;
+  /** Crits raise Dread. */
+  crit?: boolean;
+  ops: Op[];
+}
+
+export interface EnemyDef {
+  id: string;
+  name: string;
+  kind: UnitKind;
+  maxHp: number;
+  hovers?: boolean;
+  pattern: Intent[];
+  /** `cycle` (default) walks the pattern; `random` picks with the RNG. */
+  patternMode?: 'cycle' | 'random';
+}
+
+export interface AfflictionDef {
+  id: string;
+  name: string;
+  /** Percent modifiers on damage the afflicted hero deals/takes. */
+  damageDealtPct?: number;
+  damageTakenPct?: number;
+  /** Added to the energy cost of the hero's (non-X) cards. */
+  costDelta?: number;
+}
+
+export interface Content {
+  heroes: Record<string, HeroDef>;
+  cards: Record<string, CardDef>;
+  enemies: Record<string, EnemyDef>;
+  afflictions: AfflictionDef[];
+}
+
+export interface Unit {
+  id: string;
+  defId: string;
+  name: string;
+  side: Side;
+  kind: UnitKind;
+  rank: Rank;
+  hp: number;
+  maxHp: number;
+  block: number;
+  heat: number;
+  statuses: Partial<Record<StatusId, number>>;
+  /** Hero: 0 HP. Cards owned by a downed hero are Grief. */
+  downed: boolean;
+  /** Enemy: 0 HP. */
+  dead: boolean;
+  hovers: boolean;
+  affliction?: string;
+  /** Hero is stunned this turn and cannot play cards. */
+  skipping: boolean;
+  /** Integrity restored by Repair this fight (cap enforced). */
+  repaired: number;
+  intent?: Intent;
+  step: number;
+}
+
+export interface ActivePower {
+  iid: number;
+  cardId: string;
+  owner: string;
+  trigger: PowerTrigger;
+  ops: Op[];
+}
+
+export type EventType =
+  | 'combatStart'
+  | 'turnStart'
+  | 'turnEnd'
+  | 'draw'
+  | 'reshuffle'
+  | 'play'
+  | 'discard'
+  | 'exhaust'
+  | 'energy'
+  | 'damage'
+  | 'immune'
+  | 'redirect'
+  | 'block'
+  | 'heal'
+  | 'repair'
+  | 'healBlocked'
+  | 'status'
+  | 'statusRemoved'
+  | 'heat'
+  | 'overheat'
+  | 'recoil'
+  | 'down'
+  | 'death'
+  | 'spawn'
+  | 'intent'
+  | 'stunSkip'
+  | 'bleed'
+  | 'dread'
+  | 'affliction'
+  | 'win'
+  | 'lose';
+
+export type EventValue = string | number | boolean | undefined | string[] | number[];
+export interface GameEvent {
+  type: EventType;
+  [key: string]: EventValue;
+}
+
+export type Phase = 'player' | 'enemy' | 'won' | 'lost';
+
+export interface CombatState {
+  content: Content;
+  rng: RngState;
+  units: Unit[];
+  draw: CardInstance[];
+  hand: CardInstance[];
+  discard: CardInstance[];
+  exhaust: CardInstance[];
+  powers: ActivePower[];
+  energy: number;
+  turn: number;
+  phase: Phase;
+  dread: number;
+  nextUnitId: number;
+  log: GameEvent[];
+}
+
+export interface HeroState {
+  id: string;
+  hp: number;
+}
+
+export interface RunState {
+  seed: string | number;
+  rng: RngState;
+  heroes: HeroState[];
+  deck: CardInstance[];
+  dread: number;
+  nextIid: number;
+  fights: number;
+}
+
+export type PlayResult = { ok: true } | { ok: false; reason: PlayFailure };
+export type PlayFailure =
+  | 'notPlayerPhase'
+  | 'notInHand'
+  | 'grief'
+  | 'stunned'
+  | 'energy'
+  | 'meleeRank'
+  | 'needsTarget'
+  | 'badTarget';
