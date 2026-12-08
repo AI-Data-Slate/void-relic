@@ -1,5 +1,6 @@
 @import './stage.css';
 @import './hand.css';
+@import './fx.css';
 
 .combat {
   position: relative;
