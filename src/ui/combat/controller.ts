@@ -18,6 +18,7 @@ import {
   type RunState,
   type Unit,
 } from '../../engine';
+import { chooseAction } from '../../sim/bot';
 
 /** What the player sees about one card in hand. */
 export interface CardView {
@@ -163,6 +164,18 @@ export class CombatController {
     }
     if (!chips.length) chips.push({ kind: 'buff', label: intent.name });
     return chips;
+  }
+
+  /**
+   * Read-only recommendation from the seed-sim's value-per-energy bot: the best legal
+   * (card, target) to play, or `null` when ending the turn is best. Exposed so e2e tests
+   * can pick the same "sensible" play the balance sim uses, then enact it with real clicks.
+   * It never mutates state.
+   */
+  aiPick(): { iid: number; targetId?: string } | null {
+    if (this.st.phase !== 'player') return null;
+    const pick = chooseAction(this.st);
+    return pick ? { iid: pick.card.iid, targetId: pick.targetId } : null;
   }
 }
 

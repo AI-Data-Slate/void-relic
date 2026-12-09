@@ -83,7 +83,7 @@ export const DEFENSE_ENEMIES: EnemyDef[] = [
       dread: 12,
     },
     pattern: [
-      intent('warden-scan', 'Target Lock', 'self', [shieldSelf(10)]),
+      intent('warden-scan', 'Brace: Armour Protocols', 'self', [shieldSelf(10)]),
       intent('warden-rail', 'Rail Volley', 'random', [hit(6, 2)]),
       intent('warden-sweep', 'Sweep Fire', 'all', [hitAll(4)]),
       intent('warden-beam', 'Execution Beam', 'lowestHp', [hit(15)], { crit: true }),

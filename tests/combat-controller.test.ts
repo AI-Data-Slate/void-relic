@@ -71,6 +71,18 @@ describe('combat controller', () => {
     expect(() => fight('nope')).toThrow(/Unknown encounter/);
   });
 
+  it('telegraphs the Vault Warden defensive opener as a block, not an attack', () => {
+    // The boss's lead intent (formerly mislabeled "Target Lock") must read as a
+    // self-defensive move so the shield + number are unambiguous to the player.
+    const warden = GAME_DATA.content.enemies.vaultWarden;
+    expect(warden.pattern[0].name).not.toMatch(/target lock/i);
+    const ctl = fight('vaultWarden');
+    const boss = ctl.st.units.find((u) => u.side === 'enemy');
+    expect(boss).toBeDefined();
+    const chips = ctl.intentChips(boss!);
+    expect(chips[0]).toMatchObject({ kind: 'block', value: 10, label: 'Defend' });
+  });
+
   it('placeholder puppets carry the named groups the animations target', () => {
     for (const id of ['bastion', 'ferrum', 'nine', 'skitterling', 'sentryTurret', 'unknownThing']) {
       const svg = placeholderSvg(id);

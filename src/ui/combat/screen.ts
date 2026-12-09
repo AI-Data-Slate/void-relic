@@ -228,5 +228,15 @@ export function mountCombat(
 
   render();
   say(`Turn 1. ${ctl.st.hand.length} cards drawn.`);
-  return { root, destroy: unbind };
+
+  // Read-only AI hook for e2e: returns the sim bot's recommended (iid, targetId) without
+  // mutating state. Tests read it, then click/interact for real. Cleared on destroy.
+  (window as unknown as Record<string, unknown>).__vr_ai_pick = () => ctl.aiPick();
+
+  const destroy = (): void => {
+    unbind();
+    delete (window as unknown as Record<string, unknown>).__vr_ai_pick;
+  };
+
+  return { root, destroy };
 }

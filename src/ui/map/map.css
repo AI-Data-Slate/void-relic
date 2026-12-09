@@ -76,10 +76,9 @@
   font-family: var(--font-display);
   font-size: 0.66rem;
   color: var(--bone);
-  background: rgb(11 10 9 / 78%);
+  background: rgb(11 10 9);
   border: 0.14rem solid rgb(216 199 164 / 30%);
   border-radius: 0.35rem;
-  opacity: 0.6;
   cursor: default;
 }
 
@@ -111,20 +110,18 @@
 }
 
 .map-node.visited {
-  opacity: 0.45;
-  border-color: var(--rust);
+  color: rgb(229 221 202 / 55%);
+  border-color: rgb(150 62 44 / 70%);
 }
 
 .map-node.here {
-  opacity: 1;
   border-color: var(--brass);
   box-shadow: 0 0 0.8rem rgb(169 131 71 / 55%);
 }
 
 .map-node.reachable {
-  opacity: 1;
   cursor: pointer;
-  background: rgb(26 22 19 / 95%);
+  background: rgb(26 22 19);
   border-color: var(--torch);
   box-shadow: 0 0 1rem rgb(232 163 61 / 50%);
 }
