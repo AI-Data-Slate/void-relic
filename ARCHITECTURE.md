@@ -1,0 +1,85 @@
+# Void Relic — Architecture
+
+This is the implementation map for [PLAN.md](PLAN.md). PLAN is the design spec; this file is the
+code-owner contract: which layer a change belongs in, what each layer may import, and where a new
+card/enemy/event/node type/puppet goes.
+
+## Layering
+
+```
+src/engine  ← pure rules, no DOM, deterministic    (imports: only ./engine)
+     ↑
+src/data    ← static content + validators          (imports: ./data, ./engine types)
+     ↑
+src/game    ← run orchestration / save / effects   (imports: ./engine, ./data, ./game)
+     ↑
+src/ui      ← DOM + SVG rendering + input          (imports: everything above)
+     ↑
+src/main.ts ← bootstrap + debug entries
+```
+
+Rules:
+
+- **`src/engine` is pure.** No `document`, `window`, `localStorage`, `fetch`, CSS imports, or
+  side effects. Every function is a deterministic transform of its arguments (RNG state is passed
+  in explicitly). Unit tests replay seeded fights through it.
+- **`src/data` is inert description.** Tables and validators only; no game flow, no DOM. A data
+  change must keep `npm run check:data` green and add/update golden tests when it alters play.
+- **`src/game` owns run state and transitions** (journey, effects, rewards, shop, relics, save).
+  It never touches the DOM; UI calls into it and re-renders from the returned state.
+- **`src/ui` owns rendering and input only.** It may read state but must route every mutation
+  through `src/game` / `src/engine` (the run router in `src/ui/app.ts` is the sole screen switch).
+  `src/ui/combat/controller.ts` is the one adapter that owns a `CombatState` during a fight.
+- **Art lives in `public/art/<id>.svg`**, never in TS source. `src/ui/combat/puppet.ts` resolves
+  an id to its SVG and falls back to a generated silhouette with the same named groups.
+- **`src/sim` and `scripts/` are offline tooling** (balance bot, reports, gates). They import
+  engine/data, never UI.
+
+### File size rule
+
+**≤400 lines per source file** (TS/CSS/MJS, excluding tests, generated snapshots and lockfiles).
+This is a hard budget for new code: split by responsibility before adding the 401st line.
+
+Current exceptions on `main` (inherited from earlier cards; do not grow them):
+
+| File                   | Lines | Split target                                         |
+| ---------------------- | ----: | ---------------------------------------------------- |
+| `src/engine/combat.ts` |   895 | `combat.ts` (state/turn loop), `ops.ts`, `status.ts` |
+| `tests/combat.test.ts` |   591 | tests are exempt from the budget                     |
+
+No other source file exceeds 400. The engine split is a follow-up refactor, not a blocker for MVP.
+
+## Where new X belongs
+
+| New thing     | Files to change                                                                                                                                                                                    | Tests / gates                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Card**      | `src/data/cards.<hero>.ts` (definition) + `src/data/upgrades.ts` (upgraded form) + any new operation in `src/data/validate-ops.ts` / resolver in `src/engine/combat.ts`                            | `check:data` resolves ids/refs; golden replay in `tests/golden.test.ts`; balance sim (`npm run sim`) when numbers change |
+| **Enemy**     | `src/data/enemies.<faction>.ts` (+ `src/data/enemy-kit.ts` for shared stat blocks) + `src/data/encounters.ts` to place it + `public/art/<id>.svg`                                                  | `check:data`; `tests/combat.test.ts` for any new status/intent; puppet screenshot                                        |
+| **Event**     | `src/data/events.ts` (choices + `RunEffect[]`) and any new effect kind in `src/game/effects.ts`                                                                                                    | `tests/journey.test.ts`; e2e node walk in `e2e/run.spec.ts`                                                              |
+| **Node type** | `src/engine/map.ts` (generation + reachability) → `src/game/types.ts` (`NodeState` variant) → `src/game/journey.ts` (enter/leave) → `src/ui/app.ts` (router case) → `src/ui/nodes/<name>.ts` + CSS | `tests/map.test.ts` connectivity across 500 seeds; `tests/journey.test.ts`; Playwright node walk                         |
+| **Puppet**    | Drop `public/art/<id>.svg` with named groups (`head`, `arms`, `weapon`, `torso`) matching `src/ui/combat/puppet.ts`; rig manifest `<id>.rig.json` if animated                                      | Render in fight, screenshot + vision check; no white background group                                                    |
+
+Anything touching `src/data/strings.ts` (game title, hero names, UI copy) is a string-only change;
+do not duplicate names elsewhere.
+
+## Debug entry (test-only fixture)
+
+`src/main.ts` has one test-only query parameter:
+
+- `/?route=short` builds a 2-floor boosted run for the deterministic boss/ending tests
+  (`e2e/endings.spec.ts`). The reference bot cannot reliably clear the full-length Vault Warden,
+  so the win/loss screens need this fixture. It is not a player feature and is not documented as
+  one in the README.
+
+The old `/?fight=<encounterId>` single-fight entry was removed in the MVP integration card;
+the four combat e2e tests now enter through the title screen and click the first fight node with
+the seed `combat-map-2`. Do not add game logic that only works through `?route=short` — a
+player-visible change must work from the title screen and be covered by a test that starts there.
+
+## Verification gates
+
+- `npm run check` — ESLint + Prettier, `tsc --noEmit`, Vitest (98 tests), IP gate, data gate.
+- `npx playwright test` — 13 e2e tests with real pointer/keyboard input (no state-mutating hooks).
+- CI runs both on every PR; Pages deploys on `main` with `VITE_BASE=/void-relic/`.
+- Live smoke: `node live-check.mjs` waits for the deployed Pages build, starts a seeded run and wins
+  the first fight through real clicks (see README "Verification").
