@@ -1,7 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 
-export const FIGHT_URL = '/?fight=swarmPack&seed=e2e-1';
+/** Seed whose three floor-1 nodes are the three-enemy `swarmPack` fight. */
+export const FIGHT_SEED = 'combat-map-2';
 const MAX_STEPS = 250;
+
+/** Enter the first fight from the title screen with real clicks — no debug URL. */
+export async function openFirstFight(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.locator('.seed-input').fill(FIGHT_SEED);
+  await page.getByRole('button', { name: 'New Run' }).click();
+  await expect(page.locator('.map-screen')).toBeVisible();
+  await page.locator('.map-node.reachable[data-type="fight"]').first().click();
+  await expect(page.locator('.combat')).toBeVisible();
+}
 
 export const result = (page: Page) => page.getByTestId('result');
 export const isOver = async (page: Page): Promise<boolean> => !(await result(page).isHidden());

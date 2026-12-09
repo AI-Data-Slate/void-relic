@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 playwright-report/
+.pw-browsers/
 test-results/
 .worktrees/
 .env*

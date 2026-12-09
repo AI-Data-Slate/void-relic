@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { FIGHT_URL, result, winWithKeyboard, winWithMouse } from './combat-helpers';
+import { openFirstFight, result, winWithKeyboard, winWithMouse } from './combat-helpers';
 
 test.describe('combat screen', () => {
   test('mouse only: win a seeded fight (click card, click target, End Turn)', async ({ page }) => {
-    await page.goto(FIGHT_URL);
+    test.setTimeout(90_000);
+    await openFirstFight(page);
     const combat = page.locator('.combat');
     await expect(combat).toHaveAttribute('data-phase', 'player');
     await expect(page.locator('.card')).toHaveCount(5);
@@ -24,7 +25,8 @@ test.describe('combat screen', () => {
   });
 
   test('keyboard only: win the same fight (1-9, Tab/arrows, Enter, E)', async ({ page }) => {
-    await page.goto(FIGHT_URL);
+    test.setTimeout(90_000);
+    await openFirstFight(page);
     await expect(page.locator('.card')).toHaveCount(5);
     // Select the first card by number and move the target cursor with the arrows.
     const enemyCard = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
@@ -46,7 +48,7 @@ test.describe('combat screen', () => {
   });
 
   test('unplayable cards say why on hover', async ({ page }) => {
-    await page.goto(FIGHT_URL);
+    await openFirstFight(page);
     // Burn all energy with real clicks.
     for (let i = 0; i < 6; i++) {
       const card = page.locator('.card[data-playable="true"]').first();
@@ -66,8 +68,9 @@ test.describe('combat screen', () => {
   });
 
   test('reduced motion: no shake or looping animation', async ({ page }) => {
+    test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(FIGHT_URL);
+    await openFirstFight(page);
     const name = await page
       .locator('.unit.hero .puppet svg')
       .first()

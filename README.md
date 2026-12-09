@@ -1,38 +1,78 @@
 # Void Relic
 
-A gothic roguelike deckbuilder starring the AI Data Slate cast. Adept Ferrum Vox, his self-damaging battle
-automaton Bastion and the skull drone Os Capitis Nine board a derelict void ship. They fight a bio-horror swarm
-and the ship's still-loyal defense systems to recover an artifact from the vault.
+A gothic roguelike deckbuilder starring the AI Data Slate cast. Adept Ferrum Vox, his self-damaging
+battle automaton Bastion and the skull drone Os Capitis Nine board a derelict void ship. Fight a
+bio-horror swarm and the ship's still-loyal defense systems, then take the artifact from the Vault
+Warden. One seeded run: airlock to vault, or death.
 
-**Status:** planning. No playable build yet. See [PLAN.md](PLAN.md) for the design, the MVP scope and the build
-cards.
+**Play it:** <https://ai-data-slate.github.io/void-relic/>
 
-- Stack (planned): Vite + TypeScript, pure-TS engine, DOM + SVG rendering, GitHub Pages.
-- Art: layered SVG character puppets made with an image→SVG pipeline (Unlimited-SVG / vtracer) from original
-  AI Data Slate art.
-- All names, enemies and card text are original. CI rejects franchise terms.
+## How to play
 
-License: MIT (code and original art).
+1. **New Run** starts from the title screen; enter a seed for a replayable run, or leave it blank for
+   a random one. **Continue** resumes the last saved run from `localStorage`.
+2. The map shows three lanes of nodes across 12–15 floors. Click any lit node: **Fight**, **Elite**,
+   **Event**, **Salvage Shop**, **Shrine** (rest / upgrade) or the final **Vault** boss. Each path
+   guarantees a shop and a shrine before the vault.
+3. In combat, three heroes share one deck. Each card belongs to a hero; rank 1 (Bastion), 2
+   (Ferrum) and 3 (Nine) matter for melee range and enemy targeting. You get 3 energy and draw 5
+   cards per turn. Click a card, then click a target; enemy intents are shown above their heads.
+4. Bastion hits hard but pays **Recoil** (lost Integrity, ignores block) and builds **Heat** — at 5
+   he overheats. Ferrum **repairs** machines, Nine injects flesh and buffers. A hero at 0 HP is
+   downed and their cards become unplayable Grief until the fight ends. Hits raise the **Dread**
+   meter; at 100 a hero gains an affliction for the fight.
+5. Win a fight to pick a card / scrap / relic reward. Take the artifact from the Vault Warden to
+   win the run; a party wipe ends it with a run summary.
+
+### Controls
+
+- **Mouse:** click a card (then a target, for targeted cards), click **End Turn**. Clicking a
+  no-target card a second time plays it. `Esc` cancels targeting.
+- **Keyboard:** `1`–`9` / `0` select a card by hand slot, arrows or `Tab` move the target, `Enter`
+  plays, `Esc` cancels, `E` ends the turn.
+- Node, shop, event, shrine, reward and ending screens are all mouse-driven.
 
 ## Development
 
 ```sh
 npm ci
-npm run dev
-npm run check       # lint + typecheck + unit tests + IP gate + data gate
-npx playwright test # e2e (requires npx playwright install chromium)
+npm run dev              # Vite dev server
+npm run check            # lint + typecheck + unit tests + IP gate + data gate
+npm run build            # tsc --noEmit && vite build
+npm run test             # vitest run
+npm run check:ip         # banned-franchise-term gate
+npm run check:data       # validate every card/enemy/event/relic id and reference
+npm run sim              # offline seeded balance simulation
+npx playwright test      # e2e; install chromium first with npx playwright install chromium
 ```
 
-`npm run check:ip` scans game sources and docs for forbidden franchise terms; the definitions live in
-`PLAN.md` and `scripts/banned-terms.mjs`, which are excluded from the scan.
+Run heavy commands off the control host with `skrun -- '<command>'` (e.g. `skrun -- 'npm ci &&
+npm run check'`). Module boundaries, the ≤400 LOC rule and "where new X belongs" are in
+[ARCHITECTURE.md](ARCHITECTURE.md); design and balance targets are in [PLAN.md](PLAN.md).
 
-## Deploy
+### Verification
 
-Pushes to `main` build with `VITE_BASE=/void-relic/` and deploy to GitHub Pages via Actions.
+`node live-check.mjs` drives the deployed Pages URL with Playwright: it loads the title screen,
+starts a seeded run, wins the first fight with real clicks and returns to the map, saving
+screenshots under `test-results/`. CI runs `npm run check` and all Playwright tests on every PR.
 
-## Combat screen (debug entry)
+## Art pipeline
 
-Until the map lands, open a fight directly: `/?fight=<encounterId>&seed=<seed>`, e.g.
-`/?fight=swarmPack&seed=e2e-1`. Play with the mouse (click a card, click a target, End Turn) or the
-keyboard (`1`-`9`/`0` select, arrows/Tab move the target, `Enter` plays, `Esc` cancels, `E` ends the turn).
-Puppets load from `public/art/<id>.svg` and fall back to a generated placeholder with the same named groups.
+All art is original. The layered SVG puppets come from existing AI Data Slate cast art (and
+local, free ComfyUI renditions for new enemies), traced with Unlimited-SVG on a local GPU —
+`vtracer` where fidelity matters. Each puppet is cleaned up (white background removed, viewBox
+cropped, props restored, group ids normalized), rigged with named `head` / `arms` / `weapon` /
+`torso` groups, then dropped into `public/art/<id>.svg` with an optional `<id>.rig.json`. Until
+the final SVGs land, the renderer generates a palette silhouette with the same groups, so
+animations and tests work either way. No paid image APIs are used.
+
+## Credits
+
+Cast and world: **AI Data Slate** — Adept Ferrum Vox, Bastion and Os Capitis Nine, the Brood, the
+ship defense systems and the Vault Warden. Game design, code and placeholder art: the Void Relic
+contributors. The look is inspired by gothic ink illustration; no third-party game assets, names
+or text are used.
+
+## License
+
+MIT. See [LICENSE](LICENSE) (© 2026 AI Data Slate).
