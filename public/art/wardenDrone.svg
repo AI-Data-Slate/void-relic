@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Warden Drone">
+  <title>Warden Drone</title>
+  <desc>Original hand-authored art for Void Relic. Hovering round sensor body with a large kite shield held in front and a hanging zap probe, right-facing; nothing touches the floor.</desc>
+  <g id="legs" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M30 118 L38 110 L62 110 L70 118 L62 124 L38 124 Z" fill="#23262b"/>
+    <path d="M30 118 L38 110 L50 110 L46 124 L38 124 Z" fill="#3a3e45" stroke="none"/>
+    <path d="M30 118 L38 110 L62 110 L70 118 L62 124 L38 124 Z" fill="none"/>
+    <path d="M38 124 L62 124" stroke="#e8a33d" stroke-width="2" fill="none"/>
+  </g>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M22 90 Q22 62 48 62 Q74 62 74 90 Q74 112 48 112 Q22 112 22 90 Z" fill="#3a3e45"/>
+    <path d="M22 90 Q22 62 48 62 Q34 70 34 90 Q34 104 44 111 Q22 108 22 90 Z" fill="#555a63" stroke="none"/>
+    <path d="M22 90 Q22 62 48 62 Q74 62 74 90 Q74 112 48 112 Q22 112 22 90 Z" fill="none"/>
+    <path d="M26 78 Q48 66 70 78" stroke="#e0b868" stroke-width="1.8" fill="none"/>
+    <path d="M24 96 L72 96" stroke="#a98347" stroke-width="3" fill="none"/>
+    <path d="M24 96 L72 96" stroke="#14110e" stroke-width="0.8" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M12 68 L22 74 L22 86 L8 82 Z" fill="#a98347"/>
+    <path d="M12 68 L22 74 L22 77 L10 72 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M12 68 L22 74 L22 86 L8 82 Z" fill="none"/>
+    <path d="M70 80 L80 82 L80 90 L70 90 Z" fill="#23262b"/>
+    <path d="M70 80 L80 82 L80 90 L70 90 Z" fill="none"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M80 36 L102 44 L102 82 L90 112 L78 82 Z" fill="#a98347"/>
+    <path d="M80 36 L102 44 L102 54 L86 46 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M80 36 L102 44 L102 82 L90 112 L78 82 Z" fill="none"/>
+    <path d="M84 52 L98 56 L98 80 L90 100 L82 80 Z" fill="#7a5c2c"/>
+    <path d="M90 56 L90 98" stroke="#14110e" stroke-width="2" fill="none"/>
+    <path d="M84 68 L98 68" stroke="#14110e" stroke-width="2" fill="none"/>
+    <path d="M82 40 L100 47" stroke="#e0b868" stroke-width="1.6" fill="none"/>
+    <path d="M44 124 L44 134 M52 124 L52 134" stroke="#14110e" stroke-width="2.5" fill="none"/>
+    <path d="M42 134 L54 134 L50 140 L46 140 Z" fill="#e8a33d"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M32 66 Q34 50 48 48 Q62 50 64 66 Z" fill="#23262b"/>
+    <path d="M32 66 Q34 50 48 48 Q40 56 40 66 Z" fill="#3a3e45" stroke="none"/>
+    <path d="M32 66 Q34 50 48 48 Q62 50 64 66 Z" fill="none"/>
+    <circle cx="52" cy="60" r="5" fill="#14110e"/>
+    <circle cx="52" cy="60" r="2.5" fill="#e8a33d" stroke="none"/>
+    <path d="M48 48 L48 38" stroke="#14110e" stroke-width="2.5" fill="none"/>
+    <circle cx="48" cy="36" r="2.5" fill="#e0b868"/>
+  </g>
+</svg>
