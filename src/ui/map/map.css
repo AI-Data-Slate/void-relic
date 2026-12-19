@@ -11,14 +11,59 @@
 .map-legend {
   margin: 0;
   padding: 0.3rem 1.25rem;
-  font-size: 0.85rem;
-  color: var(--parchment-dark);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--parchment);
+}
+
+.map-legend .key {
+  padding: 0 0.35rem;
+  color: var(--ink);
+  background: var(--parchment);
+  border-radius: 0.2rem;
 }
 
 .map-scroll {
-  overflow-y: auto;
+  position: relative;
+  overflow: hidden auto;
   max-height: calc(100vh - 8rem);
   padding: 0.5rem 1rem 3rem;
+  /* Keep a focused node clear of the sticky scroll cues. */
+  scroll-padding-block: 3rem;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* Sticky edge strips (space always reserved, so nothing shifts or hides under them):
+   floors ahead above, the way back to your floor below. */
+.map-cue {
+  position: sticky;
+  z-index: 3;
+  box-sizing: border-box;
+  height: 1.9rem;
+  margin: 0;
+  padding: 0.2rem 0.75rem 0;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--bone);
+  background: #100e0c;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.map-cue.cue-ahead {
+  top: 0;
+  border-bottom: 0.1rem solid rgb(232 163 61 / 45%);
+}
+
+.map-cue.cue-back {
+  bottom: 0;
+  border-top: 0.1rem solid rgb(232 163 61 / 45%);
+}
+
+.map-scroll[data-more-ahead] .cue-ahead,
+.map-scroll[data-away] .cue-back {
+  visibility: visible;
 }
 
 .map-board {
@@ -47,22 +92,25 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* Routes: future = thin dotted and dim, walked = solid rust, open = thick bright torch. */
 .map-ship .edge {
-  stroke: rgb(216 199 164 / 28%);
+  stroke: rgb(216 199 164 / 60%);
   stroke-width: 2;
-  stroke-dasharray: 5 6;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
 .map-ship .edge.walked {
-  stroke: var(--rust);
+  stroke: #c9663f;
+  stroke-width: 3;
   stroke-dasharray: none;
 }
 
 .map-ship .edge.open {
-  stroke: var(--torch);
+  stroke: #ffc861;
+  stroke-width: 4.5;
   stroke-dasharray: none;
-  stroke-width: 3;
 }
 
 .map-node {
@@ -70,16 +118,23 @@
   display: grid;
   justify-items: center;
   gap: 0.1rem;
-  width: 4.6rem;
+  width: 5.4rem;
   padding: 0.3rem 0.2rem;
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
-  font-size: 0.66rem;
+  font-size: 0.85rem;
+  line-height: 1.1;
   color: var(--bone);
   background: rgb(11 10 9);
-  border: 0.14rem solid rgb(216 199 164 / 30%);
+  border: 0.14rem dashed rgb(216 199 164 / 40%);
   border-radius: 0.35rem;
   cursor: default;
+}
+
+.map-node .node-name {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .map-node svg {
@@ -92,26 +147,49 @@
   stroke-linejoin: round;
 }
 
-.map-node.type-elite {
-  color: var(--blood);
+/* Future floors: a readable but clearly dormant node. */
+.map-node:disabled:not(.visited):not(.here) {
+  opacity: 0.8;
+  color: var(--parchment-dark);
 }
 
-.map-node.type-shop {
-  color: var(--brass);
+/* Type reads by outline shape as well as hue: elite double border, shrine pill. */
+.map-node.type-elite {
+  border-style: double;
+  border-width: 0.3rem;
+}
+
+.map-node.type-elite svg {
+  color: #f0705f;
+}
+
+.map-node.type-shop svg {
+  color: #d3a95c;
 }
 
 .map-node.type-shrine {
-  color: var(--brood);
+  border-radius: 1.6rem;
+}
+
+.map-node.type-shrine svg {
+  color: #a9c46b;
 }
 
 .map-node.type-boss {
-  width: 6rem;
-  color: var(--torch);
+  width: 6.8rem;
+  color: #ffd68a;
+}
+
+.map-node.type-boss svg {
+  width: 2rem;
+  height: 2rem;
 }
 
 .map-node.visited {
-  color: rgb(229 221 202 / 55%);
-  border-color: rgb(150 62 44 / 70%);
+  color: rgb(229 221 202 / 70%);
+  border-style: solid;
+  border-color: #c9663f;
+  background: rgb(46 24 17);
 }
 
 .map-node.here {
@@ -119,23 +197,62 @@
   box-shadow: 0 0 0.8rem rgb(169 131 71 / 55%);
 }
 
+/* Lit (available): solid warm border and glow. */
 .map-node.reachable {
   cursor: pointer;
+  color: var(--bone);
   background: rgb(26 22 19);
+  border-style: solid;
   border-color: var(--torch);
   box-shadow: 0 0 1rem rgb(232 163 61 / 50%);
 }
 
-.map-node.reachable:hover,
-.map-node.reachable:focus-visible {
-  outline: 0.2rem solid var(--torch);
-  outline-offset: 0.15rem;
+.map-node.type-elite.reachable {
+  border-style: double;
+}
+
+/* Hover: lift and brighten, no outline. */
+.map-node.reachable:hover {
+  background: rgb(52 40 26);
   transform: translate(-50%, -50%) scale(1.08);
 }
 
+/* Keyboard focus: square bracket frame plus pointer chevrons, a different shape from the glow. */
+.map-node.reachable:focus-visible {
+  outline: 0.22rem solid #fff4d6;
+  outline-offset: 0.35rem;
+  box-shadow:
+    0 0 0 0.6rem rgb(11 10 9),
+    0 0 0 0.75rem var(--torch);
+}
+
+.map-node.reachable:focus-visible::before,
+.map-node.reachable:focus-visible::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: -0.55rem;
+  border-block: 0.55rem solid transparent;
+}
+
+.map-node.reachable:focus-visible::before {
+  left: -1.7rem;
+  border-left: 0.8rem solid #fff4d6;
+}
+
+.map-node.reachable:focus-visible::after {
+  right: -1.7rem;
+  border-right: 0.8rem solid #fff4d6;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .map-node.reachable:hover,
-  .map-node.reachable:focus-visible {
+  .map-node.reachable:hover {
     transform: translate(-50%, -50%);
+  }
+
+  .map-scroll {
+    scroll-behavior: auto;
   }
 }

@@ -56,7 +56,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
       const walked = visited.has(n.id) && visited.has(t.id);
       const open = n.id === j.at && reach.has(t.id);
       lines.push(
-        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="edge${walked ? ' walked' : ''}${open ? ' open' : ''}" />`,
+        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="edge${walked ? ' walked' : open ? ' open' : ' future'}" />`,
       );
     }
   }
@@ -64,7 +64,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
   board.style.height = `${floors * 5.4}rem`;
   board.innerHTML = `
     <svg class="map-ship" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" filter="url(#grit-ink)">
-      <rect x="6" y="1" width="88" height="98" class="hull" />
+      <rect x="2" y="1" width="96" height="98" class="hull" />
       <line x1="34" y1="1" x2="34" y2="99" class="bulkhead" /><line x1="66" y1="1" x2="66" y2="99" class="bulkhead" />
       ${lines.join('')}
     </svg>`;
@@ -91,19 +91,39 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
     board.append(b);
   }
   const scroller = h('div', 'map-scroll');
-  scroller.append(board);
+  const cueAhead = h(
+    'p',
+    'map-cue cue-ahead',
+    '\u25B2 Floors ahead \u00B7 scroll up to preview the Vault',
+  );
+  const cueBack = h('p', 'map-cue cue-back', '\u25BC Scroll down to return to your floor');
+  cueAhead.setAttribute('aria-hidden', 'true');
+  cueBack.setAttribute('aria-hidden', 'true');
+  scroller.append(cueAhead, board, cueBack);
   const legend = h(
     'p',
     'map-legend',
-    `Floor <b data-testid="floor">${j.at ? Number(j.at.split('-')[0]) : 0}</b> of ${floors} \u00B7 choose a lit node. Arrow keys move between lit nodes, Enter enters.`,
+    `Floor <b data-testid="floor">${j.at ? Number(j.at.split('-')[0]) : 0}</b> of ${floors} \u00B7 choose a lit node: arrow keys move between lit nodes, <b class="key">Enter</b> enters the focused one. Dim nodes are future floors; scroll up to preview them.`,
   );
   root.innerHTML = gritDefs();
   root.append(runHud(j, data), legend, scroller);
   root.addEventListener('keydown', (e) => keyNav(root, e));
+  const syncCues = (): void => {
+    const view = scroller.getBoundingClientRect();
+    const lit = root.querySelector<HTMLElement>('.map-node.reachable');
+    const r = lit?.getBoundingClientRect();
+    scroller.toggleAttribute('data-more-ahead', scroller.scrollTop > 8);
+    scroller.toggleAttribute(
+      'data-away',
+      !!r && (r.bottom > view.bottom - 4 || r.top < view.top + 4),
+    );
+  };
+  scroller.addEventListener('scroll', syncCues, { passive: true });
   queueMicrotask(() => {
     const first = root.querySelector<HTMLElement>('.map-node.reachable');
     first?.focus({ preventScroll: true });
     first?.scrollIntoView({ block: 'center' });
+    requestAnimationFrame(syncCues);
   });
   return root;
 }
