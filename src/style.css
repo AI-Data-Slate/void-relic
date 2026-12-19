@@ -85,12 +85,39 @@
   outline-offset: 0.2rem;
 }
 
+/* VR10: title actions. Scoped to .title-actions so the shared end-screen buttons are untouched. */
+.title-actions .begin-button {
+  min-height: 2.9rem;
+  color: var(--ink);
+  background: linear-gradient(180deg, #e8a33d, #c4852f);
+  border-color: var(--ink);
+  font-weight: 700;
+}
+
+/* With a save, Continue is the primary action and New Run steps back to an outlined secondary. */
+.title-actions .continue-button ~ .new-button {
+  color: var(--bone);
+  background: var(--ink-soft);
+  border-color: var(--brass);
+  font-weight: 400;
+}
+
+.title-actions .begin-button:hover {
+  outline: none;
+  filter: brightness(1.12);
+}
+
+.title-actions .begin-button:focus-visible,
+.title-actions .seed-input:focus-visible {
+  outline: 0.25rem solid var(--bone);
+  outline-offset: 0.2rem;
+}
+
 .title-hint {
   min-height: 1.4em;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--parchment-dark);
-  opacity: 0.85;
 }
 
 .title-actions {
@@ -106,18 +133,26 @@
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-display);
-  font-size: 0.9rem;
-  color: var(--parchment-dark);
+  font-size: 1rem;
+  color: var(--bone);
 }
 
 .seed-input {
   width: 11rem;
-  padding: 0.45rem 0.6rem;
+  min-height: 2.9rem;
+  box-sizing: border-box;
+  padding: 0.45rem 0.7rem;
   font: inherit;
+  font-size: 1rem;
   color: var(--bone);
   background: var(--ink-soft);
-  border: 0.12rem solid var(--rust);
+  border: 0.15rem solid var(--brass);
   border-radius: var(--frame-radius);
+}
+
+.seed-input::placeholder {
+  color: var(--parchment-dark);
+  opacity: 1;
 }
 
 .end-screen {
