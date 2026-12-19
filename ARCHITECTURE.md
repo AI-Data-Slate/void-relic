@@ -52,6 +52,21 @@ Rules:
   or the fight is `won`/`lost` (the result dialog owns the screen), and reduced motion keeps
   the labels as fade-only with wider slots. Engine events are unchanged. `tests/fx.test.ts` and
   `e2e/combat-fx.spec.ts` (frames in `test-results/fx-frames`) cover it.
+- **Sound is an optional UI layer** (`src/ui/audio/`, no music, no samples). `cues.ts` maps one batch
+  of engine events to at most one cue per kind (`card`, `impact`, `block`, `win`, `loss`; an
+  ending plays only its own cue); `synth.ts` builds each from original oscillator/noise envelopes
+  with fixed-seed noise, never game RNG. `sfx.ts` owns the single `AudioContext`: default off,
+  created or resumed only inside a real click/key (a stored "on" waits for the first gesture),
+  at most `MAX_VOICES` sources alive, a `MIN_GAP_MS` debounce per cue, every source released and
+  disconnected on `ended`, and mute stops and disconnects everything at once. Unsupported audio,
+  denied storage, a failed construct or a rejected `resume()` fail silently; no cue is the only
+  feedback (floats, flashes and the result dialog carry every event). The preference lives alone
+  under `void-relic:sfx:v1`, never in the save. Hooks: `screen.ts` calls `sfx.playEvents` beside
+  `fx.playEvents`, and `toggle.ts` renders the `aria-pressed` Sound button on the title and in
+  the combat HUD. Engine, save schema and the FX scheduler are untouched. `tests/audio.test.ts`
+  (mapping, bounds, cleanup, failure paths) and `e2e/audio.spec.ts` (real input, reload/Continue,
+  mute mid-fight, OfflineAudioContext non-zero vs muted silence, toggle layout) cover it; the
+  signal check proves the cues render, not how they sound.
 - **`src/sim` and `scripts/` are offline tooling** (balance bot, reports, gates). They import
   engine/data, never UI.
 

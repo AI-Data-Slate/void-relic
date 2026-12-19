@@ -2,6 +2,7 @@ import './ui/theme/theme.css';
 import './style.css';
 import './ui/combat/cinematic.css';
 import './ui/endings.css';
+import './ui/audio/audio.css';
 import './ui/combat/combat.css';
 import './ui/combat/compact.css';
 import './ui/map/map.css';
