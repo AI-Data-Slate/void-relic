@@ -204,7 +204,8 @@ export function mountCombat(
       } else playSelected();
     } else select(view);
   });
-  // The intent button only opens or closes its detail; it must never play a card.
+  // The intent button only opens or closes its detail (when no target is pending); it never
+  // plays a card by itself.
   const toggleIntent = (uid: string): void => {
     if (detail.open.has(uid)) detail.open.delete(uid);
     else detail.open.add(uid);
@@ -222,7 +223,12 @@ export function mountCombat(
   });
   stage.addEventListener('click', (e) => {
     const info = (e.target as HTMLElement).closest<HTMLElement>('.intent-btn');
-    if (info) {
+    // While a card waits for a target, a click anywhere on a targetable enemy picks it
+    // (the intent button must not eat that click); details stay on the I key and Close.
+    // Keyboard-synthesised clicks (detail 0, Space/Enter) still only toggle the detail.
+    const picking =
+      e.detail > 0 && (info?.closest('.unit')?.classList.contains('targetable') ?? false);
+    if (info && !picking) {
       e.stopPropagation();
       toggleIntent(info.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
       return;

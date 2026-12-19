@@ -257,7 +257,7 @@ test.describe('phone 390x844 (touch)', () => {
     await tap(page, page.locator('.detail-close'));
     await expect(panel(page)).toBeHidden();
 
-    // Select Siege Fist, then tap an intent while a target is pending: still no play.
+    // Select Siege Fist; the selected-card detail is already readable before any target is picked.
     await tap(page, siege(page));
     await expect(page.locator('.card.selected')).toHaveAttribute('data-card', 'siegeFist');
     await expectSiegeCopy(page);
@@ -268,15 +268,10 @@ test.describe('phone 390x844 (touch)', () => {
       .evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
     expect(statusClip, 'status line text is not clipped sideways').toBe(true);
     await shot(page, 'phone-390x844-3-siege-fist-selected');
-    const first = page.locator('.unit.enemy.targetable .intent-btn').first();
-    await tap(page, first);
-    await expect(page.locator('.card')).toHaveCount(5);
-    await expect(page.locator('.energy-now')).toHaveText('3');
-    await expect(first).toHaveAttribute('aria-expanded', 'true');
-    await tap(page, page.locator('.detail-close'));
+    await expect(panel(page)).toBeVisible();
 
-    // Tap the unit itself (not its intent): that is the play.
-    const target = page.locator('.unit.enemy.targetable .puppet').first();
+    // With a target pending, any tap on a legal enemy (its intent included) picks it.
+    const target = page.locator('.unit.enemy.targetable .intent-btn').first();
     await tap(page, target);
     await expect(page.locator('.hero[data-def="bastion"] .b-heat')).toHaveText('Heat 1/5');
     await expect(page.locator('.energy-now')).toHaveText('1');
