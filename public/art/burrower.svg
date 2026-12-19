@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Burrower">
+  <title>Burrower</title>
+  <desc>Original hand-authored art for Void Relic. Half-buried Brood digger with broad spade foreplates thrust forward and a wedge head, right-facing, trailing loose soil.</desc>
+  <g id="legs" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M-6 150 L-2 138 L8 132 L14 140 L20 132 L28 140 L34 150 Z" fill="#5a4630"/>
+    <path d="M-6 150 L-2 138 L8 132 L10 140 L4 146 Z" fill="#86694a" stroke="none"/>
+    <path d="M-6 150 L-2 138 L8 132 L14 140 L20 132 L28 140 L34 150 Z" fill="none"/>
+    <path d="M40 150 L44 142 L54 146 L62 140 L70 150 Z" fill="#46361f"/>
+    <path d="M-4 148 L30 148" stroke="#d9cf8a" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M4 142 Q0 106 28 92 Q54 82 70 100 Q80 118 72 142 Z" fill="#6a5238"/>
+    <path d="M4 142 Q0 106 28 92 Q38 88 44 88 L34 142 Z" fill="#94754f" stroke="none"/>
+    <path d="M4 142 Q0 106 28 92 Q54 82 70 100 Q80 118 72 142 Z" fill="none"/>
+    <path d="M14 116 Q36 108 60 114 M12 128 Q36 120 66 126" stroke="#2f2416" stroke-width="2" fill="none"/>
+    <path d="M18 100 L24 88 L32 98 M38 92 L46 82 L52 94" fill="#46361f"/>
+    <path d="M12 106 Q24 94 42 90" stroke="#d9cf8a" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M60 104 L80 112 L98 128 L108 150 L88 150 L78 138 L58 126 Z" fill="#a89870"/>
+    <path d="M60 104 L80 112 L98 128 L100 134 L78 120 L60 112 Z" fill="#d6c99a" stroke="none"/>
+    <path d="M60 104 L80 112 L98 128 L108 150 L88 150 L78 138 L58 126 Z" fill="none"/>
+    <path d="M84 122 L96 140 M76 118 L88 136" stroke="#5a4630" stroke-width="1.8" fill="none"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M44 112 L68 122 L84 140 L90 150 L70 150 L58 138 L42 128 Z" fill="#8a7a54"/>
+    <path d="M44 112 L68 122 L72 126 L48 118 Z" fill="#d6c99a" stroke="none"/>
+    <path d="M44 112 L68 122 L84 140 L90 150 L70 150 L58 138 L42 128 Z" fill="none"/>
+    <path d="M62 132 L72 146" stroke="#5a4630" stroke-width="1.8" fill="none"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M52 86 Q64 76 82 82 L100 96 L88 108 Q72 112 58 104 Z" fill="#6a5238"/>
+    <path d="M52 86 Q64 76 82 82 L74 88 Q62 88 56 98 Z" fill="#94754f" stroke="none"/>
+    <path d="M52 86 Q64 76 82 82 L100 96 L88 108 Q72 112 58 104 Z" fill="none"/>
+    <path d="M88 108 L96 114 L84 110 Z M96 100 L106 104 L94 104 Z" fill="#e9dcb4"/>
+    <circle cx="76" cy="92" r="3.2" fill="#e8d34a"/>
+    <path d="M54 86 Q64 78 80 82" stroke="#d9cf8a" stroke-width="1.6" fill="none"/>
+  </g>
+</svg>
