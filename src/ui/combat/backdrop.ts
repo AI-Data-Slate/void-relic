@@ -1,36 +1,88 @@
-/** Torch-lit derelict corridor, layered SVG: far wall, ribs, pipes, floor, two torches, fog. */
-export function backdropSvg(): string {
-  const ribs = [90, 250, 430, 640, 880, 1140, 1400]
-    .map(
-      (x, i) =>
-        `<rect x="${x}" y="0" width="${14 + i * 3}" height="470" fill="#0e0c0b" opacity="${0.55 + i * 0.05}"/>`,
-    )
+/**
+ * Derelict ship bay, one static layered SVG (viewBox 1600×700, `xMidYMid slice`, so narrow
+ * screens always keep the centre arch and wide ones keep both lineups).
+ *
+ * Reading order, back to front: far wall → recessed arch framing the central gap → curved ship
+ * ribs → mid-depth pipework (restrained amber edge light, kept above head height) → quiet,
+ * low-detail warm fields behind each lineup so dark silhouettes separate from the wall → deck
+ * planes with seams and lit contact pools. Everything is original vector art, `aria-hidden`,
+ * pointer-inert (see `.backdrop` in combat.css) and has no animation of its own.
+ */
+
+/** Deck horizon: units stand on or just below this line. */
+const HORIZON = 370;
+
+/** A curved gothic rib: dark body with a thin inner amber edge. */
+function rib(side: 'l' | 'r', from: number, lift: number): string {
+  const s = side === 'l' ? 1 : -1;
+  const x = (v: number): number => (side === 'l' ? v : 1600 - v);
+  const d = `M${x(from)} ${HORIZON} C${x(from + 30)} 280 ${x(from + 100)} 120 ${x(from + 300 + lift)} -10`;
+  return `<path d="${d}" fill="none" stroke="#0c0a09" stroke-width="30"/>
+    <path d="${d}" fill="none" stroke="#e8a33d" stroke-width="2" opacity="0.16" transform="translate(${s * 11} 0)"/>`;
+}
+
+/** A horizontal pipe run with a lit upper edge and flange joints. */
+function pipe(y: number, h: number, joints: number[]): string {
+  const flanges = joints
+    .map((x) => `<rect x="${x}" y="${y - 4}" width="12" height="${h + 8}" fill="#0f0c0a"/>`)
     .join('');
-  return `<svg class="backdrop-svg" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  return `<rect y="${y}" width="1600" height="${h}" fill="#1c1510"/>
+    <rect y="${y}" width="1600" height="2" fill="#e8a33d" opacity="0.3"/>
+    <rect y="${y + h - 2}" width="1600" height="2" fill="#050403" opacity="0.7"/>${flanges}`;
+}
+
+/** Wall sconce: small, warm, static. The big wash is the `.torchlight` layer in combat.css. */
+function torch(side: 'left' | 'right', cx: number): string {
+  return `<g class="torch torch-${side}"><rect x="${cx - 6}" y="150" width="12" height="40" fill="#3a2b1d"/>
+    <circle class="torch-glow" cx="${cx}" cy="140" r="120" fill="url(#bd-torch)"/>
+    <path d="M${cx} 112 q-12 16 0 34 q12 -18 0 -34 Z" fill="#f4c46a"/></g>`;
+}
+
+export function backdropSvg(): string {
+  const ribs = [rib('l', 270, 0), rib('l', 420, 40), rib('r', 270, 0), rib('r', 420, 40)].join('');
+  const archFar = `M650 ${HORIZON} V240 C650 150 740 100 800 70 C860 100 950 150 950 240 V${HORIZON} Z`;
+  const archMid = `M610 ${HORIZON} V225 C610 125 720 70 800 34 C880 70 990 125 990 225 V${HORIZON} Z`;
+  const archOut = `M570 ${HORIZON} V210 C570 100 690 40 800 4 C910 40 1030 100 1030 210 V${HORIZON} Z`;
+  const seams = [HORIZON + 40, HORIZON + 90, HORIZON + 160, HORIZON + 250]
+    .map((y) => `<path d="M0 ${y} H1600" stroke="#050403" stroke-width="3" opacity="0.55"/>`)
+    .join('');
+  const spokes = [400, 1200, 800, -100, 1700]
+    .map((x) => `<path d="M800 ${HORIZON} L${x} 700"/>`)
+    .join('');
+  return `<svg class="backdrop-svg" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bd-wall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0b0a09"/><stop offset="0.7" stop-color="#1b1612"/><stop offset="1" stop-color="#241b14"/>
+      <stop offset="0" stop-color="#0d0b0a"/><stop offset="0.55" stop-color="#211a13"/><stop offset="1" stop-color="#2c2117"/>
     </linearGradient>
     <linearGradient id="bd-floor" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1a1410"/><stop offset="1" stop-color="#070605"/>
+      <stop offset="0" stop-color="#2d2318"/><stop offset="0.3" stop-color="#18120d"/><stop offset="1" stop-color="#070605"/>
     </linearGradient>
-    <radialGradient id="bd-torch"><stop offset="0" stop-color="#e8a33d" stop-opacity="0.55"/><stop offset="1" stop-color="#e8a33d" stop-opacity="0"/></radialGradient>
-    <radialGradient id="bd-fog" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#6d7e46" stop-opacity="0.22"/><stop offset="1" stop-color="#6d7e46" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bd-depth" cx="50%" cy="75%" r="70%">
+      <stop offset="0" stop-color="#7a5a38"/><stop offset="0.6" stop-color="#3b2b1c"/><stop offset="1" stop-color="#1a130d"/>
+    </radialGradient>
+    <radialGradient id="bd-field"><stop offset="0" stop-color="#5e4630" stop-opacity="0.8"/><stop offset="0.65" stop-color="#40301f" stop-opacity="0.5"/><stop offset="1" stop-color="#40301f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bd-pool"><stop offset="0" stop-color="#8a6a43" stop-opacity="0.5"/><stop offset="1" stop-color="#8a6a43" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bd-torch"><stop offset="0" stop-color="#e8a33d" stop-opacity="0.4"/><stop offset="1" stop-color="#e8a33d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bd-fog" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#6d7e46" stop-opacity="0.16"/><stop offset="1" stop-color="#6d7e46" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1600" height="700" fill="url(#bd-wall)"/>
-  ${ribs}
-  <g opacity="0.8" fill="none" stroke="#3a2a1d" stroke-width="10">
-    <path d="M0 120 H1600"/><path d="M0 160 H1600" stroke-width="5"/><path d="M0 330 H1600" stroke-width="7"/>
+  <g class="bd-arch">
+    <path d="${archOut}" fill="#0f0c0a" stroke="#4a3624" stroke-width="4"/>
+    <path d="${archMid}" fill="#17110d" stroke="#3a2a1b" stroke-width="3"/>
+    <path d="${archFar}" fill="url(#bd-depth)" stroke="#6b4e30" stroke-width="2"/>
+    <path d="M650 300 H950" stroke="#1a130d" stroke-width="3" opacity="0.4"/>
   </g>
-  <g fill="#2a1d14"><rect x="520" y="200" width="150" height="190" rx="6"/><rect x="1010" y="215" width="120" height="175" rx="6"/></g>
-  <g fill="#3b2f22"><rect x="534" y="214" width="122" height="14"/><rect x="1024" y="229" width="92" height="14"/></g>
-  <path d="M0 470 L1600 470 L1600 700 L0 700 Z" fill="url(#bd-floor)"/>
-  <g stroke="#2b2118" stroke-width="3" opacity="0.8">
-    <path d="M0 520 H1600"/><path d="M0 590 H1600"/><path d="M800 470 L240 700"/><path d="M800 470 L1360 700"/><path d="M800 470 V700"/>
-  </g>
-  <g fill="#7e211c" opacity="0.5"><path d="M300 560 q20 -16 46 -2 q-10 26 -40 18 Z"/><path d="M1180 610 q22 -12 40 4 q-6 20 -34 14 Z"/></g>
-  <g class="torch torch-left"><rect x="150" y="190" width="12" height="46" fill="#4a3826"/><circle class="torch-glow" cx="156" cy="180" r="170" fill="url(#bd-torch)"/><path d="M156 150 q-14 18 0 38 q14 -18 0 -38 Z" fill="#f4c46a"/></g>
-  <g class="torch torch-right"><rect x="1438" y="190" width="12" height="46" fill="#4a3826"/><circle class="torch-glow" cx="1444" cy="180" r="170" fill="url(#bd-torch)"/><path d="M1444 150 q-14 18 0 38 q14 -18 0 -38 Z" fill="#f4c46a"/></g>
-  <rect y="430" width="1600" height="270" fill="url(#bd-fog)"/>
+  <g class="bd-ribs">${ribs}</g>
+  <g class="bd-pipes" opacity="0.65">${pipe(100, 22, [330, 560, 1050, 1270])}${pipe(142, 10, [440, 1160])}${pipe(224, 14, [300, 1300])}</g>
+  <ellipse class="bd-field" cx="480" cy="340" rx="360" ry="190" fill="url(#bd-field)"/>
+  <ellipse class="bd-field" cx="1220" cy="340" rx="320" ry="190" fill="url(#bd-field)"/>
+  ${torch('left', 300)}${torch('right', 1300)}
+  <path d="M0 ${HORIZON} H1600 V700 H0 Z" fill="url(#bd-floor)"/>
+  <path d="M0 ${HORIZON} H1600" stroke="#6b4e30" stroke-width="2" opacity="0.5"/>
+  <g class="bd-seams">${seams}<g stroke="#050403" stroke-width="2" opacity="0.3">${spokes}</g></g>
+  <ellipse cx="480" cy="${HORIZON + 22}" rx="330" ry="40" fill="url(#bd-pool)"/>
+  <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd-pool)"/>
+  <g fill="#7e211c" opacity="0.4"><path d="M300 560 q20 -16 46 -2 q-10 26 -40 18 Z"/><path d="M1180 620 q22 -12 40 4 q-6 20 -34 14 Z"/></g>
+  <rect y="380" width="1600" height="320" fill="url(#bd-fog)"/>
 </svg>`;
 }
