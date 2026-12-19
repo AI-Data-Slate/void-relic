@@ -315,8 +315,16 @@ test.describe('map legibility at phone size', () => {
     await expect(page.locator('.map-cue.cue-ahead')).toBeVisible();
 
     // A tap on a lit node enters it.
-    const lit = (await page.locator('.map-node.reachable').first().boundingBox())!;
-    await page.touchscreen.tap(lit.x + lit.width / 2, lit.y + lit.height / 2);
+    // Let any fling momentum settle, then tap through Playwright's hit-target check
+    // (fails if a cue or another element would receive the tap instead of the node).
+    let settled = await scrollTop(page);
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(100);
+      const now = await scrollTop(page);
+      if (now === settled) break;
+      settled = now;
+    }
+    await page.locator('.map-node.reachable').first().tap();
     await expect(page.locator('.map-screen')).toHaveCount(0);
   });
 });
