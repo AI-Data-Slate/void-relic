@@ -1,0 +1,255 @@
+/* Phone-portrait and short-landscape combat layout. Loaded after combat.css so it overrides the desktop rules. */
+
+/* Phones (portrait): enemy row above party row, each row a full-width strip. */
+@media (max-width: 640px) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0 0.4rem 0.3rem;
+  }
+
+  .side.enemies {
+    order: -1;
+  }
+
+  .side.heroes,
+  .side.enemies {
+    flex: none;
+    min-height: 0;
+    justify-content: center;
+    gap: 0.35rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .unit {
+    flex: 1 1 0;
+    min-width: 5.4rem;
+    max-width: 8.5rem;
+  }
+
+  .puppet {
+    flex: 1 1 0;
+    min-height: 3.2rem;
+    height: auto;
+  }
+
+  .unit-name {
+    font-size: 0.78rem;
+  }
+
+  .bar-text {
+    font-size: 0.72rem;
+  }
+
+  .badge {
+    font-size: 0.68rem;
+  }
+
+  .intent {
+    min-height: 2rem;
+  }
+
+  .chip {
+    font-size: 0.95rem;
+  }
+
+  .unit.targetable .plate {
+    border-width: 0.15rem;
+    box-shadow: 0 0 0.6rem rgb(232 163 61 / 60%);
+  }
+
+  .unit.targetable::after {
+    content: 'TAP';
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0 0.3rem;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: var(--torch);
+    border-radius: 0.2rem;
+    z-index: 3;
+  }
+}
+
+/* Short landscape: keep the side view, shrink art (not text). */
+@media (max-height: 520px) {
+  .stage {
+    padding-bottom: 0.15rem;
+  }
+
+  .puppet {
+    height: clamp(3.4rem, 20vh, 6rem);
+  }
+
+  .unit {
+    flex-basis: 5.6rem;
+    min-width: 5rem;
+  }
+
+  .intent {
+    min-height: 1.6rem;
+    margin-bottom: 0;
+  }
+
+  .intent-name,
+  .rank-tag {
+    display: none;
+  }
+
+  .plate {
+    gap: 0.1rem;
+    padding: 0.15rem 0.25rem;
+  }
+
+  .badges {
+    min-height: 0.9rem;
+  }
+}
+
+/* Phones and short landscape: fit the dynamic viewport, never the 34rem desktop minimum. */
+@media (max-width: 640px), (max-height: 520px) {
+  .combat {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .dread {
+    font-size: 0.8rem;
+  }
+
+  kbd {
+    display: none;
+  }
+
+  .end-turn {
+    min-width: 7rem;
+    min-height: 2.9rem;
+    padding: 0.5rem 1rem;
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 640px) {
+  .hud {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.4rem 0.8rem 0.2rem;
+  }
+
+  .hud-title {
+    justify-content: space-between;
+  }
+
+  .dread {
+    width: auto;
+  }
+
+  .dread-bar {
+    height: 0.9rem;
+  }
+
+  .dread-num {
+    min-width: 3.4rem;
+    text-align: right;
+  }
+
+  .status-line {
+    min-height: 1.4rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  /* Hand scrolls on its own row; energy / piles / End Turn stay on a fixed row below it. */
+  .console {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'hand hand'
+      'info end';
+    gap: 0.3rem 0.6rem;
+    padding: 0.3rem 0 calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hand-wrap {
+    grid-area: hand;
+  }
+
+  .left-console {
+    grid-area: info;
+    grid-template-columns: auto auto auto auto;
+    align-items: center;
+    gap: 0.2rem 0.7rem;
+    padding-left: 0.8rem;
+    font-size: 0.78rem;
+  }
+
+  .energy-orb {
+    width: 3rem;
+    height: 3rem;
+    padding-top: 0.55rem;
+  }
+
+  .energy-orb b {
+    font-size: 1.3rem;
+  }
+
+  .end-turn {
+    grid-area: end;
+    margin-right: 0.8rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .hud {
+    padding: 0.2rem 0.8rem;
+  }
+
+  .enc-name {
+    font-size: 1rem;
+  }
+
+  .dread {
+    width: min(16rem, 36vw);
+  }
+
+  .dread-bar {
+    height: 0.7rem;
+  }
+
+  .status-line {
+    min-height: 1.1rem;
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .console {
+    gap: 0.6rem;
+    padding: 0.2rem 0.6rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+  }
+
+  .left-console {
+    gap: 0.15rem;
+    font-size: 0.72rem;
+  }
+
+  .energy-orb {
+    width: 2.8rem;
+    height: 2.8rem;
+    padding-top: 0.5rem;
+  }
+
+  .energy-orb b {
+    font-size: 1.2rem;
+  }
+}

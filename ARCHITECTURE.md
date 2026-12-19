@@ -32,6 +32,13 @@ Rules:
   `src/ui/combat/controller.ts` is the one adapter that owns a `CombatState` during a fight.
 - **Art lives in `public/art/<id>.svg`**, never in TS source. `src/ui/combat/puppet.ts` resolves
   an id to its SVG and falls back to a generated silhouette with the same named groups.
+- **Combat layout is responsive CSS, not separate DOM.** Desktop rules live in `combat.css`,
+  `stage.css` and `hand.css`; `compact.css` (loaded after `combat.css`) overrides them for
+  phone portrait (`max-width: 640px`: enemy row above party row, hand row, then a fixed
+  energy/End Turn row) and short landscape (`max-height: 520px`: side view kept, art shrunk).
+  The hand is always a horizontal scroller (`.hand` inside `.hand-wrap`); `hand.ts` sets
+  `data-more-left/right` on the wrapper for the overflow cue and keeps `scrollLeft` across
+  re-renders. `e2e/mobile-combat.spec.ts` proves reachability with real touch gestures.
 - **`src/sim` and `scripts/` are offline tooling** (balance bot, reports, gates). They import
   engine/data, never UI.
 

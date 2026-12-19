@@ -159,3 +159,148 @@
   border: 0.15rem solid var(--blood);
   opacity: 0.85;
 }
+
+/* Hand is a dedicated horizontal scroller on every size; it only scrolls when cards overflow. */
+.hand-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.hand {
+  justify-content: safe center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.hand::-webkit-scrollbar {
+  display: none;
+}
+
+.card {
+  scroll-snap-align: center;
+}
+
+/* Overflow cue: edge fade + chevron on whichever side still hides cards. */
+.hand-wrap::before,
+.hand-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 7;
+  display: none;
+  width: 2.2rem;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--torch);
+  text-shadow: 0 0 0.4rem #000;
+  pointer-events: none;
+}
+
+.hand-wrap::before {
+  content: '\2039';
+  left: 0;
+  padding-left: 0.2rem;
+  background: linear-gradient(90deg, rgb(11 10 9 / 90%), transparent);
+}
+
+.hand-wrap::after {
+  content: '\203A';
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 0.2rem;
+  background: linear-gradient(270deg, rgb(11 10 9 / 90%), transparent);
+}
+
+.hand-wrap[data-more-left='true']::before,
+.hand-wrap[data-more-right='true']::after {
+  display: flex;
+}
+
+/* Phones (portrait) and short landscape: swipe hand, cards at a fixed readable size. */
+@media (max-width: 640px), (max-height: 520px) {
+  .hand {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    min-height: 0;
+    padding: 1.1rem 0.8rem 0.3rem;
+  }
+
+  .hand[data-count='0'] {
+    padding-block: 0;
+  }
+
+  .card {
+    flex: 0 0 6.9rem;
+    min-width: 6.9rem;
+    height: 10rem;
+  }
+
+  .card-text {
+    font-size: 0.75rem;
+  }
+
+  .card-name {
+    font-size: 0.86rem;
+  }
+
+  .card-owner,
+  .card-type {
+    font-size: 0.66rem;
+  }
+
+  .card-cost {
+    width: 1.9rem;
+    height: 1.9rem;
+    top: -0.7rem;
+    left: -0.5rem;
+    font-size: 1.1rem;
+  }
+
+  .card.selected {
+    transform: translateY(-0.5rem);
+    outline-width: 0.22rem;
+  }
+
+  .card:hover,
+  .card:focus-visible {
+    transform: none;
+  }
+
+  .card.selected:hover {
+    transform: translateY(-0.5rem);
+  }
+
+  /* Unplayable reason is shown in the status line on tap; the hover tooltip is not the only route. */
+  .card-reason {
+    display: none !important;
+  }
+}
+
+@media (max-height: 520px) {
+  .hand {
+    padding-top: 0.9rem;
+  }
+
+  .card {
+    height: 8.2rem;
+    flex-basis: 6.4rem;
+    min-width: 6.4rem;
+    padding-bottom: 0.3rem;
+  }
+
+  .card-owner {
+    display: none;
+  }
+
+  .card-text {
+    font-size: 0.72rem;
+    line-height: 1.15;
+  }
+}

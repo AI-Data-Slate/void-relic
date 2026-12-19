@@ -46,9 +46,36 @@ export function renderHand(
   views: CardView[],
   selectedIid: number | null,
 ): HTMLButtonElement[] {
+  const scroll = host.scrollLeft; // keep the swipe position across re-renders
   host.replaceChildren();
   const els = views.map((v, i) => cardElement(v, i, v.card.iid === selectedIid));
   host.append(...els);
   host.dataset.count = String(views.length);
+  host.scrollLeft = scroll;
+  updateCue(host);
   return els;
+}
+
+/** Mark the wrapper with which edges still hide cards, so CSS can draw an overflow cue. */
+function updateCue(host: HTMLElement): void {
+  const wrap = host.parentElement;
+  if (!wrap) return;
+  const max = host.scrollWidth - host.clientWidth;
+  wrap.dataset.moreLeft = String(host.scrollLeft > 4);
+  wrap.dataset.moreRight = String(max - host.scrollLeft > 4);
+}
+
+/** Keep the overflow cue in sync with scrolling and resizing. Returns an unbind function. */
+export function bindHandCue(host: HTMLElement): () => void {
+  const update = (): void => updateCue(host);
+  host.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+  ro?.observe(host);
+  update();
+  return () => {
+    host.removeEventListener('scroll', update);
+    window.removeEventListener('resize', update);
+    ro?.disconnect();
+  };
 }
