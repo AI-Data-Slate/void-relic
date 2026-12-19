@@ -56,7 +56,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
       const walked = visited.has(n.id) && visited.has(t.id);
       const open = n.id === j.at && reach.has(t.id);
       lines.push(
-        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="edge${walked ? ' walked' : open ? ' open' : ' future'}" />`,
+        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="edge${walked ? ' walked' : open ? ' open' : ' future'}" data-from="${n.id}" data-to="${t.id}" />`,
       );
     }
   }
@@ -96,7 +96,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
     'map-cue cue-ahead',
     '\u25B2 Floors ahead \u00B7 scroll up to preview the Vault',
   );
-  const cueBack = h('p', 'map-cue cue-back', '\u25BC Scroll down to return to your floor');
+  const cueBack = h('p', 'map-cue cue-back', '\u25BC Scroll down to return to your route');
   cueAhead.setAttribute('aria-hidden', 'true');
   cueBack.setAttribute('aria-hidden', 'true');
   scroller.append(cueAhead, board, cueBack);
@@ -108,10 +108,14 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
   root.innerHTML = gritDefs();
   root.append(runHud(j, data), legend, scroller);
   root.addEventListener('keydown', (e) => keyNav(root, e));
+  // Back cue: shown whenever the player's own position (the node they stand on, or the first
+  // lit row at the start of a run) is not fully inside the scrollport.
   const syncCues = (): void => {
     const view = scroller.getBoundingClientRect();
-    const lit = root.querySelector<HTMLElement>('.map-node.reachable');
-    const r = lit?.getBoundingClientRect();
+    const anchor =
+      root.querySelector<HTMLElement>('.map-node.here') ??
+      root.querySelector<HTMLElement>('.map-node.reachable');
+    const r = anchor?.getBoundingClientRect();
     scroller.toggleAttribute('data-more-ahead', scroller.scrollTop > 8);
     scroller.toggleAttribute(
       'data-away',
@@ -119,6 +123,8 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
     );
   };
   scroller.addEventListener('scroll', syncCues, { passive: true });
+  // Viewport resize / rotation changes the scrollport without a scroll event.
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncCues).observe(scroller);
   queueMicrotask(() => {
     const first = root.querySelector<HTMLElement>('.map-node.reachable');
     first?.focus({ preventScroll: true });

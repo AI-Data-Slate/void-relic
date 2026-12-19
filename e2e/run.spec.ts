@@ -30,6 +30,18 @@ async function edgeCounts(page: Page): Promise<Record<'walked' | 'open' | 'futur
   }));
 }
 
+/** Per-edge identity: which node pair each route joins and its state class. */
+async function edgeStates(page: Page): Promise<string[]> {
+  const rows = await page.locator('.map-ship .edge').evaluateAll((els) =>
+    els.map((e) => {
+      const d = (e as SVGElement).dataset;
+      const cls = ['walked', 'open', 'future'].find((c) => e.classList.contains(c)) ?? 'none';
+      return `${d.from}>${d.to}:${cls}`;
+    }),
+  );
+  return rows.sort();
+}
+
 /** Drive whatever node screen is open to its end, with real clicks. */
 async function playNode(page: Page, seen: Set<string>): Promise<void> {
   for (let guard = 0; guard < 60; guard++) {
@@ -188,7 +200,7 @@ async function actuallyVisible(page: Page, selector: string): Promise<boolean> {
         r.bottom <= innerHeight + 1 &&
         r.right <= innerWidth + 1;
       const cues = Array.from(el.closest('.map-scroll')!.querySelectorAll('.map-cue'))
-        .filter((c) => getComputedStyle(c).display !== 'none')
+        .filter((c) => getComputedStyle(c).visibility !== 'hidden')
         .map((c) => c.getBoundingClientRect());
       const covered = cues.some(
         (c) => r.top < c.bottom && r.bottom > c.top && r.left < c.right && r.right > c.left,
@@ -309,6 +321,45 @@ test.describe('map legibility at phone size', () => {
   });
 });
 
+test.describe('edge lanes keep hover and focus clear of the scrollport edge', () => {
+  for (const [name, size] of [
+    ['390', PHONE],
+    ['1440', DESKTOP],
+  ] as const) {
+    test(`hover and focus ring stay inside the scrollport at ${name}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await startRun(page, 'e2e-keys-3');
+      const lit = page.locator('.map-node.reachable');
+      const count = await lit.count();
+      expect(count).toBeGreaterThan(1);
+      const ring = 0.75 * 16; // focus ring + chevrons reach 1.7rem beyond the node box
+      const chev = 1.7 * 16;
+      for (let i = 0; i < count; i++) {
+        const node = lit.nth(i);
+        await node.hover();
+        const hovered = await node.evaluate((e) => {
+          const v = e.closest('.map-scroll')!.getBoundingClientRect();
+          const r = e.getBoundingClientRect();
+          return { l: r.left - v.left, r: v.right - r.right };
+        });
+        expect(hovered.l).toBeGreaterThanOrEqual(ring);
+        expect(hovered.r).toBeGreaterThanOrEqual(ring);
+        await node.focus();
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowLeft');
+        const focused = await node.evaluate((e) => {
+          const v = e.closest('.map-scroll')!.getBoundingClientRect();
+          const r = e.getBoundingClientRect();
+          return { l: r.left - v.left, r: v.right - r.right };
+        });
+        expect(focused.l).toBeGreaterThanOrEqual(chev - 1);
+        expect(focused.r).toBeGreaterThanOrEqual(chev - 1);
+      }
+      await page.mouse.move(1, 1);
+    });
+  }
+});
+
 test.describe('route state after a fight, at phone size', () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
@@ -324,14 +375,16 @@ test.describe('route state after a fight, at phone size', () => {
     await playNode(page, new Set());
     await expect(page.locator('.map-screen')).toBeVisible();
 
-    const style = async (cls: string) =>
-      page
+    const style = async (cls: string) => {
+      await expect(page.locator(`.map-ship .edge.${cls}`).first()).toBeAttached();
+      return page
         .locator(`.map-ship .edge.${cls}`)
         .first()
         .evaluate((e) => {
           const s = getComputedStyle(e);
           return { dash: s.strokeDasharray, width: parseFloat(s.strokeWidth), stroke: s.stroke };
         });
+    };
     const [walked, open, future] = [
       await style('walked'),
       await style('open'),
@@ -350,9 +403,26 @@ test.describe('route state after a fight, at phone size', () => {
       lit: await page
         .locator('.map-node.reachable')
         .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id)),
-      edges: await edgeCounts(page),
+      edges: await edgeStates(page),
     });
     const before = await snap();
+    expect(before.edges.some((e) => e.endsWith(':walked'))).toBe(true);
+    expect(before.edges.some((e) => e.endsWith(':open'))).toBe(true);
+
+    // Back cue tracks the player's own node: lit row centred -> hidden; scrolled away -> shown.
+    await expect(page.locator('.map-cue.cue-back')).toBeHidden();
+    await page.locator('.map-scroll').evaluate((el) => el.scrollTo({ top: 0 }));
+    await expect(page.locator('.map-cue.cue-back')).toBeVisible();
+    expect(await actuallyVisible(page, '.map-node.type-boss')).toBe(true);
+    await page.locator('.map-node.here').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await expect(page.locator('.map-cue.cue-back')).toBeHidden();
+
+    // A viewport resize re-evaluates the cue without any scroll event.
+    await page.setViewportSize({ width: 390, height: 360 });
+    await page.setViewportSize(PHONE);
+    await page.locator('.map-scroll').evaluate((el) => el.scrollTo({ top: 0 }));
+    await expect(page.locator('.map-cue.cue-back')).toBeVisible();
+    await page.locator('.map-node.here').evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await page.reload();
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.locator('.map-screen')).toBeVisible();
