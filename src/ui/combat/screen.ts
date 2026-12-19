@@ -3,7 +3,7 @@ import { gritDefs } from '../theme/defs';
 import { backdropSvg } from './backdrop';
 import { failureText, type CardView, type CombatController } from './controller';
 import { playEvents } from './fx';
-import { renderHand } from './hand';
+import { bindHandCue, renderHand } from './hand';
 import { bindKeys } from './keys';
 import { syncStage, type StageRefs } from './stage';
 
@@ -58,7 +58,7 @@ export function mountCombat(
         <div class="pile">Discard <b class="n-discard"></b></div>
         <div class="pile">Exhaust <b class="n-exhaust"></b></div>
       </div>
-      <div class="hand" role="group" aria-label="Hand"></div>
+      <div class="hand-wrap"><div class="hand" role="group" aria-label="Hand"></div></div>
       <button type="button" class="end-turn">End Turn <kbd>E</kbd></button>
     </footer>
     <div class="result" data-testid="result" hidden>
@@ -155,10 +155,11 @@ export function mountCombat(
     }
     selectedIid = view.card.iid;
     cursor = null;
+    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     say(
       view.needsPick
-        ? `${view.def.name}: choose a target (click, arrows/Tab, Enter).`
-        : `${view.def.name}: click it again or press Enter to play.`,
+        ? `${view.def.name}: ${touch ? 'tap a glowing target.' : 'choose a target (click, arrows/Tab, Enter).'}`
+        : `${view.def.name}: ${touch ? 'tap it again to play.' : 'click it again or press Enter to play.'}`,
     );
     render();
   }
@@ -198,6 +199,7 @@ export function mountCombat(
     const el = (e.target as HTMLElement).closest<HTMLElement>('.unit');
     if (el?.classList.contains('targetable')) playSelected(el.dataset.uid);
   });
+  const unbindCue = bindHandCue(q('.hand'));
   q('.end-turn').addEventListener('click', endTurn);
   q('.restart').addEventListener('click', finish);
 
@@ -235,6 +237,7 @@ export function mountCombat(
 
   const destroy = (): void => {
     unbind();
+    unbindCue();
     delete (window as unknown as Record<string, unknown>).__vr_ai_pick;
   };
 

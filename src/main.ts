@@ -3,6 +3,7 @@ import './style.css';
 import './ui/combat/cinematic.css';
 import './ui/endings.css';
 import './ui/combat/combat.css';
+import './ui/combat/compact.css';
 import './ui/map/map.css';
 import './ui/nodes/nodes.css';
 import { GAME_DATA } from './data';
