@@ -1,0 +1,74 @@
+/* VR11: Sound switch. Scoped to .sound-toggle; shared by the title and combat HUD. */
+.sound-toggle {
+  min-width: 7.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  color: var(--bone);
+  background: var(--ink-soft);
+  border: 0.15rem solid var(--brass);
+  border-radius: 0.3rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sound-toggle[aria-pressed='true'] {
+  color: var(--ink);
+  background: linear-gradient(180deg, #e8a33d, #c4852f);
+  border-color: var(--ink);
+}
+
+.sound-toggle[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.sound-toggle:hover {
+  filter: brightness(1.12);
+}
+
+.sound-toggle:focus-visible {
+  outline: 0.25rem solid var(--bone);
+  outline-offset: 0.2rem;
+}
+
+.title-sound {
+  display: flex;
+  justify-content: center;
+}
+
+/* Combat: the toggle rides at the end of the HUD title row, above the stage layers. */
+.hud-title .sound-toggle {
+  position: relative;
+  z-index: 3;
+  align-self: center;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .hud-title {
+    flex-wrap: wrap;
+  }
+
+  .hud-title .sound-toggle {
+    min-width: 6.5rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* Short landscape: the HUD bar is ~1.5rem tall and the stage is laid out against it. The toggle
+   stays in flow after the turn counter and uses negative block margins so it never grows the bar. */
+@media (max-height: 520px) {
+  .hud-title .sound-toggle {
+    align-self: center;
+    min-height: 0;
+    height: 1.5rem;
+    min-width: 6.5rem;
+    margin: -0.4rem 0 -0.4rem 0.4rem;
+    padding: 0 0.6rem;
+    font-size: 0.8rem;
+  }
+}

@@ -1,5 +1,6 @@
 import { gritDefs } from './theme/defs';
 import { STRINGS } from '../data/strings';
+import { soundToggle } from './audio/toggle';
 
 export interface TitleOpts {
   /** A resumable run is saved. */
@@ -38,6 +39,10 @@ export function titleScreen(opts: TitleOpts): HTMLElement {
       </div>
       <p class="title-hint" role="status">${opts.hasSave ? 'A run is waiting in the dark.' : 'Leave the seed blank for a random run.'}</p>
     </div>`;
+  const sound = document.createElement('div');
+  sound.className = 'title-sound';
+  sound.append(soundToggle().el);
+  root.querySelector('.title-inner')?.append(sound);
   const input = root.querySelector<HTMLInputElement>('.seed-input');
   const start = (): void => opts.onNew(input?.value.trim() ?? '');
   root.querySelector('.new-button')?.addEventListener('click', start);

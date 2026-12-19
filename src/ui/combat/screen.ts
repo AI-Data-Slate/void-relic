@@ -1,4 +1,6 @@
 import { DREAD_MAX, MAX_ENERGY, type GameEvent } from '../../engine';
+import { sfx } from '../audio/sfx';
+import { soundToggle } from '../audio/toggle';
 import { gritDefs } from '../theme/defs';
 import { backdropSvg } from './backdrop';
 import { failureText, type CardView, type CombatController } from './controller';
@@ -73,6 +75,8 @@ export function mountCombat(
       </div>
     </div>`;
   host.replaceChildren(root);
+  const sound = soundToggle();
+  root.querySelector('.hud-title')?.append(sound.el);
 
   const q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel) as T;
   const stage = q('.stage');
@@ -152,6 +156,7 @@ export function mountCombat(
     cursor = null;
     render();
     playEvents(root, stage, events);
+    sfx.playEvents(events);
   }
 
   function select(view: CardView): void {
@@ -292,6 +297,7 @@ export function mountCombat(
   const destroy = (): void => {
     unbind();
     unbindCue();
+    sound.destroy();
     document.removeEventListener('keydown', onInfoKey);
     delete (window as unknown as Record<string, unknown>).__vr_ai_pick;
   };
