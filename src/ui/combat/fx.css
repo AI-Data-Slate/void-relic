@@ -43,6 +43,9 @@
   top: 22%;
   z-index: 5;
   transform: translateX(-50%);
+  /* Floats alive together on one unit stack in vertical lanes (set from fx.ts). */
+  margin-top: calc(var(--lane, 0) * 3rem);
+  line-height: 1; /* label box height = font size, so a lane step always clears it */
   font-family: var(--font-display);
   font-size: 1.5rem;
   font-weight: 900;
@@ -196,5 +199,32 @@
   100% {
     opacity: 0;
     transform: translate(-50%, -3.2rem) scale(1);
+  }
+}
+
+/* The result dialog owns a decided fight: no float may sit over it. */
+.combat[data-phase='won'] .float,
+.combat[data-phase='lost'] .float {
+  display: none;
+}
+
+@keyframes float-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion keeps the label readable: no rise or scale, only a fade (overrides the
+   blanket animation:none in combat.css). */
+@media (prefers-reduced-motion: reduce) {
+  .combat .float {
+    animation: float-fade 1.4s linear forwards !important;
   }
 }

@@ -44,6 +44,14 @@ Rules:
   The hand is always a horizontal scroller (`.hand` inside `.hand-wrap`); `hand.ts` sets
   `data-more-left/right` on the wrapper for the overflow cue and keeps `scrollLeft` across
   re-renders. `e2e/mobile-combat.spec.ts` proves reachability with real touch gestures.
+- **Combat floats are scheduled per unit, per screen** (`src/ui/combat/fx.ts`). Every
+  `playEvents` call shares one slot clock per unit (`SLOT_MS` apart), so labels from successive
+  calls queue instead of restarting at 0; labels alive together take vertical lanes. A queue more
+  than `MAX_LAG_MS` deep merges like labels (same outcome kind, exact summed total, `×n` for
+  count-only labels); distinct outcomes never merge. A float is dropped if the screen is detached
+  or the fight is `won`/`lost` (the result dialog owns the screen), and reduced motion keeps
+  the labels as fade-only with wider slots. Engine events are unchanged. `tests/fx.test.ts` and
+  `e2e/combat-fx.spec.ts` (frames in `test-results/fx-frames`) cover it.
 - **`src/sim` and `scripts/` are offline tooling** (balance bot, reports, gates). They import
   engine/data, never UI.
 
