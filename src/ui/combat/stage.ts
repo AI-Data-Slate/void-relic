@@ -47,11 +47,23 @@ export function unitElement(u: Unit): HTMLElement {
       <div class="bar"><div class="bar-fill"></div><span class="bar-text"></span></div>
       <div class="badges"></div>
     </div>`;
-  const puppet = el.querySelector<HTMLElement>('.puppet');
-  void loadPuppet(u.defId).then((svg) => {
-    if (puppet) puppet.innerHTML = svg;
-  });
+  swapPuppet(el, u.defId);
   return el;
+}
+
+/**
+ * Load the art for `defId` into the unit's puppet. The unit keeps its UID across a boss phase
+ * change (`settlePhases` rewrites `defId` in place), so the element's `data-def` is the single
+ * source of truth: a fetch that resolves after the definition has moved on is ignored, which
+ * stops a delayed first-phase response from overwriting the later art.
+ */
+function swapPuppet(el: HTMLElement, defId: string): void {
+  el.dataset.def = defId;
+  const puppet = el.querySelector<HTMLElement>('.puppet');
+  if (!puppet) return;
+  void loadPuppet(defId).then((svg) => {
+    if (el.dataset.def === defId) puppet.innerHTML = svg;
+  });
 }
 
 function badge(cls: string, text: string, title: string): string {
@@ -103,6 +115,7 @@ function intentHtml(chips: IntentChip[], unit: Unit, detail: IntentDetail | null
 
 /** Update one unit element from the engine state. */
 export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void {
+  if (el.dataset.def !== u.defId) swapPuppet(el, u.defId);
   const label = u.side === 'hero' && u.kind === 'machine' ? 'INT' : 'HP';
   const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
   el.classList.toggle('downed', u.downed);
