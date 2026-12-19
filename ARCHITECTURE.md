@@ -30,6 +30,11 @@ Rules:
 - **`src/ui` owns rendering and input only.** It may read state but must route every mutation
   through `src/game` / `src/engine` (the run router in `src/ui/app.ts` is the sole screen switch).
   `src/ui/combat/controller.ts` is the one adapter that owns a `CombatState` during a fight.
+- **Combat HUD wording is derived, read-only text.** `src/ui/combat/hud-info.ts` turns
+  `Intent.mode`/`ranks`, ops, statuses, Heat/Recoil and Dread into sentences (target _rules_, never a
+  rolled victim); `detail.ts` renders the detail panel. Neither mutates state, draws RNG or
+  simulates a turn. Bite/Acid Spit chips, the intent button and Dread note are covered by
+  `tests/intent-hud.test.ts` and `e2e/intent-hud.spec.ts`.
 - **Art lives in `public/art/<id>.svg`**, never in TS source. `src/ui/combat/puppet.ts` resolves
   an id to its SVG and falls back to a generated silhouette with the same named groups.
 - **Combat layout is responsive CSS, not separate DOM.** Desktop rules live in `combat.css`,

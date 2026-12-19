@@ -211,16 +211,73 @@
 
 .chips {
   display: flex;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+/* The whole intent is one button: tap/Enter/Space opens its detail, it never plays a card. */
+.intent-btn {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.15rem 0.3rem;
+  font: inherit;
+  color: inherit;
+  cursor: help;
+  touch-action: manipulation;
+  background: rgb(11 10 9 / 82%);
+  border: 0.12rem solid transparent;
+  border-radius: 0.5rem;
+}
+
+.intent-btn:hover {
+  border-color: var(--brass);
+}
+
+.intent-btn:focus-visible,
+.intent-btn[aria-expanded='true'] {
+  outline: 0.18rem solid var(--torch);
+  outline-offset: 0.1rem;
+  border-color: var(--torch);
+}
+
+.intent-btn[aria-expanded='true'] .intent-rule::after {
+  content: ' \25B2';
+}
+
+.intent-rule {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--bone);
+  text-shadow: 0 0 0.2rem #000;
+}
+
+.intent-rule::before {
+  content: '\2192  ';
+}
+
+.intent-rule:empty::before {
+  content: none;
+}
+
+.chip.skip {
+  border-color: var(--parchment-dark);
+  border-style: dashed;
+  color: var(--parchment);
 }
 
 .chip {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 0.2rem;
   padding: 0.1rem 0.4rem;
-  font-size: 1rem;
-  background: rgb(11 10 9 / 88%);
+  font-size: 0.95rem;
+  background: rgb(11 10 9 / 92%);
   border: 0.12rem solid var(--brass);
   border-radius: 0.8rem;
 }
@@ -231,7 +288,7 @@
 
 .chip .num {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 0.9rem;
   color: var(--bone);
 }
 
@@ -257,7 +314,7 @@
 }
 
 .intent-name {
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--parchment-dark);

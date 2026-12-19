@@ -87,7 +87,7 @@
   }
 
   .puppet {
-    height: clamp(3.4rem, 20vh, 6rem);
+    height: clamp(2.6rem, 13vh, 5rem);
   }
 
   .unit {
@@ -102,6 +102,36 @@
 
   .intent-name,
   .rank-tag {
+    display: none;
+  }
+
+  .intent-btn {
+    min-height: 2.75rem;
+    padding: 0.05rem 0.2rem;
+  }
+
+  .intent-rule {
+    font-size: 0.64rem;
+  }
+
+  .hud-detail {
+    max-height: 42dvh;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .hud-detail h3 {
+    font-size: 0.8rem;
+  }
+
+  .dread {
+    width: auto;
+    flex: 1;
+    max-width: 30rem;
+  }
+
+  /* Too little height for a third header line: the Dread words move into the detail panel. */
+  .dread-note {
     display: none;
   }
 
@@ -157,6 +187,10 @@
 
   .dread-bar {
     height: 0.9rem;
+  }
+
+  .dread-note {
+    font-size: 0.7rem;
   }
 
   .dread-num {

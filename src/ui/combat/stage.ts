@@ -1,5 +1,6 @@
-import type { StatusId, Unit } from '../../engine';
+import { OVERHEAT_DAMAGE, OVERHEAT_LIMIT, type StatusId, type Unit } from '../../engine';
 import type { CombatController, IntentChip } from './controller';
+import { intentDetail, type IntentDetail } from './hud-info';
 import { loadPuppet } from './puppet';
 
 const STATUS_CODE: Record<StatusId, [string, string]> = {
@@ -20,6 +21,7 @@ const ICON: Record<IntentChip['kind'], string> = {
   debuff: '\u2620',
   buff: '\u25B2',
   summon: '\u271A',
+  skip: '\u23F8',
 };
 
 const esc = (s: string): string =>
@@ -60,7 +62,13 @@ function badgesFor(u: Unit): string {
   const out: string[] = [];
   if (u.block > 0) out.push(badge('b-block', `\u26E8 ${u.block}`, `Block ${u.block}`));
   if (u.side === 'hero' && u.defId === 'bastion') {
-    out.push(badge('b-heat', `Heat ${u.heat}/5`, `Heat ${u.heat} of 5. At 5 Bastion overheats.`));
+    out.push(
+      badge(
+        'b-heat',
+        `Heat ${u.heat}/${OVERHEAT_LIMIT}`,
+        `Heat ${u.heat} of ${OVERHEAT_LIMIT}. At ${OVERHEAT_LIMIT} Bastion overheats: Heat resets, ${OVERHEAT_DAMAGE} damage, skips next turn.`,
+      ),
+    );
   } else if (u.heat > 0) {
     out.push(badge('b-heat', `Heat ${u.heat}`, `Heat ${u.heat}`));
   }
@@ -74,16 +82,23 @@ function badgesFor(u: Unit): string {
   return out.join('');
 }
 
-function intentHtml(chips: IntentChip[], unit: Unit): string {
+/**
+ * One tappable intent: words for every chip (amount \u00D7 hits, named status), the target rule,
+ * and a full-sentence label. The button only toggles the detail panel; it never plays a card.
+ */
+function intentHtml(chips: IntentChip[], unit: Unit, detail: IntentDetail | null): string {
   const name = unit.intent?.name ?? '';
-  const parts = chips.map((c) => {
-    const num =
-      c.value !== undefined
-        ? `<b class="num">${c.value}${c.hits && c.hits > 1 ? `\u00D7${c.hits}` : ''}</b>`
-        : '';
-    return `<span class="chip ${c.kind}" title="${esc(c.label)}"><i>${ICON[c.kind]}</i>${num}</span>`;
-  });
-  return `<span class="chips">${parts.join('')}</span><span class="intent-name">${esc(name)}</span>`;
+  const parts = chips.map(
+    (c) =>
+      `<span class="chip ${c.kind}"><i aria-hidden="true">${ICON[c.kind]}</i><b class="num">${esc(c.text)}</b></span>`,
+  );
+  const rule = detail?.rule ?? '';
+  const spoken = detail ? [detail.title, ...detail.lines].join(' ') : name;
+  return `<button type="button" class="intent-btn" aria-expanded="false" aria-label="${esc(spoken)} Show details.">
+    <span class="chips">${parts.join('')}</span>
+    <span class="intent-name">${esc(name)}</span>
+    <span class="intent-rule">${esc(rule)}</span>
+  </button>`;
 }
 
 /** Update one unit element from the engine state. */
@@ -108,8 +123,14 @@ export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void
   const intent = el.querySelector<HTMLElement>('.intent');
   if (intent) {
     const chips = u.side === 'enemy' && ctl.st.phase === 'player' ? ctl.intentChips(u) : [];
+    const detail = chips.length ? intentDetail(ctl.st, u) : null;
     intent.hidden = chips.length === 0;
-    intent.innerHTML = chips.length ? intentHtml(chips, u) : '';
+    const html = chips.length ? intentHtml(chips, u, detail) : '';
+    // Rewrite only on change so a focused intent button keeps focus across re-renders.
+    if (intent.dataset.html !== html) {
+      intent.dataset.html = html;
+      intent.innerHTML = html;
+    }
     intent.dataset.kind = chips[0]?.kind ?? '';
   }
 }

@@ -6,6 +6,20 @@ const esc = (s: string): string =>
 const RANGE_LABEL = { melee: 'Melee', ranged: 'Ranged', none: 'Skill' } as const;
 const TARGET_LABEL = { enemy: 'Enemy', ally: 'Ally', self: 'Self', none: 'No target' } as const;
 
+/** Visible words (not colour) for a modified cost and for Recoil / Heat consequences. */
+function flagsHtml(view: CardView): string {
+  const flags: string[] = [];
+  if (view.costNote) {
+    flags.push(`<span class="card-flag cost-mod">\u25B2 Base ${String(view.def.cost)}</span>`);
+  }
+  if (view.notes.length) {
+    const kinds = ['recoil', 'heat'].filter((k) => view.def.ops.some((o) => o.op === k));
+    const word = kinds.map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(' + ');
+    flags.push(`<span class="card-flag warn">\u26A0 ${word}</span>`);
+  }
+  return flags.length ? `<span class="card-flags">${flags.join('')}</span>` : '';
+}
+
 /** Render one parchment card (hero seal colour, cost, text, unplayable reason). */
 export function cardElement(view: CardView, index: number, selected: boolean): HTMLButtonElement {
   const { def, owner } = view;
@@ -25,7 +39,10 @@ export function cardElement(view: CardView, index: number, selected: boolean): H
   el.setAttribute('aria-disabled', String(Boolean(view.failure)));
   el.setAttribute(
     'aria-label',
-    `${index + 1}. ${def.name}, cost ${String(view.cost)}. ${def.text ?? ''}${reason ? ` Unplayable: ${reason}` : ''}`,
+    `${index + 1}. ${def.name}, cost ${String(view.cost)}. ${view.costNote} ${def.text ?? ''} ${view.notes.join(' ')}${reason ? ` Unplayable: ${reason}` : ''}`.replace(
+      / {2,}/g,
+      ' ',
+    ),
   );
   if (reason) el.title = reason;
   const key = index < 9 ? String(index + 1) : index === 9 ? '0' : '';
@@ -36,6 +53,7 @@ export function cardElement(view: CardView, index: number, selected: boolean): H
     <span class="card-owner"><span class="card-seal" aria-hidden="true"></span>${esc(owner?.name ?? def.owner)}</span>
     <span class="card-type">${RANGE_LABEL[def.range]} \u00B7 ${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}</span>
     <span class="card-text">${esc(def.text ?? '')}</span>
+    ${flagsHtml(view)}
     ${reason ? `<span class="card-reason" role="tooltip">${esc(reason)}</span>` : ''}
     ${view.failure === 'grief' ? '<span class="grief-stamp" aria-hidden="true">GRIEF</span>' : ''}`;
   return el;
