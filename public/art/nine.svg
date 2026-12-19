@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Os Capitis Nine">
+  <title>Os Capitis Nine</title>
+  <desc>Original hand-authored art for Void Relic. Hovering skull, right-facing, with a teal injector bracketed to its jaw.</desc>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M36 102 Q50 112 64 102 L58 128 Q50 134 42 128 Z" fill="#3a6f69"/>
+    <path d="M36 102 Q43 108 46 110 L44 130 L42 128 Z" fill="#56a198" stroke="none"/>
+    <path d="M36 102 Q50 112 64 102 L58 128 Q50 134 42 128 Z" fill="none"/>
+    <path d="M40 112 L60 112 M42 120 L58 120" stroke="#14110e" stroke-width="2" fill="none"/>
+    <path d="M38 103 Q50 110 62 103" stroke="#8ed0c4" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M66 98 L84 100 L84 108 L68 108 Z" fill="#a98347"/>
+    <path d="M66 98 L84 100 L84 102 L66 100 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M64 92 Q58 106 58 118" stroke="#8ed0c4" stroke-width="2" fill="none"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M18 66 Q16 36 48 32 Q82 34 82 66 Q82 84 70 90 L68 100 L36 100 L32 90 Q18 84 18 66 Z" fill="#cfc4a8"/>
+    <path d="M18 66 Q16 36 48 32 Q36 44 36 66 Q36 84 44 92 L32 90 Q18 84 18 66 Z" fill="#efe6cc" stroke="none"/>
+    <path d="M18 66 Q16 36 48 32 Q82 34 82 66 Q82 84 70 90 L68 100 L36 100 L32 90 Q18 84 18 66 Z" fill="none"/>
+    <path d="M26 58 L46 56 L50 72 L40 80 L26 74 Z" fill="#14110e"/>
+    <path d="M56 58 L76 60 L76 74 L64 80 L54 72 Z" fill="#14110e"/>
+    <circle cx="38" cy="68" r="4.5" fill="#6fd0c0" stroke="none"/>
+    <circle cx="65" cy="69" r="4.5" fill="#6fd0c0" stroke="none"/>
+    <path d="M47 80 L52 80 L50 90 Z" fill="#14110e"/>
+    <path d="M40 92 L40 100 M48 92 L48 100 M56 92 L56 100 M64 92 L64 100" stroke="#14110e" stroke-width="2" fill="none"/>
+    <path d="M22 50 Q30 38 48 35" stroke="#fff6dc" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M62 92 L76 92 L78 108 L66 108 Z" fill="#a98347"/>
+    <path d="M62 92 L76 92 L76 96 L62 96 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M62 92 L76 92 L78 108 L66 108 Z" fill="none"/>
+    <path d="M78 94 L98 94 L98 106 L78 106 Z" fill="#2e5f59"/>
+    <path d="M80 97 L96 97 L96 103 L80 103 Z" fill="#6fd0c0" stroke="none"/>
+    <path d="M78 94 L98 94 L98 106 L78 106 Z" fill="none"/>
+    <path d="M98 97 L104 97 L104 103 L98 103 Z" fill="#a98347"/>
+    <path d="M104 97 L117 99.5 L104 102 Z" fill="#e9e2cc"/>
+    <path d="M86 94 L86 106" stroke="#14110e" stroke-width="2" fill="none"/>
+    <path d="M80 94 L96 94" stroke="#8ed0c4" stroke-width="1.4" fill="none"/>
+  </g>
+</svg>

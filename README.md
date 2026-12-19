@@ -58,20 +58,29 @@ screenshots under `test-results/`. CI runs `npm run check` and all Playwright te
 
 ## Art pipeline
 
-All art is original. The layered SVG puppets come from existing AI Data Slate cast art (and
-local, free ComfyUI renditions for new enemies), traced with Unlimited-SVG on a local GPU —
-`vtracer` where fidelity matters. Each puppet is cleaned up (white background removed, viewBox
-cropped, props restored, group ids normalized), rigged with named `head` / `arms` / `weapon` /
-`torso` groups, then dropped into `public/art/<id>.svg` with an optional `<id>.rig.json`. Until
-the final SVGs land, the renderer generates a palette silhouette with the same groups, so
-animations and tests work either way. No paid image APIs are used.
+All art is original. The three party puppets (`public/art/bastion.svg`, `ferrum.svg`, `nine.svg`)
+are hand-authored vector SVGs written directly as path data in a text editor: no tracing, no
+generated or AI-produced media, no third-party assets and no paid services. Each is a
+transparent, right-facing drawing in `viewBox="-10 10 120 150"` with ink contours, two-value
+shading and brass light edges, built from the named groups `head`, `arms`, `weapon`, `torso`
+(plus `legs` on Bastion). The existing CSS rig animates those group ids, so the files carry no
+scripts, animation, external references, filters or gradient/paint ids.
+
+`src/ui/combat/puppet.ts` fetches `art/<defId>.svg` through `BASE_URL` (so `/void-relic/` on
+Pages). If a file is missing or the host answers with a non-SVG page, it falls back to a generated
+palette silhouette with the same group names. The fallback keeps the game playable but is not
+final art: `e2e/party-art.spec.ts` asserts the three heroes load the shipped files (HTTP 200, no
+`placeholder` class) and saves in-game screenshots to `test-results/party-art-*`.
+
+Enemies, defenses and bosses still use the generated fallback until their own SVGs ship.
 
 ## Credits
 
 Cast and world: **AI Data Slate** — Adept Ferrum Vox, Bastion and Os Capitis Nine, the Brood, the
-ship defense systems and the Vault Warden. Game design, code and placeholder art: the Void Relic
-contributors. The look is inspired by gothic ink illustration; no third-party game assets, names
-or text are used.
+ship defense systems and the Vault Warden. Game design and code: the Void Relic contributors.
+Party puppet art (Bastion, Ferrum, Nine): hand-authored by the Void Relic contributors, MIT like
+the rest of the repository. The look is inspired by gothic ink illustration; no third-party game
+assets, names or text are used.
 
 ## License
 

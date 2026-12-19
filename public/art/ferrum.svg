@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Adept Ferrum Vox">
+  <title>Adept Ferrum Vox</title>
+  <desc>Original hand-authored art for Void Relic. Hooded robed adept, right-facing, with a brass candle staff.</desc>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M30 68 Q46 60 62 68 L76 108 L84 150 L6 150 L16 108 Z" fill="#4a2f2a"/>
+    <path d="M30 68 Q38 62 46 62 L44 150 L6 150 L16 108 Z" fill="#6b4238" stroke="none"/>
+    <path d="M30 68 Q46 60 62 68 L76 108 L84 150 L6 150 L16 108 Z" fill="none"/>
+    <path d="M18 100 L74 104 L73 110 L17 106 Z" fill="#a98347"/>
+    <path d="M18 100 L74 104 L74 106 L18 102 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M36 108 L44 108 L46 148 L38 148 Z" fill="#e8a33d"/>
+    <path d="M36 108 L44 108 L45 124 L37 124 Z" fill="#a98347" stroke="none"/>
+    <path d="M8 144 L82 144" stroke="#e0b868" stroke-width="1.6" fill="none"/>
+    <path d="M24 124 L22 146 M54 120 L58 146" stroke="#2a1a16" stroke-width="2" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M26 74 L38 76 L32 112 L18 112 Z" fill="#4a2f2a"/>
+    <path d="M26 74 L32 75 L26 112 L18 112 Z" fill="#6b4238" stroke="none"/>
+    <path d="M26 74 L38 76 L32 112 L18 112 Z" fill="none"/>
+    <circle cx="25" cy="115" r="4.5" fill="#c9a98a"/>
+    <path d="M52 72 L66 76 L82 90 L80 100 L68 98 L50 86 Z" fill="#4a2f2a"/>
+    <path d="M52 72 L66 76 L82 90 L78 92 L58 82 Z" fill="#6b4238" stroke="none"/>
+    <path d="M52 72 L66 76 L82 90 L80 100 L68 98 L50 86 Z" fill="none"/>
+    <path d="M76 88 L90 88 L91 101 L76 101 Z" fill="#c9a98a"/>
+    <path d="M76 88 L90 88 L90 91 L76 91 Z" fill="#e8c9a8" stroke="none"/>
+    <path d="M70 94 L77 90 L77 100 L70 99 Z" fill="#a98347"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M80 44 L86 44 L86 150 L80 150 Z" fill="#7a5a34"/>
+    <path d="M80 44 L83 44 L83 150 L80 150 Z" fill="#a8824c" stroke="none"/>
+    <path d="M80 44 L86 44 L86 150 L80 150 Z" fill="none"/>
+    <path d="M72 36 L94 36 L90 46 L76 46 Z" fill="#a98347"/>
+    <path d="M72 36 L94 36 L93 39 L73 39 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M72 36 L94 36 L90 46 L76 46 Z" fill="none"/>
+    <path d="M77 22 L89 22 L89 36 L77 36 Z" fill="#e9dcb4"/>
+    <path d="M77 22 L82 22 L82 36 L77 36 Z" fill="#fff4d0" stroke="none"/>
+    <path d="M77 22 L89 22 L89 36 L77 36 Z" fill="none"/>
+    <path d="M83 20 Q74 12 83 3 Q92 12 83 20 Z" fill="#e8a33d"/>
+    <path d="M83 18 Q79 13 83 8 Q87 13 83 18 Z" fill="#fbe09a" stroke="none"/>
+    <path d="M79 90 L87 90 M79 94 L87 94 M79 98 L87 98" stroke="#a98347" stroke-width="2" fill="none"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M30 70 Q24 50 40 40 Q52 36 60 46 Q66 56 62 70 Z" fill="#4a2f2a"/>
+    <path d="M30 70 Q24 50 40 40 Q44 38 46 38 L42 70 Z" fill="#6b4238" stroke="none"/>
+    <path d="M30 70 Q24 50 40 40 Q52 36 60 46 Q66 56 62 70 Z" fill="none"/>
+    <path d="M42 52 Q54 48 60 54 L60 66 Q52 70 44 66 Z" fill="#1a110f"/>
+    <path d="M50 58 L58 58 L58 62 L50 62 Z" fill="#c9a98a" stroke="none"/>
+    <path d="M52 59 L55 59" stroke="#e8a33d" stroke-width="1.6" fill="none"/>
+    <path d="M32 50 Q38 40 50 40" stroke="#e0b868" stroke-width="1.6" fill="none"/>
+  </g>
+</svg>
