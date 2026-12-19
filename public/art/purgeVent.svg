@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Purge Vent">
+  <title>Purge Vent</title>
+  <desc>Original hand-authored art for Void Relic. Low, wide floor manifold under a grated hood with stubby side pipes, right-facing.</desc>
+  <g id="legs" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M-6 152 L-2 142 L102 142 L106 152 Z" fill="#23262b"/>
+    <path d="M-6 152 L-2 142 L30 142 L22 152 Z" fill="#3a3e45" stroke="none"/>
+    <path d="M-6 152 L-2 142 L102 142 L106 152 Z" fill="none"/>
+    <path d="M-2 142 L102 142" stroke="#a98347" stroke-width="1.6" fill="none"/>
+    <circle cx="6" cy="148" r="2" fill="#14110e" stroke="none"/>
+    <circle cx="94" cy="148" r="2" fill="#14110e" stroke="none"/>
+  </g>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M4 142 L8 110 L92 110 L96 142 Z" fill="#3a3e45"/>
+    <path d="M4 142 L8 110 L40 110 L34 142 Z" fill="#555a63" stroke="none"/>
+    <path d="M4 142 L8 110 L92 110 L96 142 Z" fill="none"/>
+    <path d="M8 110 L92 110" stroke="#e0b868" stroke-width="1.8" fill="none"/>
+    <path d="M16 118 L84 118 L84 136 L16 136 Z" fill="#14110e"/>
+    <path d="M22 118 L22 136 M32 118 L32 136 M42 118 L42 136 M52 118 L52 136 M62 118 L62 136 M72 118 L72 136" stroke="#a98347" stroke-width="3" fill="none"/>
+    <path d="M16 118 L84 118 L84 136 L16 136 Z" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M-4 134 L-4 118 L8 118 L8 134 Z" fill="#a98347"/>
+    <path d="M-4 118 L8 118 L8 122 L-4 122 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M-4 134 L-4 118 L8 118 L8 134 Z" fill="none"/>
+    <path d="M92 134 L92 118 L104 118 L104 134 Z" fill="#a98347"/>
+    <path d="M92 118 L104 118 L104 122 L92 122 Z" fill="#f0cf86" stroke="none"/>
+    <path d="M92 134 L92 118 L104 118 L104 134 Z" fill="none"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M62 112 L96 100 L106 102 L106 114 L96 118 L62 118 Z" fill="#23262b"/>
+    <path d="M62 112 L96 100 L106 102 L106 106 L62 114 Z" fill="#3a3e45" stroke="none"/>
+    <path d="M62 112 L96 100 L106 102 L106 114 L96 118 L62 118 Z" fill="none"/>
+    <path d="M104 104 L104 112" stroke="#e8a33d" stroke-width="3" fill="none"/>
+    <path d="M70 114 L96 106" stroke="#e0b868" stroke-width="1.4" fill="none"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M12 110 L16 94 L56 94 L60 110 Z" fill="#3a3e45"/>
+    <path d="M12 110 L16 94 L30 94 L26 110 Z" fill="#555a63" stroke="none"/>
+    <path d="M12 110 L16 94 L56 94 L60 110 Z" fill="none"/>
+    <path d="M16 94 L56 94" stroke="#e0b868" stroke-width="1.8" fill="none"/>
+    <path d="M26 98 L46 98 L46 106 L26 106 Z" fill="#14110e"/>
+    <path d="M30 98 L30 106 M36 98 L36 106 M42 98 L42 106" stroke="#e8a33d" stroke-width="2" fill="none"/>
+  </g>
+</svg>
