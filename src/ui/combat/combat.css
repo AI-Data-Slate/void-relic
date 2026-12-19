@@ -15,7 +15,19 @@
 .backdrop {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   filter: url(#grit-film);
+}
+
+/* Static vignette: darkens the corners and the very top, leaves the lineup band untouched. */
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 55%, transparent 55%, rgb(5 4 3 / 55%) 100%),
+    linear-gradient(180deg, rgb(5 4 3 / 35%), transparent 22%);
 }
 
 .backdrop-svg {
@@ -30,8 +42,8 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 10% 24%, rgb(232 163 61 / 28%), transparent 34%),
-    radial-gradient(circle at 90% 24%, rgb(232 163 61 / 28%), transparent 34%);
+    radial-gradient(circle at 18% 22%, rgb(232 163 61 / 16%), transparent 28%),
+    radial-gradient(circle at 82% 22%, rgb(232 163 61 / 16%), transparent 28%);
   animation: torch-flicker 2.1s ease-in-out infinite alternate;
 }
 
