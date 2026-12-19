@@ -16,9 +16,11 @@ import {
   type Intent,
   type PlayFailure,
   type RunState,
+  type StatusId,
   type Unit,
 } from '../../engine';
 import { chooseAction } from '../../sim/bot';
+import { cardNotes } from './hud-info';
 
 /** What the player sees about one card in hand. */
 export interface CardView {
@@ -30,14 +32,22 @@ export interface CardView {
   failure: PlayFailure | null;
   /** Needs the player to pick a unit (enemy / ally); self and none cards do not. */
   needsPick: boolean;
+  /** Why the paid cost differs from the printed one (empty when it does not). */
+  costNote: string;
+  /** Recoil / Heat / overheat consequences of playing this card (empty for plain cards). */
+  notes: string[];
 }
 
 export interface IntentChip {
-  kind: 'attack' | 'block' | 'debuff' | 'buff' | 'summon';
+  kind: 'attack' | 'block' | 'debuff' | 'buff' | 'summon' | 'skip';
   /** Shown number, if any. */
   value?: number;
   hits?: number;
   label: string;
+  /** Short visible text for the chip (always words, never colour or icon alone). */
+  text: string;
+  /** Status named by a buff/debuff chip. */
+  status?: StatusId;
 }
 
 const FAILURE_TEXT: Record<PlayFailure, (v: CardView) => string> = {
@@ -96,13 +106,18 @@ export class CombatController {
     return this.st.hand.map((card) => {
       const def = this.st.content.cards[card.cardId];
       const failure = playFailure(this.st, card);
+      const cost = def.cost === 'X' ? 'X' : cardCost(this.st, card);
+      const owner = heroFor(this.st, card.owner);
+      const info = cardNotes(this.st, def, owner, cost);
       return {
         card,
         def,
-        cost: def.cost === 'X' ? 'X' : cardCost(this.st, card),
-        owner: heroFor(this.st, card.owner),
+        cost,
+        owner,
         failure: failure === 'needsTarget' ? null : failure,
         needsPick: def.target === 'enemy' || def.target === 'ally',
+        costNote: info.costNote,
+        notes: info.lines,
       };
     });
   }
@@ -133,6 +148,10 @@ export class CombatController {
   intentChips(unit: Unit): IntentChip[] {
     const intent: Intent | undefined = unit.intent;
     if (!intent || unit.dead) return [];
+    // A stunned or overheated enemy loses its action: say so instead of showing its numbers.
+    if ((unit.statuses.stun ?? 0) > 0 || (unit.statuses.overheat ?? 0) > 0) {
+      return [{ kind: 'skip', label: 'Stunned: skips its action', text: 'Skips' }];
+    }
     const chips: IntentChip[] = [];
     const weak = (unit.statuses.weak ?? 0) > 0;
     for (const op of intent.ops) {
@@ -140,29 +159,44 @@ export class CombatController {
         case 'damage': {
           const base = evalValue(unit, 0, op.amount) + (unit.statuses.strength ?? 0);
           const value = Math.max(0, Math.floor(weak ? base * 0.75 : base));
-          chips.push({ kind: 'attack', value, hits: op.hits, label: 'Attack' });
-          break;
-        }
-        case 'block':
-          chips.push({ kind: 'block', value: evalValue(unit, 0, op.amount), label: 'Defend' });
-          break;
-        case 'applyStatus': {
-          const buff = op.target === 'self' || op.target === 'allAllies';
+          const hits = op.hits && op.hits > 1 ? op.hits : undefined;
           chips.push({
-            kind: buff ? 'buff' : 'debuff',
-            value: evalValue(unit, 0, op.stacks),
-            label: `${buff ? 'Buff' : 'Inflicts'} ${op.status}`,
+            kind: 'attack',
+            value,
+            hits,
+            label: 'Attack',
+            text: `${value}${hits ? ` \u00D7${hits}` : ''} dmg`,
           });
           break;
         }
-        case 'spawn':
-          chips.push({ kind: 'summon', label: 'Summons' });
+        case 'block': {
+          const value = evalValue(unit, 0, op.amount);
+          chips.push({ kind: 'block', value, label: 'Defend', text: `Block ${value}` });
           break;
+        }
+        case 'applyStatus': {
+          const buff = op.target === 'self' || op.target === 'allAllies';
+          const value = evalValue(unit, 0, op.stacks);
+          const name = op.status.charAt(0).toUpperCase() + op.status.slice(1);
+          chips.push({
+            kind: buff ? 'buff' : 'debuff',
+            value,
+            label: `${buff ? 'Buff' : 'Inflicts'} ${op.status}`,
+            text: `${name} ${value}`,
+            status: op.status,
+          });
+          break;
+        }
+        case 'spawn': {
+          const name = this.content.enemies[op.enemy]?.name ?? op.enemy;
+          chips.push({ kind: 'summon', label: 'Summons', text: `Summons ${name}` });
+          break;
+        }
         default:
           break;
       }
     }
-    if (!chips.length) chips.push({ kind: 'buff', label: intent.name });
+    if (!chips.length) chips.push({ kind: 'buff', label: intent.name, text: intent.name });
     return chips;
   }
 

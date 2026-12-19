@@ -2,8 +2,10 @@ import { DREAD_MAX, MAX_ENERGY, type GameEvent } from '../../engine';
 import { gritDefs } from '../theme/defs';
 import { backdropSvg } from './backdrop';
 import { failureText, type CardView, type CombatController } from './controller';
+import { renderDetail, type DetailState } from './detail';
 import { playEvents } from './fx';
 import { bindHandCue, renderHand } from './hand';
+import { dreadNote, dreadState } from './hud-info';
 import { bindKeys } from './keys';
 import { syncStage, type StageRefs } from './stage';
 
@@ -43,12 +45,14 @@ export function mountCombat(
         <span class="dread-label">Dread</span>
         <div class="dread-bar"><div class="dread-fill"></div></div>
         <b class="dread-num"></b>
+        <p class="dread-note"></p>
       </div>
     </header>
     <section class="stage" aria-label="Battlefield">
       <div class="side heroes" aria-label="Party"></div>
       <div class="side enemies" aria-label="Enemies"></div>
     </section>
+    <aside class="hud-detail" aria-label="Combat details" hidden></aside>
     <div class="status-line" role="status" aria-live="polite"></div>
     <div class="phase-banner" data-testid="phase-banner" role="status" aria-live="assertive" hidden></div>
     <footer class="console">
@@ -77,6 +81,8 @@ export function mountCombat(
   let selectedIid: number | null = null;
   let cursor: string | null = null;
   let views: CardView[] = [];
+  const detail: DetailState = { all: false, open: new Set() };
+  const panel = q('.hud-detail');
 
   const selectedView = (): CardView | undefined => views.find((v) => v.card.iid === selectedIid);
   const targetIds = (): string[] => {
@@ -108,10 +114,13 @@ export function mountCombat(
     dread.setAttribute('aria-valuenow', String(st.dread));
     q('.dread-fill').style.width = `${Math.min(100, (st.dread / DREAD_MAX) * 100)}%`;
     q('.dread-num').textContent = `${st.dread}/${DREAD_MAX}`;
+    q('.dread-note').textContent = dreadNote(st.dread);
+    dread.setAttribute('aria-valuetext', `${st.dread} of ${DREAD_MAX}, ${dreadState(st.dread)}`);
     syncStage(refs, ctl);
     renderHand(q('.hand'), views, selectedIid);
     q<HTMLButtonElement>('.end-turn').disabled = st.phase !== 'player';
     markTargets();
+    renderDetail(panel, root, st, selectedView(), detail);
     const over = st.phase === 'won' || st.phase === 'lost';
     const result = q('.result');
     result.hidden = !over;
@@ -195,7 +204,29 @@ export function mountCombat(
       } else playSelected();
     } else select(view);
   });
+  // The intent button only opens or closes its detail; it must never play a card.
+  const toggleIntent = (uid: string): void => {
+    if (detail.open.has(uid)) detail.open.delete(uid);
+    else detail.open.add(uid);
+    renderDetail(panel, root, ctl.st, selectedView(), detail);
+  };
+  const closeDetail = (): void => {
+    detail.all = false;
+    detail.open.clear();
+  };
+  panel.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('.detail-close')) {
+      closeDetail();
+      renderDetail(panel, root, ctl.st, selectedView(), detail);
+    }
+  });
   stage.addEventListener('click', (e) => {
+    const info = (e.target as HTMLElement).closest<HTMLElement>('.intent-btn');
+    if (info) {
+      e.stopPropagation();
+      toggleIntent(info.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
+      return;
+    }
     const el = (e.target as HTMLElement).closest<HTMLElement>('.unit');
     if (el?.classList.contains('targetable')) playSelected(el.dataset.uid);
   });
@@ -216,17 +247,34 @@ export function mountCombat(
       return true;
     },
     confirm() {
+      // Enter on a focused intent button opens its detail instead of playing the card.
+      const focused = document.activeElement?.closest<HTMLElement>('.intent-btn');
+      if (focused && root.contains(focused)) {
+        toggleIntent(focused.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
+        return;
+      }
       if (ctl.st.phase === 'won' || ctl.st.phase === 'lost') finish();
       else if (selectedView())
         playSelected(selectedView()?.needsPick ? (cursor ?? undefined) : undefined);
     },
     cancel() {
+      closeDetail();
       selectedIid = null;
       say('');
       render();
     },
     endTurn,
   });
+
+  // I toggles every enemy's intent detail (keyboard route that works while targeting).
+  const onInfoKey = (e: KeyboardEvent): void => {
+    if (e.key.toLowerCase() !== 'i' || e.ctrlKey || e.metaKey || e.altKey) return;
+    detail.all = !detail.all;
+    detail.open.clear();
+    renderDetail(panel, root, ctl.st, selectedView(), detail);
+    say(detail.all ? 'Enemy intent details shown. Press I to hide.' : 'Intent details hidden.');
+  };
+  document.addEventListener('keydown', onInfoKey);
 
   render();
   say(`Turn 1. ${ctl.st.hand.length} cards drawn.`);
@@ -238,6 +286,7 @@ export function mountCombat(
   const destroy = (): void => {
     unbind();
     unbindCue();
+    document.removeEventListener('keydown', onInfoKey);
     delete (window as unknown as Record<string, unknown>).__vr_ai_pick;
   };
 
