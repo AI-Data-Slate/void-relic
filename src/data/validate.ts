@@ -254,7 +254,7 @@ function validateTrigger(
     problems.push(`${where}: unknown cardRange '${t.cardRange}'`);
   if (t.trigger !== 'onCardPlay' && (t.minCost !== undefined || t.cardRange !== undefined))
     problems.push(`${where}: card filters only apply to onCardPlay`);
-  if (t.owner !== undefined && !data.content.heroes[t.owner])
+  if (t.owner !== undefined && !Object.hasOwn(data.content.heroes, t.owner))
     problems.push(`${where}: unknown owner '${t.owner}'`);
   if (!t.ops.length) problems.push(`${where}: trigger has no ops`);
   for (const op of t.ops) {

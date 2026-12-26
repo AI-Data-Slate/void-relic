@@ -479,10 +479,7 @@ function markFelled(st: CombatState, u: Unit, attacker: Unit): void {
     u.hp = 0;
     u.block = 0;
     log(st, { type: 'death', id: u.id, name: u.name });
-    // "Others remain": a death that leaves no foe standing is not one, boss phases included.
-    if (enemiesAlive(st) > 0) {
-      fireRelics(st, 'onEnemyDeath', attacker.side === 'hero' ? attacker : undefined);
-    }
+    fireRelics(st, 'onEnemyDeath', attacker.side === 'hero' ? attacker : undefined);
   }
 }
 
@@ -857,9 +854,8 @@ export function phasePending(st: CombatState): boolean {
   );
 }
 
-/** No side left to fight for: relics stay quiet. A boss changing phase is not the end. */
-const decided = (st: CombatState): boolean =>
-  heroesLeft(st) === 0 || (enemiesAlive(st) === 0 && !phasePending(st));
+/** A side with nobody standing, even a boss about to change phase: relics stay quiet. */
+const suppressed = (st: CombatState): boolean => heroesLeft(st) === 0 || enemiesAlive(st) === 0;
 
 function fireRelics(
   st: CombatState,
@@ -869,7 +865,7 @@ function fireRelics(
 ): void {
   if (!st.relics?.length || triggerDepth > 0) return;
   for (const trig of st.relics) {
-    if (decided(st)) return;
+    if (suppressed(st)) return;
     if (trig.trigger !== kind) continue;
     // Dread has no acting hero, so there `owner` only picks who the relic acts as.
     if (trig.owner && kind !== 'onDreadGain' && hero?.defId !== trig.owner) continue;

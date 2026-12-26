@@ -95,6 +95,20 @@ test('a tap or Enter reads a relic without playing the selected card', async ({ 
   await expect(hand).toHaveCount(before - 1);
 });
 
+test.describe('on a touchscreen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('a tap reads a relic', async ({ page }) => {
+    await resume(page, savedJourney());
+    const hand = page.locator('.hand .card');
+    await expect(hand.first()).toBeVisible();
+    const before = await hand.count();
+    await page.locator('[data-relic-id="vultureClaw"] button').tap();
+    await expect(page.locator('.status-line')).toHaveText(rules('vultureClaw'));
+    await expect(hand).toHaveCount(before);
+  });
+});
+
 test('a relic still lights under reduced motion, without the bounce', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resume(page, savedJourney(['cinderTally']));

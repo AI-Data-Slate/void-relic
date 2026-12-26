@@ -287,6 +287,25 @@ describe('a boss changing phase', () => {
   const extra = {
     kill: { target: 'enemy', cost: 2, ops: [{ op: 'damage', target: 'chosen', amount: 999 }] },
     vent: { ops: [{ op: 'heat', target: 'self', amount: 1 }] },
+    pyre: {
+      target: 'enemy',
+      exhaust: true,
+      ops: [{ op: 'damage', target: 'chosen', amount: 999 }],
+    },
+    scorch: {
+      target: 'enemy',
+      ops: [
+        { op: 'damage', target: 'chosen', amount: 999 },
+        { op: 'heat', target: 'self', amount: 1 },
+      ],
+    },
+    omen: {
+      target: 'enemy',
+      ops: [
+        { op: 'damage', target: 'chosen', amount: 999 },
+        { op: 'dread', amount: 5 },
+      ],
+    },
   } as Record<string, Partial<CardDef>>;
 
   function boss(ids: string[]) {
@@ -309,11 +328,22 @@ describe('a boss changing phase', () => {
     return st.log.slice(from);
   }
 
-  it('is not the end of the fight for card relics', () => {
-    const st = boss(['bulwarkDynamo', 'vultureClaw']);
-    const events = playThrough(st, 'kill', enemies(st)[0].id);
-    expect(fired(events)).toEqual(['bulwarkDynamo']);
+  it.each([
+    ['cinderTally', 'kill'],
+    ['bulwarkDynamo', 'kill'],
+    ['vultureClaw', 'kill'],
+    ['reliquaryCenser', 'pyre'],
+    ['slagCapacitor', 'scorch'],
+    ['dreadMetronome', 'omen'],
+  ])('keeps %s quiet while no foe stands', (id, cardId) => {
+    const st = boss([id]);
+    st.content.enemies.husk.nextPhase = { enemy: 'skitterling' };
+    if (id === 'cinderTally') st.relics![0].every = 1;
+    bastion(st).heat = OVERHEAT_LIMIT - 1;
+    const events = playThrough(st, cardId, enemies(st)[0].id);
+    expect(fired(events)).toEqual([]);
     expect(st.phase).toBe('player');
+    expect(enemies(st)).toHaveLength(1);
     expect(wins(st)).toBe(0);
   });
 
@@ -367,6 +397,13 @@ describe('trigger validation', () => {
     for (const want of ['every', 'perTurn', 'card filters', "unknown owner 'nobody'", 'no ops']) {
       expect(problems).toContain(want);
     }
+  });
+
+  it.each(['constructor', 'toString', '__proto__'])('rejects inherited owner %s', (owner) => {
+    const relics = data.relics.map((r) =>
+      r.id === 'slagCapacitor' ? { ...r, triggers: [{ ...r.triggers![0], owner }] } : r,
+    );
+    expect(validateData({ ...data, relics }).join('\n')).toContain(`unknown owner '${owner}'`);
   });
 });
 
