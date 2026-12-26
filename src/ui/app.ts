@@ -1,9 +1,17 @@
 import { GAME_DATA, type GameData } from '../data';
 import type { CombatState } from '../engine';
+import { dailyDateKey, dailySeed, recordDailyRun } from '../game/daily';
 import { chooseRandomSeed } from '../game/seed';
-import { enterNode, leaveNode, loseFight, newJourney, winFight } from '../game/journey';
+import {
+  clearedFloors,
+  enterNode,
+  leaveNode,
+  loseFight,
+  newJourney,
+  winFight,
+} from '../game/journey';
 import { relicSetup } from '../game/relics';
-import { clearSave, loadJourney, saveJourney } from '../game/save';
+import { loadJourney, saveJourney } from '../game/save';
 import type { Journey } from '../game/types';
 import { CombatController } from './combat/controller';
 import { mountCombat, type CombatScreen } from './combat/screen';
@@ -28,10 +36,14 @@ export function startApp(
   let endStep: EndingStep = 'reveal';
   const floorCount = opts.short ? 2 : undefined;
 
-  /** Debug route: short map and a boosted loadout so a seeded fight-to-boss run fits an e2e test. */
-  function makeJourney(seed: string): Journey {
-    const run = newJourney(data, seed, floorCount);
-    if (opts.short) {
+  /**
+   * Debug route: short map and a boosted loadout so a seeded fight-to-boss run fits an e2e test.
+   * A Daily Voyage always plays by the normal rules, so the URL cannot change its challenge.
+   */
+  function makeJourney(seed: string, mode?: Pick<Journey, 'mode' | 'dailyDate'>): Journey {
+    const fixture = opts.short && mode?.mode !== 'daily';
+    const run = newJourney(data, seed, fixture ? floorCount : undefined, mode);
+    if (fixture) {
       run.relics = [
         'emberLantern',
         'crackedOptic',
@@ -50,13 +62,38 @@ export function startApp(
 
   const act: Act = {
     commit: () => {
-      if (j) saveJourney(j);
+      if (j) {
+        saveJourney(j);
+        // A run is committed once after it ends, so this is where it enters the ledger.
+        if (j.status !== 'active') recordEnd(j);
+      }
       render();
     },
     leave: () => {
       if (j && leaveNode(j)) act.commit();
     },
   };
+
+  function begin(seed: string, mode?: Pick<Journey, 'mode' | 'dailyDate'>): void {
+    j = makeJourney(seed, mode);
+    endStep = 'reveal';
+    act.commit();
+  }
+
+  function recordEnd(run: Journey): void {
+    if (run.mode !== 'daily' || !run.dailyDate) return;
+    recordDailyRun(run.dailyDate, {
+      outcome: run.status === 'won' ? 'won' : 'lost',
+      act: 1,
+      floors: clearedFloors(run),
+      damageDealt: run.run.stats.damageDealt,
+      seed: run.seed,
+    });
+  }
+
+  function beginDaily(now = new Date()): void {
+    begin(dailySeed(now), { mode: 'daily', dailyDate: dailyDateKey(now) });
+  }
 
   function show(el: HTMLElement): void {
     combat?.destroy();
@@ -71,10 +108,8 @@ export function startApp(
     show(
       titleScreen({
         hasSave: loadJourney(data) !== null,
-        onNew: (seed) => {
-          j = makeJourney(seed || chooseRandomSeed());
-          act.commit();
-        },
+        onNew: (seed) => begin(seed || chooseRandomSeed()),
+        onDaily: beginDaily,
         onContinue: () => {
           j = loadJourney(data);
           if (j) render();
@@ -92,7 +127,7 @@ export function startApp(
     const setup = (st: CombatState): void => {
       relicSetup(data, run)(st);
       // Debug route only: a strong opening loadout keeps the shortened run winnable.
-      if (opts.short) {
+      if (opts.short && run.mode !== 'daily') {
         for (const u of st.units) {
           if (u.side === 'hero') u.statuses.strength = (u.statuses.strength ?? 0) + 12;
         }
@@ -117,8 +152,8 @@ export function startApp(
     start();
   }
 
+  /** Show the reveal or the record. Viewing either one writes nothing. */
   function ending(run: Journey): void {
-    clearSave();
     const opts = {
       data,
       journey: run,
@@ -127,11 +162,10 @@ export function startApp(
         endStep = 'summary';
         ending(run);
       },
-      onNewRun: (seed: string) => {
-        j = makeJourney(seed);
-        endStep = 'reveal';
-        act.commit();
-      },
+      // Replaying a daily seed stays that day's Daily Voyage.
+      onNewRun: (seed: string) => begin(seed, { mode: run.mode, dailyDate: run.dailyDate }),
+      onNewRandom: () => begin(chooseRandomSeed()),
+      onDaily: () => beginDaily(),
     };
     show(endStep === 'summary' ? summaryScreen(opts) : endingScreen(opts));
   }
