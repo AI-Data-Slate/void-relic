@@ -4,6 +4,7 @@ import { heroMaxHp } from '../game/effects';
 import type { Journey } from '../game/types';
 import { cardTile } from './cardtile';
 import { button, esc, h } from './dom';
+import { relicIcon } from './relic-icons';
 
 /** Run status bar: heroes, Dread, scrap, relics, deck button. */
 export function runHud(j: Journey, data: GameData): HTMLElement {
@@ -19,7 +20,7 @@ export function runHud(j: Journey, data: GameData): HTMLElement {
   const relics = j.relics
     .map((id) => {
       const r = data.relics.find((x) => x.id === id);
-      return `<span class="relic" title="${esc(`${r?.name ?? id}: ${r?.text ?? ''}`)}" data-relic="${id}">${esc(r?.name ?? id)}</span>`;
+      return `<span class="relic" title="${esc(`${r?.name ?? id}: ${r?.text ?? ''}`)}" data-relic="${id}">${r ? relicIcon(r.icon) : ''}${esc(r?.name ?? id)}</span>`;
     })
     .join('');
   bar.innerHTML = `

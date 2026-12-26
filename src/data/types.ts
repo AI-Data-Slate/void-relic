@@ -1,4 +1,4 @@
-import type { CardDef, Content, Op } from '../engine/types';
+import type { ActiveRelicTrigger, CardDef, Content, Op } from '../engine/types';
 import type { EncounterDef } from '../engine/encounter';
 
 export type Rarity = 'common' | 'uncommon' | 'rare';
@@ -67,15 +67,37 @@ export interface EventDef {
 export type RelicModifier =
   'scrapPct' | 'recoilReduction' | 'repairBonus' | 'shrineDread' | 'startDraw';
 
+/** One inline glyph per relic (drawn in `ui/relic-icons.ts`). */
+export const RELIC_ICON_IDS = [
+  'emberLantern',
+  'dampenerCoil',
+  'surgeonsSigil',
+  'hoardersSatchel',
+  'crackedOptic',
+  'broodGlassShard',
+  'candleStub',
+  'luckyTooth',
+  'slagCapacitor',
+  'cinderTally',
+  'reliquaryCenser',
+  'vultureClaw',
+  'bulwarkDynamo',
+  'dreadMetronome',
+] as const;
+export type RelicIconId = (typeof RELIC_ICON_IDS)[number];
+
 export interface RelicDef {
   id: string;
   name: string;
   rarity: Rarity;
   text: string;
   flavour: string;
+  icon: RelicIconId;
   /** Ops resolved by the first living hero (or each hero for `self`/`allAllies`) when a fight starts. */
   combatStart?: Op[];
   modifiers?: Partial<Record<RelicModifier, number>>;
+  /** Reactive effects resolved by the engine during a fight. */
+  triggers?: Omit<ActiveRelicTrigger, 'id' | 'name'>[];
 }
 
 export interface ShopTable {

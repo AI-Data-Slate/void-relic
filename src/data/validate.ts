@@ -1,10 +1,12 @@
 import type { EnemyDef, Intent } from '../engine/types';
 import type { EncounterDef } from '../engine/encounter';
-import type { GameData, RunEffect } from './types';
+import { RELIC_ICON_IDS, type GameData, type RelicDef, type RunEffect } from './types';
 import { validateCards } from './validate-cards';
 import { validateOp } from './validate-ops';
 
 const ID_RE = /^[a-z][A-Za-z0-9]*$/;
+const TRIGGERS = ['onCardPlay', 'onExhaust', 'onOverheat', 'onEnemyDeath', 'onDreadGain'];
+const RANGES = ['melee', 'ranged', 'none'];
 const MODIFIERS = ['scrapPct', 'recoilReduction', 'repairBonus', 'shrineDread', 'startDraw'];
 
 function validateHeroes(data: GameData, problems: string[]): void {
@@ -234,6 +236,32 @@ function validateEvents(data: GameData, problems: string[]): void {
   if (scum !== 2) problems.push(`expected 2 Scum Master events, found ${scum}`);
 }
 
+function validateTrigger(
+  t: NonNullable<RelicDef['triggers']>[number],
+  where: string,
+  data: GameData,
+  problems: string[],
+): void {
+  if (!TRIGGERS.includes(t.trigger)) problems.push(`${where}: unknown trigger '${t.trigger}'`);
+  for (const k of ['every', 'perTurn'] as const) {
+    const n = t[k];
+    if (n !== undefined && !(Number.isInteger(n) && n >= 1))
+      problems.push(`${where}: ${k} must be a positive integer`);
+  }
+  if (t.minCost !== undefined && !(Number.isInteger(t.minCost) && t.minCost >= 0))
+    problems.push(`${where}: minCost must be a non-negative integer`);
+  if (t.cardRange !== undefined && !RANGES.includes(t.cardRange))
+    problems.push(`${where}: unknown cardRange '${t.cardRange}'`);
+  if (t.trigger !== 'onCardPlay' && (t.minCost !== undefined || t.cardRange !== undefined))
+    problems.push(`${where}: card filters only apply to onCardPlay`);
+  if (t.owner !== undefined && !Object.hasOwn(data.content.heroes, t.owner))
+    problems.push(`${where}: unknown owner '${t.owner}'`);
+  if (!t.ops.length) problems.push(`${where}: trigger has no ops`);
+  for (const op of t.ops) {
+    validateOp(op, { where, content: data.content, hasChosen: false, problems });
+  }
+}
+
 function validateRelicsShop(data: GameData, problems: string[]): void {
   const ids = new Set<string>();
   for (const r of data.relics) {
@@ -241,7 +269,10 @@ function validateRelicsShop(data: GameData, problems: string[]): void {
     if (ids.has(r.id)) problems.push(`${where}: duplicate id`);
     ids.add(r.id);
     if (!r.name || !r.text || !r.flavour) problems.push(`${where}: missing name/text/flavour`);
-    if (!r.combatStart && !r.modifiers) problems.push(`${where}: has no effect`);
+    if (!RELIC_ICON_IDS.includes(r.icon)) problems.push(`${where}: unknown icon '${r.icon}'`);
+    if (!r.combatStart?.length && !Object.keys(r.modifiers ?? {}).length && !r.triggers?.length)
+      problems.push(`${where}: has no effect`);
+    for (const t of r.triggers ?? []) validateTrigger(t, where, data, problems);
     for (const k of Object.keys(r.modifiers ?? {})) {
       if (!MODIFIERS.includes(k)) problems.push(`${where}: unknown modifier '${k}'`);
     }
@@ -249,7 +280,7 @@ function validateRelicsShop(data: GameData, problems: string[]): void {
       validateOp(op, { where, content: data.content, hasChosen: false, problems });
     }
   }
-  if (data.relics.length !== 8) problems.push(`expected 8 relics, found ${data.relics.length}`);
+  if (data.relics.length !== 14) problems.push(`expected 14 relics, found ${data.relics.length}`);
   const { shop } = data;
   const p = shop.cardPrice;
   if (!(p.common > 0 && p.common < p.uncommon && p.uncommon < p.rare))

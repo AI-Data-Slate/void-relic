@@ -200,6 +200,7 @@ export type EventType =
   | 'dread'
   | 'affliction'
   | 'phase'
+  | 'relic'
   | 'win'
   | 'lose';
 
@@ -207,6 +208,27 @@ export type EventValue = string | number | boolean | undefined | string[] | numb
 export interface GameEvent {
   type: EventType;
   [key: string]: EventValue;
+}
+
+export type RelicTriggerKind =
+  'onCardPlay' | 'onExhaust' | 'onOverheat' | 'onEnemyDeath' | 'onDreadGain';
+
+/** A reactive relic effect the engine resolves during a fight. */
+export interface ActiveRelicTrigger {
+  id: string;
+  name: string;
+  trigger: RelicTriggerKind;
+  /** Fire on every Nth matching event in the current turn (default 1). */
+  every?: number;
+  /** Max fires per turn (default unlimited; recursion depth capped at 1). */
+  perTurn?: number;
+  /** Optional hero id filter (e.g. 'bastion' for overheat). */
+  owner?: string;
+  /** Optional card filters for 'onCardPlay'. */
+  cardRange?: CardRange;
+  /** Minimum energy cost actually paid (X counts as xPay). */
+  minCost?: number;
+  ops: Op[];
 }
 
 export type Phase = 'player' | 'enemy' | 'won' | 'lost';
@@ -227,6 +249,11 @@ export interface CombatState {
   nextUnitId: number;
   log: GameEvent[];
   mods?: CombatMods;
+  relics?: ActiveRelicTrigger[];
+  /** Per-relic counters for the current turn. */
+  relicState?: Record<string, { turnMatches: number; turnFires: number }>;
+  /** Energy gained outside the player turn, paid out at the next `startTurn`. */
+  pendingEnergy?: number;
 }
 
 export interface HeroState {

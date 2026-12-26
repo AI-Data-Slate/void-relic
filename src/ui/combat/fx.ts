@@ -145,19 +145,35 @@ const word =
   (_a: number, c: number): string =>
     c > 1 ? `${text} ×${c}` : text;
 
-function pulse(el: HTMLElement | null, cls: string, delay: number, ms = 450): void {
-  if (!el || reducedMotion()) return;
+/** Pending class removals, so an older activation never cuts a newer one short. */
+const unlit = new WeakMap<HTMLElement, Map<string, number>>();
+
+/** After `delay`, (re)start `cls` on `el` and keep it for `ms`. */
+function light(el: HTMLElement, cls: string, delay: number, ms: number): void {
   window.setTimeout(() => {
+    const timers = unlit.get(el) ?? new Map<string, number>();
+    unlit.set(el, timers);
+    window.clearTimeout(timers.get(cls));
     el.classList.remove(cls);
     void el.offsetWidth; // restart the animation
     el.classList.add(cls);
-    window.setTimeout(() => el.classList.remove(cls), ms);
+    timers.set(
+      cls,
+      window.setTimeout(() => el.classList.remove(cls), ms),
+    );
   }, delay);
+}
+
+function pulse(el: HTMLElement | null, cls: string, delay: number, ms = 450): void {
+  if (el && !reducedMotion()) light(el, cls, delay, ms);
 }
 
 export function shake(stage: HTMLElement, delay: number): void {
   pulse(stage, 'shake', delay, 420);
 }
+
+/** How long a fired relic stays lit (also under reduced motion, without the bounce). */
+export const RELIC_FIRED_MS = 1200;
 
 /** Turn engine events into floating numbers, lunges, hit flashes and screen shake. */
 export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEvent[]): void {
@@ -227,6 +243,14 @@ export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEv
       case 'dread':
         if (amount > 0) pulse(root.querySelector<HTMLElement>('.dread'), 'throb', t, 600);
         break;
+      case 'relic': {
+        const at = tick();
+        const chip = root.querySelector<HTMLElement>(`[data-relic-id="${String(ev.id)}"]`);
+        if (chip) light(chip, 'relic-fired', at, RELIC_FIRED_MS);
+        const name = String(ev.name);
+        float(root, ev.heroId, `relic:${name}`, 'status', 0, word(name), at);
+        break;
+      }
       case 'phase': {
         const spawns = events.slice(i + 1).filter((e) => e.type === 'spawn').length;
         playPhaseCinematic(root, String(ev.name ?? 'the nest'), spawns);

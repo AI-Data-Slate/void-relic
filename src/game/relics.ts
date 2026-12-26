@@ -12,6 +12,11 @@ export function relicSetup(data: GameData, j: Journey): (st: CombatState) => voi
       repairBonus: relicMod(data, j, 'repairBonus'),
     };
     st.mods = mods;
+    const reactive = j.relics.flatMap((id) => {
+      const r = data.relics.find((x) => x.id === id);
+      return (r?.triggers ?? []).map((t) => ({ ...t, id, name: r?.name ?? id }));
+    });
+    if (reactive.length) st.relics = reactive;
     const lead = heroes(st).find((u) => !u.downed);
     if (lead) {
       for (const id of j.relics) {

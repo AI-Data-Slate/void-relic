@@ -219,6 +219,24 @@ describe('journey', () => {
     expect(ctl.st.mods).toMatchObject({ recoilReduction: 2, repairBonus: 2 });
   });
 
+  it('relics: reactive triggers are attached with their relic id and name', () => {
+    const j = newJourney(data, 'relics');
+    const fight = () =>
+      new CombatController(
+        data.content,
+        data.encounters.swarmPack,
+        structuredClone(j.run),
+        relicSetup(data, j),
+      ).st;
+    j.relics = ['emberLantern'];
+    expect(fight().relics).toBeUndefined();
+    j.relics = ['emberLantern', 'slagCapacitor', 'cinderTally'];
+    expect(fight().relics).toMatchObject([
+      { id: 'slagCapacitor', name: 'Slag Capacitor', trigger: 'onOverheat', owner: 'bastion' },
+      { id: 'cinderTally', name: 'Cinder Tally', trigger: 'onCardPlay', every: 3, perTurn: 1 },
+    ]);
+  });
+
   it('fights replay identically from the saved pre-fight state', () => {
     const j = newJourney(data, 'replay');
     enterNode(data, j, j.map.floors[0][0].id);

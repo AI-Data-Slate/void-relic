@@ -2,6 +2,7 @@ import {
   type EncounterSlot,
   createCombat,
   endTurn,
+  phasePending,
   playCard,
   raiseDread,
   spawnEnemy,
@@ -32,10 +33,14 @@ export function playEncounterCard(
   targetId?: string,
 ): PlayResult {
   const res = playCard(st, card, targetId);
-  if (res.ok && settlePhases(st) && st.phase === 'won') {
+  if (!res.ok) return res;
+  // Back to the player's turn before the next phase arrives, so what it sets off (Dread
+  // relics paying Energy) lands now and is not banked for later.
+  if (st.phase === 'won' && phasePending(st)) {
     st.phase = 'player';
     dropWinEvent(st);
   }
+  settlePhases(st);
   return res;
 }
 

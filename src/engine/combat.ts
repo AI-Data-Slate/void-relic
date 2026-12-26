@@ -1,14 +1,17 @@
 import {
   type CardDef,
   type CardInstance,
+  type CardRange,
   type CombatState,
   type Content,
   type GameEvent,
   type Intent,
   type Op,
   type PlayFailure,
+  type Phase,
   type PlayResult,
   type Rank,
+  type RelicTriggerKind,
   type RunState,
   type Side,
   type StatusId,
@@ -157,7 +160,9 @@ export function spawnEnemy(st: CombatState, enemyId: string, rank: Rank, ambush 
 export function startTurn(st: CombatState): void {
   st.turn += 1;
   st.phase = 'player';
-  st.energy = MAX_ENERGY;
+  st.energy = MAX_ENERGY + (st.pendingEnergy ?? 0);
+  if (st.pendingEnergy) st.pendingEnergy = 0;
+  if (st.relicState) st.relicState = {};
   for (const u of st.units) {
     u.block = 0;
     if (u.statuses.guard) delete u.statuses.guard;
@@ -190,6 +195,8 @@ export function endTurn(st: CombatState): void {
   decrementStatuses(st);
   decayRoundStatuses(st, held);
   for (const u of st.units) u.skipping = false;
+  // A relic already won the fight during the enemy turn: that result stands.
+  if (isWon(st)) return;
 
   const left = heroesLeft(st);
   if (left === 0) {
@@ -247,6 +254,7 @@ function exhaustCard(st: CombatState, card: CardInstance): void {
   if (i >= 0) st.hand.splice(i, 1);
   st.exhaust.push(card);
   log(st, { type: 'exhaust', card: card.cardId, owner: card.owner });
+  fireRelics(st, 'onExhaust', heroFor(st, card.owner));
 }
 
 export function heroFor(st: CombatState, ownerId: string): Unit | undefined {
@@ -321,7 +329,8 @@ export function playCard(st: CombatState, card: CardInstance, targetId?: string)
   const def = st.content.cards[card.cardId];
   const hero = heroFor(st, card.owner) as Unit;
   const xPay = def.cost === 'X' ? st.energy : 0;
-  setEnergy(st, st.energy - (def.cost === 'X' ? xPay : cardCost(st, card)));
+  const paid = def.cost === 'X' ? xPay : cardCost(st, card);
+  setEnergy(st, st.energy - paid);
 
   const chosen: Partial<Record<string, Unit>> = {};
   if (targetId) {
@@ -342,8 +351,9 @@ export function playCard(st: CombatState, card: CardInstance, targetId?: string)
   }
   if (def.exhaust || def.power) exhaustCard(st, card);
   else discardCard(st, card);
+  fireRelics(st, 'onCardPlay', hero, { cost: paid, range: def.range });
 
-  if (enemiesAlive(st) === 0) {
+  if (enemiesAlive(st) === 0 && !isWon(st)) {
     st.phase = 'won';
     log(st, { type: 'win' });
   }
@@ -450,13 +460,13 @@ function applyDamage(
       amount: hpLoss,
       source: actor.id,
     });
-    if (target.hp <= 0) markFelled(st, target, actor.side);
+    if (target.hp <= 0) markFelled(st, target, actor);
     if (kind === 'recoil') runPowerTrigger(st, 'onRecoil');
   }
   if (actor.side === 'enemy' && target.side === 'hero') raiseDread(st, DREAD_HIT);
 }
 
-function markFelled(st: CombatState, u: Unit, _attacker: Side): void {
+function markFelled(st: CombatState, u: Unit, attacker: Unit): void {
   if (u.side === 'hero') {
     u.downed = true;
     u.hp = 0;
@@ -469,6 +479,7 @@ function markFelled(st: CombatState, u: Unit, _attacker: Side): void {
     u.hp = 0;
     u.block = 0;
     log(st, { type: 'death', id: u.id, name: u.name });
+    fireRelics(st, 'onEnemyDeath', attacker.side === 'hero' ? attacker : undefined);
   }
 }
 
@@ -494,6 +505,7 @@ function overheat(st: CombatState, unit: Unit): void {
   unit.heat = 0;
   log(st, { type: 'overheat', id: unit.id });
   applyDamage(st, unit, unit, OVERHEAT_DAMAGE, true, 'recoil');
+  fireRelics(st, 'onOverheat', unit.side === 'hero' ? unit : undefined);
 }
 
 function applyStatus(st: CombatState, unit: Unit, status: StatusId, stacks: number): void {
@@ -664,9 +676,12 @@ export function resolveOp(
     case 'draw':
       drawToHand(st, evalValue(actor, xPay, op.n));
       return;
-    case 'gainEnergy':
-      setEnergy(st, st.energy + evalValue(actor, xPay, op.n));
+    case 'gainEnergy': {
+      const n = evalValue(actor, xPay, op.n);
+      if (st.phase === 'player') setEnergy(st, st.energy + n);
+      else st.pendingEnergy = (st.pendingEnergy ?? 0) + n;
       return;
+    }
     case 'spawn': {
       spawnEnemy(st, op.enemy, op.rank ?? 1, op.ambush ?? false);
       return;
@@ -803,7 +818,9 @@ export function raiseDread(st: CombatState, amount: number): void {
   const before = st.dread;
   st.dread = Math.max(0, Math.min(DREAD_MAX, st.dread + amount));
   log(st, { type: 'dread', amount: st.dread - before, total: st.dread });
+  const gained = st.dread - before;
   if (amount > 0 && st.dread >= DREAD_MAX) triggerAffliction(st);
+  if (gained > 0) fireRelics(st, 'onDreadGain');
 }
 
 function triggerAffliction(st: CombatState): void {
@@ -820,6 +837,62 @@ function decayDread(st: CombatState): void {
   if (st.dread > 0 && st.turn > 1) {
     st.dread = Math.max(0, st.dread - 5);
     log(st, { type: 'dread', amount: -5, total: st.dread });
+  }
+}
+
+// ---- reactive relics ------------------------------------------------------
+
+/** Above zero while a relic's ops resolve: relics never set off other relics. */
+let triggerDepth = 0;
+
+const isWon = (st: CombatState): boolean => (st.phase as Phase) === 'won';
+
+/** A fallen boss that has not transformed yet (`settlePhases` does that after the action). */
+export function phasePending(st: CombatState): boolean {
+  return st.units.some(
+    (u) => u.side === 'enemy' && u.dead && !!st.content.enemies[u.defId]?.nextPhase,
+  );
+}
+
+/** A side with nobody standing, even a boss about to change phase: relics stay quiet. */
+const suppressed = (st: CombatState): boolean => heroesLeft(st) === 0 || enemiesAlive(st) === 0;
+
+function fireRelics(
+  st: CombatState,
+  kind: RelicTriggerKind,
+  hero?: Unit,
+  card?: { cost: number; range: CardRange },
+): void {
+  if (!st.relics?.length || triggerDepth > 0) return;
+  for (const trig of st.relics) {
+    if (suppressed(st)) return;
+    if (trig.trigger !== kind) continue;
+    // Dread has no acting hero, so there `owner` only picks who the relic acts as.
+    if (trig.owner && kind !== 'onDreadGain' && hero?.defId !== trig.owner) continue;
+    if (trig.cardRange && card?.range !== trig.cardRange) continue;
+    if (trig.minCost !== undefined && (card?.cost ?? 0) < trig.minCost) continue;
+
+    const state = ((st.relicState ??= {})[trig.id] ??= { turnMatches: 0, turnFires: 0 });
+    state.turnMatches += 1;
+    if (state.turnMatches % (trig.every ?? 1) !== 0) continue;
+    if (trig.perTurn !== undefined && state.turnFires >= trig.perTurn) continue;
+
+    const actor = trig.owner
+      ? heroFor(st, trig.owner)
+      : (hero ?? st.units.find((u) => u.side === 'hero' && !u.downed));
+    if (!actor) continue;
+    state.turnFires += 1;
+    log(st, { type: 'relic', id: trig.id, name: trig.name, heroId: actor.id });
+    triggerDepth += 1;
+    try {
+      for (const op of trig.ops) resolveOp(st, op, actor, {}, 0);
+    } finally {
+      triggerDepth -= 1;
+    }
+    if (enemiesAlive(st) === 0 && !phasePending(st) && !isWon(st)) {
+      st.phase = 'won';
+      log(st, { type: 'win' });
+    }
   }
 }
 
