@@ -123,8 +123,10 @@ export function applyEffects(
         addCard(data, j, e.card);
         break;
       case 'cardChoice':
-        if (fight) node.bonusOffers = (node.bonusOffers ?? 0) + 1;
-        else node.picks.push(offerPick(data, j, e.rarity, e.offered));
+        if (fight) {
+          node.bonusOffers = (node.bonusOffers ?? 0) + 1;
+          (node.bonusOfferSpecs ??= []).push({ rarity: e.rarity, offered: e.offered });
+        } else node.picks.push(offerPick(data, j, e.rarity, e.offered));
         break;
       case 'removeCard':
         for (let i = 0; i < e.count; i++) node.picks.push({ kind: 'remove' });

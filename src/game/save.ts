@@ -1,6 +1,6 @@
-import type { GameData } from '../data';
+import { findEvent, type GameData } from '../data';
 import { isCount, isDateKey } from './daily';
-import type { Journey } from './types';
+import { DEFAULT_MAX_ACT, type Journey, type NodeState } from './types';
 
 export const SAVE_KEY = 'void-relic.save.v1';
 
@@ -21,11 +21,67 @@ function recordable(j: Journey): boolean {
     j.visited.every((id) => typeof id === 'string') &&
     isCount(j.run?.fights) &&
     (!stats || (isCount(stats.damageDealt) && isCount(stats.damageTaken))) &&
-    (j.totalFloorsCleared === undefined || isCount(j.totalFloorsCleared)) &&
     (j.mode === undefined ||
       j.mode === 'standard' ||
       (j.mode === 'daily' && isDateKey(j.dailyDate) && j.seed === `daily-${j.dailyDate}`))
   );
+}
+
+const isPositive = (n: unknown): boolean => isCount(n) && n > 0;
+const RARITIES: unknown[] = ['common', 'uncommon', 'rare'];
+const NODE_KINDS: unknown[] = [
+  'fight',
+  'elite',
+  'boss',
+  'event',
+  'shop',
+  'shrine',
+  'reward',
+  'interlude',
+];
+
+/** The open node screen must only name content that exists. */
+function validNode(data: GameData, node: NodeState | null): boolean {
+  if (node === null) return true;
+  const { kind, encounter, eventId, interlude, bonusOfferSpecs: specs } = node;
+  const fight = kind === 'fight' || kind === 'elite' || kind === 'boss';
+  const relic = (id: string): boolean => data.relics.some((r) => r.id === id);
+  return (
+    NODE_KINDS.includes(kind) &&
+    Array.isArray(node.picks) &&
+    (encounter === undefined ? !fight : Object.hasOwn(data.encounters, encounter)) &&
+    (eventId === undefined ? kind !== 'event' : findEvent(data, eventId) !== undefined) &&
+    (interlude === undefined
+      ? kind !== 'interlude'
+      : Array.isArray(interlude.relicChoices) &&
+        interlude.relicChoices.every(relic) &&
+        isCount(interlude.healedPct) &&
+        isCount(interlude.dreadReduced) &&
+        (interlude.pickedRelic === undefined ||
+          interlude.relicChoices.includes(interlude.pickedRelic))) &&
+    (specs === undefined ||
+      (Array.isArray(specs) &&
+        specs.every((s) => RARITIES.includes(s?.rarity) && isPositive(s.offered))))
+  );
+}
+
+function validActs(j: Journey): boolean {
+  return (
+    (j.act === 1 || j.act === 2) &&
+    (j.maxAct === 1 || j.maxAct === 2) &&
+    j.act <= j.maxAct &&
+    isCount(j.totalFloorsCleared) &&
+    (j.actFloorCount === undefined || isPositive(j.actFloorCount))
+  );
+}
+
+/** Version 1 predates acts: it is always an Act I run. Changes `j` in memory only. */
+function migrate(j: Journey): void {
+  if ((j.version as number) !== 1) return;
+  j.version = 2;
+  j.act = 1;
+  j.maxAct = DEFAULT_MAX_ACT;
+  j.totalFloorsCleared = 0;
 }
 
 /** Write the whole journey (map, run, deck, relics, open node screen). Called after every step. */
@@ -53,8 +109,11 @@ export function loadJourney(data: GameData, s: Storage | null = store()): Journe
     if (!raw) return null;
     const j = JSON.parse(raw) as Journey;
     const known = (id: string): boolean => id in data.content.cards;
+    migrate(j);
     const ok =
-      j.version === 1 &&
+      j.version === 2 &&
+      validActs(j) &&
+      validNode(data, j.node) &&
       j.status === 'active' &&
       recordable(j) &&
       Array.isArray(j.map?.floors) &&

@@ -31,8 +31,14 @@ describe('content data', () => {
 
   it('can win every normal encounter at full health', () => {
     for (const enc of Object.values(GAME_DATA.encounters)) {
-      if (enc.id === GAME_DATA.tables.boss) continue;
-      expect(runFight(GAME_DATA, enc, `smoke:${enc.id}`).won).toBe(true);
+      const { tables, act2 } = GAME_DATA;
+      if (enc.id === tables.boss || enc.id === act2.tables.boss) continue;
+      const late = [...Object.values(act2.tables.fight), ...Object.values(act2.tables.elite)]
+        .flat()
+        .some((w) => w.id === enc.id);
+      // Act II is met with a drafted deck, never the starter one.
+      const entry = late ? ({ deck: 'drafted' } as const) : {};
+      expect(runFight(GAME_DATA, enc, `smoke:${enc.id}`, entry).won, enc.id).toBe(true);
     }
   });
 });

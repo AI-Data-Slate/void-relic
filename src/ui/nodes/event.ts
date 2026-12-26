@@ -1,4 +1,4 @@
-import type { GameData } from '../../data';
+import { findEvent, type GameData } from '../../data';
 import { chooseEvent } from '../../game/journey';
 import type { Journey } from '../../game/types';
 import { button, esc, h } from '../dom';
@@ -7,7 +7,7 @@ import { pickerView } from './picker';
 
 export function eventScreen(j: Journey, data: GameData, act: Act): HTMLElement {
   const node = j.node;
-  const ev = data.events.find((e) => e.id === node?.eventId);
+  const ev = node?.eventId ? findEvent(data, node.eventId) : undefined;
   if (!node || !ev) throw new Error('eventScreen: no active event');
   const { root, panel } = nodeFrame(j, data, 'event', ev.title);
   const speaker = ev.speaker === 'scumMaster' ? '<p class="speaker">The Scum Master</p>' : '';

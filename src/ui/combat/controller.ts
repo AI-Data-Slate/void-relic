@@ -192,6 +192,14 @@ export class CombatController {
           chips.push({ kind: 'summon', label: 'Summons', text: `Summons ${name}` });
           break;
         }
+        case 'dread':
+          chips.push({
+            kind: 'debuff',
+            value: op.amount,
+            label: 'Raises Dread',
+            text: `+${op.amount} Dread`,
+          });
+          break;
         default:
           break;
       }

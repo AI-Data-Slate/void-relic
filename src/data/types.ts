@@ -118,6 +118,14 @@ export interface ShrineOption {
   effects: RunEffect[];
 }
 
+export interface ActDef {
+  id: 1 | 2;
+  name: string;
+  tables: EncounterTables;
+  bands: FloorBandDef[];
+  events: EventDef[];
+}
+
 export interface GameData {
   content: Content;
   /** base card id -> upgraded card id */
@@ -127,6 +135,8 @@ export interface GameData {
   tables: EncounterTables;
   bands: FloorBandDef[];
   events: EventDef[];
+  /** Act II. Act I stays on `tables` / `bands` / `events`. */
+  act2: ActDef;
   relics: RelicDef[];
   shop: ShopTable;
   shrine: ShrineOption[];

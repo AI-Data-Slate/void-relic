@@ -116,6 +116,75 @@ const LIST: EncounterDef[] = [
   ]),
   // ---- boss
   enc('vaultWarden', 'The Vault Warden', [{ enemy: 'vaultWarden', rank: 2 }]),
+  // ---- Act II: The Reliquary Core
+  enc('moteDrift', 'Mote Drift', [
+    { enemy: 'censorMote', rank: 1 },
+    { enemy: 'censorMote', rank: 2 },
+    { enemy: 'conduitWraith', rank: 3 },
+  ]),
+  enc('houndProwl', 'Hounds in the Stacks', [
+    { enemy: 'reliquaryHound', rank: 1 },
+    { enemy: 'reliquaryHound', rank: 2 },
+  ]),
+  enc('wraithConduit', 'Live Conduit', [
+    { enemy: 'reliquaryHound', rank: 1 },
+    { enemy: 'conduitWraith', rank: 2 },
+    { enemy: 'censorMote', rank: 3 },
+  ]),
+  enc('choirPatrol', 'Choir Patrol', [
+    { enemy: 'reliquaryHound', rank: 1 },
+    { enemy: 'censorMote', rank: 2 },
+    { enemy: 'conduitWraith', rank: 3 },
+  ]),
+  enc('crackedGallery', 'Cracked Gallery', [
+    { enemy: 'conduitWraith', rank: 1 },
+    { enemy: 'conduitWraith', rank: 2 },
+    { enemy: 'censorMote', rank: 3 },
+  ]),
+  enc(
+    'stalkerAmbush',
+    'Stalker in the Shelving',
+    [
+      { enemy: 'censorMote', rank: 1 },
+      { enemy: 'conduitWraith', rank: 2 },
+    ],
+    { turn: 2, enemy: 'reliquaryHound', rank: 1 },
+  ),
+  enc('reliquaryGauntlet', 'Reliquary Gauntlet', [
+    { enemy: 'reliquaryHound', rank: 1 },
+    { enemy: 'reliquaryHound', rank: 2 },
+    { enemy: 'conduitWraith', rank: 3 },
+  ]),
+  enc(
+    'siphonHall',
+    'Siphon Hall',
+    [
+      { enemy: 'reliquaryHound', rank: 1 },
+      { enemy: 'conduitWraith', rank: 2 },
+      { enemy: 'censorMote', rank: 3 },
+    ],
+    { turn: 2, enemy: 'censorMote', rank: 2 },
+  ),
+  enc(
+    'moteSwarm',
+    'Mote Swarm',
+    [
+      { enemy: 'censorMote', rank: 1 },
+      { enemy: 'censorMote', rank: 2 },
+      { enemy: 'conduitWraith', rank: 3 },
+    ],
+    { turn: 3, enemy: 'reliquaryHound', rank: 1 },
+  ),
+  enc('custodianWatch', "The Custodian's Watch", [
+    { enemy: 'ossifiedKnight', rank: 1 },
+    { enemy: 'censorMote', rank: 3 },
+  ]),
+  enc('weaverChoir', "The Weaver's Choir", [
+    { enemy: 'reliquaryHound', rank: 1 },
+    { enemy: 'psalmWeaver', rank: 2 },
+    { enemy: 'censorMote', rank: 3 },
+  ]),
+  enc('archivistChoir', 'The Archivist Choir', [{ enemy: 'archivistChoir', rank: 2 }]),
 ];
 
 export const ENCOUNTERS: Record<string, EncounterDef> = Object.fromEntries(
@@ -136,4 +205,25 @@ export const ENCOUNTER_TABLES: EncounterTables = {
     late: [w('bruteGuarded'), w('motherCourt')],
   },
   boss: 'vaultWarden',
+};
+
+/** Act II "The Reliquary Core": 10-12 floors, no elite before floor 3. */
+export const ACT2_FLOOR_BANDS: FloorBandDef[] = [
+  { band: 'early', from: 1, to: 2 },
+  { band: 'mid', from: 3, to: 6 },
+  { band: 'late', from: 7, to: 11 },
+];
+
+export const ACT2_ENCOUNTER_TABLES: EncounterTables = {
+  fight: {
+    early: [w('moteDrift', 3), w('houndProwl', 3), w('wraithConduit', 2)],
+    mid: [w('choirPatrol', 3), w('crackedGallery', 3), w('stalkerAmbush', 2)],
+    late: [w('reliquaryGauntlet', 3), w('siphonHall', 3), w('moteSwarm', 2)],
+  },
+  elite: {
+    early: [],
+    mid: [w('custodianWatch', 2), w('weaverChoir', 1)],
+    late: [w('custodianWatch', 1), w('weaverChoir', 2)],
+  },
+  boss: 'archivistChoir',
 };

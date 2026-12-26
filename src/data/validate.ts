@@ -1,6 +1,14 @@
 import type { EnemyDef, Intent } from '../engine/types';
 import type { EncounterDef } from '../engine/encounter';
-import { RELIC_ICON_IDS, type GameData, type RelicDef, type RunEffect } from './types';
+import {
+  RELIC_ICON_IDS,
+  type EncounterTables,
+  type EventDef,
+  type FloorBandDef,
+  type GameData,
+  type RelicDef,
+  type RunEffect,
+} from './types';
 import { validateCards } from './validate-cards';
 import { validateOp } from './validate-ops';
 
@@ -87,8 +95,18 @@ function slotEnemies(enc: EncounterDef): string[] {
   return [...enc.slots.map((s) => s.enemy), ...(enc.ambush ? [enc.ambush.enemy] : [])];
 }
 
+interface ActRules {
+  /** Prefix for problem messages ('' for Act I). */
+  prefix: string;
+  firstEliteFloor: number;
+  /** The floor bands must reach at least `minLastFloor - 1`. */
+  minLastFloor: number;
+  eventCount: number;
+  scumCount: number;
+}
+
 function validateEncounters(data: GameData, problems: string[]): void {
-  const { content, encounters, tables } = data;
+  const { content, encounters } = data;
   for (const [id, enc] of Object.entries(encounters)) {
     const where = `encounter '${id}'`;
     if (enc.id !== id) problems.push(`${where}: key does not match id`);
@@ -104,54 +122,19 @@ function validateEncounters(data: GameData, problems: string[]): void {
         problems.push(`${where}: ambush turn must be >= 2`);
     }
   }
+}
+
+/** Every encounter and enemy must be reachable from some act. */
+function validateOrphans(data: GameData, problems: string[]): void {
+  const { content, encounters } = data;
   const used = new Set<string>();
-  const refs: Array<[string, string, 'normal' | 'elite' | 'boss']> = [];
-  for (const [kind, bands] of [
-    ['fight', tables.fight],
-    ['elite', tables.elite],
-  ] as const) {
-    for (const [band, list] of Object.entries(bands)) {
-      for (const w of list) {
-        refs.push([`tables.${kind}.${band}`, w.id, kind === 'fight' ? 'normal' : 'elite']);
-        if (!(w.weight > 0))
-          problems.push(`tables.${kind}.${band}: weight of '${w.id}' must be positive`);
-      }
-    }
+  for (const tables of [data.tables, data.act2.tables]) {
+    for (const list of [...Object.values(tables.fight), ...Object.values(tables.elite)])
+      for (const w of list) used.add(w.id);
+    used.add(tables.boss);
   }
-  refs.push(['tables.boss', tables.boss, 'boss']);
-  for (const [where, id, tier] of refs) {
-    const enc = encounters[id];
-    if (!enc) {
-      problems.push(`${where}: unresolvable encounter '${id}'`);
-      continue;
-    }
-    used.add(id);
-    const tiers = enc.slots.map((s) => content.enemies[s.enemy]?.tier);
-    const has = (t: string) => tiers.includes(t as 'normal');
-    if (tier === 'normal' && (has('elite') || has('boss')))
-      problems.push(`${where}: '${id}' holds an elite/boss`);
-    if (tier === 'elite' && !has('elite')) problems.push(`${where}: '${id}' has no elite enemy`);
-    if (tier === 'boss' && !has('boss')) problems.push(`${where}: '${id}' has no boss enemy`);
-  }
-  for (const band of ['early', 'mid', 'late'] as const) {
-    if (tables.fight[band].length === 0) problems.push(`tables.fight.${band}: empty`);
-  }
-  if (tables.elite.early.length > 0) problems.push('tables.elite.early: no elites before floor 4');
-  if (tables.elite.mid.length === 0 || tables.elite.late.length === 0)
-    problems.push('tables.elite: mid and late need elites');
-  // bands cover floors 1..14 contiguously (floor 15 is the boss); elites start at floor 4.
-  let next = 1;
-  for (const b of data.bands) {
-    if (b.from !== next || b.to < b.from)
-      problems.push(`floor band '${b.band}': gap or overlap at ${b.from}-${b.to}`);
-    next = b.to + 1;
-  }
-  const early = data.bands.find((b) => b.band === 'early');
-  if (early && early.to >= 4)
-    problems.push('floor band early must end before floor 4 (no elite before floor 4)');
-  if (next < 13) problems.push(`floor bands end at ${next - 1}; need to reach floor 12-14`);
   // events may start fights
-  for (const ev of data.events) {
+  for (const ev of [...data.events, ...data.act2.events]) {
     for (const ch of ev.choices) {
       for (const eff of ch.effects) if (eff.kind === 'fight') used.add(eff.encounter);
     }
@@ -173,6 +156,86 @@ function validateEncounters(data: GameData, problems: string[]): void {
   for (const id of Object.keys(content.enemies)) {
     if (!enemyUse.has(id)) problems.push(`enemy '${id}': orphan (no encounter uses it)`);
   }
+}
+
+function validateTables(
+  data: GameData,
+  tables: EncounterTables,
+  { prefix, firstEliteFloor }: ActRules,
+  problems: string[],
+): void {
+  const { content, encounters } = data;
+  const refs: Array<[string, string, 'normal' | 'elite' | 'boss']> = [];
+  for (const [kind, bands] of [
+    ['fight', tables.fight],
+    ['elite', tables.elite],
+  ] as const) {
+    for (const [band, list] of Object.entries(bands)) {
+      for (const w of list) {
+        refs.push([`${prefix}tables.${kind}.${band}`, w.id, kind === 'fight' ? 'normal' : 'elite']);
+        if (!(w.weight > 0))
+          problems.push(`${prefix}tables.${kind}.${band}: weight of '${w.id}' must be positive`);
+      }
+    }
+  }
+  refs.push([`${prefix}tables.boss`, tables.boss, 'boss']);
+  for (const [where, id, tier] of refs) {
+    const enc = encounters[id];
+    if (!enc) {
+      problems.push(`${where}: unresolvable encounter '${id}'`);
+      continue;
+    }
+    const tiers = enc.slots.map((s) => content.enemies[s.enemy]?.tier);
+    const has = (t: string) => tiers.includes(t as 'normal');
+    if (tier === 'normal' && (has('elite') || has('boss')))
+      problems.push(`${where}: '${id}' holds an elite/boss`);
+    if (tier === 'elite' && !has('elite')) problems.push(`${where}: '${id}' has no elite enemy`);
+    if (tier === 'boss' && !has('boss')) problems.push(`${where}: '${id}' has no boss enemy`);
+  }
+  // the act boss fights in two phases
+  const phased = encounters[tables.boss]?.slots.some((s) => {
+    const next = content.enemies[s.enemy]?.nextPhase;
+    return next && content.enemies[next.enemy]?.tier === 'boss';
+  });
+  if (!phased) problems.push(`${prefix}tables.boss: '${tables.boss}' needs a second boss phase`);
+  for (const band of ['early', 'mid', 'late'] as const) {
+    if (tables.fight[band].length === 0) problems.push(`${prefix}tables.fight.${band}: empty`);
+  }
+  if (tables.elite.early.length > 0)
+    problems.push(`${prefix}tables.elite.early: no elites before floor ${firstEliteFloor}`);
+  if (tables.elite.mid.length === 0 || tables.elite.late.length === 0)
+    problems.push(`${prefix}tables.elite: mid and late need elites`);
+}
+
+/** Bands cover the floors below the boss contiguously. */
+function validateBands(bands: FloorBandDef[], rules: ActRules, problems: string[]): void {
+  const { prefix, firstEliteFloor, minLastFloor } = rules;
+  let next = 1;
+  for (const b of bands) {
+    if (b.from !== next || b.to < b.from)
+      problems.push(`${prefix}floor band '${b.band}': gap or overlap at ${b.from}-${b.to}`);
+    next = b.to + 1;
+  }
+  const early = bands.find((b) => b.band === 'early');
+  if (early && early.to >= firstEliteFloor)
+    problems.push(
+      `${prefix}floor band early must end before floor ${firstEliteFloor} (no elite before it)`,
+    );
+  if (next < minLastFloor)
+    problems.push(`${prefix}floor bands end at ${next - 1}; need to reach ${minLastFloor - 1}`);
+}
+
+function validateAct(
+  data: GameData,
+  tables: EncounterTables,
+  bands: FloorBandDef[],
+  events: EventDef[],
+  rules: ActRules,
+  problems: string[],
+): void {
+  validateTables(data, tables, rules, problems);
+  validateBands(bands, rules, problems);
+  validateEvents(data, events, rules, problems);
 }
 
 function checkEffect(eff: RunEffect, where: string, data: GameData, problems: string[]): void {
@@ -207,11 +270,16 @@ function checkEffect(eff: RunEffect, where: string, data: GameData, problems: st
   }
 }
 
-function validateEvents(data: GameData, problems: string[]): void {
+function validateEvents(
+  data: GameData,
+  events: EventDef[],
+  { prefix, eventCount, scumCount }: ActRules,
+  problems: string[],
+): void {
   const ids = new Set<string>();
   let scum = 0;
-  for (const ev of data.events) {
-    const where = `event '${ev.id}'`;
+  for (const ev of events) {
+    const where = `${prefix}event '${ev.id}'`;
     if (ids.has(ev.id)) problems.push(`${where}: duplicate id`);
     ids.add(ev.id);
     if (!ev.title || !ev.text) problems.push(`${where}: missing title or text`);
@@ -232,8 +300,10 @@ function validateEvents(data: GameData, problems: string[]): void {
         problems.push(`${cw}: costs ${cost} scrap but minScrap is ${ch.minScrap ?? 0}`);
     }
   }
-  if (data.events.length !== 6) problems.push(`expected 6 events, found ${data.events.length}`);
-  if (scum !== 2) problems.push(`expected 2 Scum Master events, found ${scum}`);
+  if (events.length !== eventCount)
+    problems.push(`${prefix}expected ${eventCount} events, found ${events.length}`);
+  if (scum !== scumCount)
+    problems.push(`${prefix}expected ${scumCount} Scum Master events, found ${scum}`);
 }
 
 function validateTrigger(
@@ -308,7 +378,38 @@ export function validateData(data: GameData): string[] {
   validateCards(data, problems);
   validateEnemies(data, problems);
   validateEncounters(data, problems);
-  validateEvents(data, problems);
+  validateOrphans(data, problems);
+  validateAct(
+    data,
+    data.tables,
+    data.bands,
+    data.events,
+    {
+      prefix: '',
+      firstEliteFloor: 4,
+      minLastFloor: 13,
+      eventCount: 6,
+      scumCount: 2,
+    },
+    problems,
+  );
+  const { act2 } = data;
+  validateAct(
+    data,
+    act2.tables,
+    act2.bands,
+    act2.events,
+    {
+      prefix: 'act2.',
+      firstEliteFloor: 3,
+      minLastFloor: 10,
+      eventCount: 4,
+      scumCount: 1,
+    },
+    problems,
+  );
+  const shared = act2.events.filter((e) => data.events.some((x) => x.id === e.id));
+  for (const e of shared) problems.push(`event '${e.id}': id used in both acts`);
   validateRelicsShop(data, problems);
   return problems;
 }

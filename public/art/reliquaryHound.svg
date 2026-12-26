@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Reliquary Hound">
+  <title>Reliquary Hound</title>
+  <desc>Original hand-authored art for Void Relic. A lean, stitched guard beast with a bronze reliquary strapped to its back and a long split jaw, right-facing.</desc>
+  <g id="legs" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M14 114 L4 130 L14 140 L8 152 L20 152 L26 138 L18 130 L30 120 Z" fill="#4a2f2a"/>
+    <path d="M30 118 L28 136 L34 152 L44 152 L38 136 L42 120 Z" fill="#35201d"/>
+    <path d="M58 116 L56 134 L60 152 L72 152 L66 134 L72 118 Z" fill="#35201d"/>
+    <path d="M70 110 L80 130 L78 152 L90 152 L90 128 L84 108 Z" fill="#4a2f2a"/>
+  </g>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M8 106 Q18 82 46 86 Q70 76 86 92 Q90 116 70 122 Q50 116 34 124 Q12 126 8 106 Z" fill="#6a3f36"/>
+    <path d="M8 106 Q18 82 46 86 Q26 92 18 112 Z" fill="#8a4044" stroke="none"/>
+    <path d="M8 106 Q18 82 46 86 Q70 76 86 92 Q90 116 70 122 Q50 116 34 124 Q12 126 8 106 Z" fill="none"/>
+    <path d="M24 86 L28 66 L48 62 L54 84 Z" fill="#a98347"/>
+    <path d="M31 70 L45 67 M39 66 L42 84" stroke="#14110e" stroke-width="2" fill="none"/>
+    <path d="M52 98 L58 114 M62 94 L68 112" stroke="#e9dcb4" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M8 104 Q-6 92 -4 76 Q2 88 14 94 Z" fill="#4a2f2a"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M70 92 Q70 68 86 64 L104 76 L108 86 L86 90 Z" fill="#6a3f36"/>
+    <path d="M76 70 L72 52 L86 64 Z" fill="#4a2f2a"/>
+    <circle cx="90" cy="76" r="3.2" fill="#e8d34a"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2" stroke-linejoin="round">
+    <path d="M84 94 L108 92 L100 104 L82 102 Z" fill="#4a2f2a"/>
+    <path d="M90 89 L93 96 L96 88 L99 95 L102 87 M90 95 L93 89 L96 95 L99 88" stroke="#e9dcb4" stroke-width="2" fill="none"/>
+  </g>
+</svg>

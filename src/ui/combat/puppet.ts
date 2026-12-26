@@ -20,6 +20,13 @@ const SHAPES: Record<string, Shape> = {
   purgeVent: 'pylon',
   wardenDrone: 'drone',
   vaultWarden: 'nest',
+  censorMote: 'drone',
+  reliquaryHound: 'bug',
+  conduitWraith: 'drone',
+  ossifiedKnight: 'brute',
+  psalmWeaver: 'robed',
+  archivistChoir: 'pylon',
+  unsealedChorus: 'nest',
 };
 
 const PALETTE: Record<string, [string, string]> = {
