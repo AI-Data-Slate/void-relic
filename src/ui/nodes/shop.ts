@@ -3,6 +3,7 @@ import { buyCard, buyRelic, removalPrice, startRemoval } from '../../game/shop';
 import type { Journey } from '../../game/types';
 import { cardTile } from '../cardtile';
 import { button, esc, h } from '../dom';
+import { relicIcon } from '../relic-icons';
 import { nodeFrame, type Act } from './frame';
 import { pickerView } from './picker';
 
@@ -36,7 +37,7 @@ export function shopScreen(j: Journey, data: GameData, act: Act): HTMLElement {
     b.type = 'button';
     b.dataset.relic = item.id;
     b.disabled = item.sold || j.scrap < item.price;
-    b.innerHTML = `<b>${esc(r?.name ?? item.id)}</b><span>${esc(r?.text ?? '')}</span><em>${esc(r?.flavour ?? '')}</em>
+    b.innerHTML = `<b>${r ? relicIcon(r.icon) : ''}${esc(r?.name ?? item.id)}</b><span>${esc(r?.text ?? '')}</span><em>${esc(r?.flavour ?? '')}</em>
       <span class="tile-price">${item.sold ? 'Sold' : `${item.price} scrap`}</span>`;
     b.addEventListener('click', () => {
       if (buyRelic(j, i)) act.commit();

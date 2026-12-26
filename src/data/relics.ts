@@ -3,6 +3,7 @@ import type { RelicDef } from './types';
 export const RELICS: RelicDef[] = [
   {
     id: 'emberLantern',
+    icon: 'emberLantern',
     name: 'Ember Lantern',
     rarity: 'common',
     text: 'Every hero starts each fight with 3 Block.',
@@ -11,6 +12,7 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'dampenerCoil',
+    icon: 'dampenerCoil',
     name: 'Dampener Coil',
     rarity: 'uncommon',
     text: "Bastion's Recoil is reduced by 2 (minimum 1).",
@@ -19,6 +21,7 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'surgeonsSigil',
+    icon: 'surgeonsSigil',
     name: "Surgeon's Sigil",
     rarity: 'uncommon',
     text: 'Ferrum repairs 2 more Integrity.',
@@ -27,6 +30,7 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'hoardersSatchel',
+    icon: 'hoardersSatchel',
     name: "Hoarder's Satchel",
     rarity: 'common',
     text: 'Gain 25% more scrap from fights.',
@@ -35,6 +39,7 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'crackedOptic',
+    icon: 'crackedOptic',
     name: 'Cracked Optic',
     rarity: 'uncommon',
     text: 'Draw 1 extra card on the first turn of each fight.',
@@ -43,6 +48,7 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'broodGlassShard',
+    icon: 'broodGlassShard',
     name: 'Brood-Glass Shard',
     rarity: 'rare',
     text: 'Enemies start each fight with 1 Vulnerable.',
@@ -51,6 +57,7 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'candleStub',
+    icon: 'candleStub',
     name: 'Candle Stub',
     rarity: 'common',
     text: 'Shrines lower Dread by an extra 15.',
@@ -59,10 +66,116 @@ export const RELICS: RelicDef[] = [
   },
   {
     id: 'luckyTooth',
+    icon: 'luckyTooth',
     name: 'Suspiciously Familiar Tooth',
     rarity: 'rare',
     text: 'Every hero starts each fight with 1 Strength.',
     flavour: '"Not MINE, obviously," says Nine. "Damn. Maybe mine."',
     combatStart: [{ op: 'applyStatus', target: 'allAllies', status: 'strength', stacks: 1 }],
+  },
+  {
+    id: 'slagCapacitor',
+    icon: 'slagCapacitor',
+    name: 'Slag Capacitor',
+    rarity: 'uncommon',
+    text: 'When Bastion overheats, deal 10 damage to all enemies and Bastion gains 8 Block.',
+    flavour: 'It drinks the excess and spits it back angrier.',
+    triggers: [
+      {
+        trigger: 'onOverheat',
+        owner: 'bastion',
+        ops: [
+          { op: 'damage', target: 'allFoes', amount: 10 },
+          { op: 'block', target: 'self', amount: 8 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cinderTally',
+    icon: 'cinderTally',
+    name: 'Cinder Tally',
+    rarity: 'uncommon',
+    text: 'Once per turn, the 3rd card you play grants 1 Energy and draws 1 card.',
+    flavour: 'Three notches, then it glows. Then you count again.',
+    triggers: [
+      {
+        trigger: 'onCardPlay',
+        every: 3,
+        perTurn: 1,
+        ops: [
+          { op: 'gainEnergy', n: 1 },
+          { op: 'draw', n: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'reliquaryCenser',
+    icon: 'reliquaryCenser',
+    name: 'Reliquary Censer',
+    rarity: 'rare',
+    text: 'When a card is Exhausted, heal and repair all heroes 2 and lower Dread by 4.',
+    flavour: 'Whatever is burned in it, the smoke smells like home.',
+    triggers: [
+      {
+        trigger: 'onExhaust',
+        ops: [
+          { op: 'heal', target: 'allAllies', amount: 2 },
+          { op: 'repair', target: 'allAllies', amount: 2 },
+          { op: 'dread', amount: -4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'vultureClaw',
+    icon: 'vultureClaw',
+    name: 'Vulture Claw',
+    rarity: 'uncommon',
+    text: 'When an enemy dies and others remain, all heroes gain 1 Strength and 4 Block.',
+    flavour: 'Still clutching. Still hungry.',
+    triggers: [
+      {
+        trigger: 'onEnemyDeath',
+        ops: [
+          { op: 'applyStatus', target: 'allAllies', status: 'strength', stacks: 1 },
+          { op: 'block', target: 'allAllies', amount: 4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bulwarkDynamo',
+    icon: 'bulwarkDynamo',
+    name: 'Bulwark Dynamo',
+    rarity: 'rare',
+    text: 'When you play a card paying 2 or more Energy, all heroes gain 5 Block.',
+    flavour: 'Effort goes in one end. Shelter comes out the other.',
+    triggers: [
+      {
+        trigger: 'onCardPlay',
+        minCost: 2,
+        ops: [{ op: 'block', target: 'allAllies', amount: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'dreadMetronome',
+    icon: 'dreadMetronome',
+    name: 'Dread Metronome',
+    rarity: 'rare',
+    text: 'Once per turn, when Dread rises, gain 1 Energy and give a random enemy 1 Vulnerable.',
+    flavour: 'It ticks faster when you are afraid. It is ticking now.',
+    triggers: [
+      {
+        trigger: 'onDreadGain',
+        perTurn: 1,
+        ops: [
+          { op: 'gainEnergy', n: 1 },
+          { op: 'applyStatus', target: 'randomFoe', status: 'vulnerable', stacks: 1 },
+        ],
+      },
+    ],
   },
 ];

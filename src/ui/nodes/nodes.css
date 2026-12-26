@@ -47,7 +47,24 @@
   background: var(--blood);
 }
 
+.relic-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+}
+
+.relic-item .relic-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
 .relic {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   padding: 0.1rem 0.4rem;
   color: var(--ink);
   background: var(--brass);

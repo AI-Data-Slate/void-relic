@@ -1,6 +1,9 @@
 import { DREAD_MAX, MAX_ENERGY, type GameEvent } from '../../engine';
+import type { RelicDef } from '../../data/types';
+import { relicIcon } from '../relic-icons';
 import { sfx } from '../audio/sfx';
 import { soundToggle } from '../audio/toggle';
+import { esc } from '../dom';
 import { gritDefs } from '../theme/defs';
 import { backdropSvg } from './backdrop';
 import { failureText, type CardView, type CombatController } from './controller';
@@ -23,6 +26,8 @@ export interface CombatFlow {
   continueLabel?: string;
   /** When set, the result button / Enter calls this instead of `onRestart`. */
   onFinish?: (won: boolean) => void;
+  /** Equipped relics, shown in the HUD strip. */
+  relics?: RelicDef[];
 }
 
 export function mountCombat(
@@ -49,6 +54,7 @@ export function mountCombat(
         <b class="dread-num"></b>
         <p class="dread-note"></p>
       </div>
+      <ul class="combat-relics" aria-label="Relics"></ul>
     </header>
     <section class="stage" aria-label="Battlefield">
       <div class="side heroes" aria-label="Party"></div>
@@ -79,6 +85,14 @@ export function mountCombat(
   root.querySelector('.hud-title')?.append(sound.el);
 
   const q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel) as T;
+  const strip = q('.combat-relics');
+  strip.hidden = !flow.relics?.length;
+  strip.innerHTML = (flow.relics ?? [])
+    .map(
+      (r) =>
+        `<li class="combat-relic" data-relic-id="${r.id}" title="${esc(`${r.name}: ${r.text}`)}">${relicIcon(r.icon)}<span class="combat-relic-name">${esc(r.name)}</span></li>`,
+    )
+    .join('');
   const stage = q('.stage');
   const refs: StageRefs = { heroes: q('.heroes'), enemies: q('.enemies') };
   const statusLine = q('.status-line');
@@ -156,6 +170,8 @@ export function mountCombat(
     cursor = null;
     render();
     playEvents(root, stage, events);
+    const fired = events.filter((e) => e.type === 'relic').map((e) => String(e.name));
+    if (fired.length) say(`${statusLine.textContent} Relic: ${[...new Set(fired)].join(', ')}.`);
     sfx.playEvents(events);
   }
 
@@ -240,6 +256,12 @@ export function mountCombat(
     }
     const el = (e.target as HTMLElement).closest<HTMLElement>('.unit');
     if (el?.classList.contains('targetable')) playSelected(el.dataset.uid);
+  });
+  // Touch has no hover tooltip: a tap reads the relic's rules into the status line.
+  strip.addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('.combat-relic')?.dataset.relicId;
+    const r = flow.relics?.find((x) => x.id === id);
+    if (r) say(`${r.name}: ${r.text}`);
   });
   const unbindCue = bindHandCue(q('.hand'));
   q('.end-turn').addEventListener('click', endTurn);

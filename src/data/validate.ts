@@ -1,6 +1,6 @@
 import type { EnemyDef, Intent } from '../engine/types';
 import type { EncounterDef } from '../engine/encounter';
-import type { GameData, RunEffect } from './types';
+import { RELIC_ICON_IDS, type GameData, type RunEffect } from './types';
 import { validateCards } from './validate-cards';
 import { validateOp } from './validate-ops';
 
@@ -241,7 +241,14 @@ function validateRelicsShop(data: GameData, problems: string[]): void {
     if (ids.has(r.id)) problems.push(`${where}: duplicate id`);
     ids.add(r.id);
     if (!r.name || !r.text || !r.flavour) problems.push(`${where}: missing name/text/flavour`);
-    if (!r.combatStart && !r.modifiers) problems.push(`${where}: has no effect`);
+    if (!RELIC_ICON_IDS.includes(r.icon)) problems.push(`${where}: unknown icon '${r.icon}'`);
+    if (!r.combatStart && !r.modifiers && !r.triggers?.length)
+      problems.push(`${where}: has no effect`);
+    for (const t of r.triggers ?? []) {
+      for (const op of t.ops) {
+        validateOp(op, { where, content: data.content, hasChosen: false, problems });
+      }
+    }
     for (const k of Object.keys(r.modifiers ?? {})) {
       if (!MODIFIERS.includes(k)) problems.push(`${where}: unknown modifier '${k}'`);
     }
@@ -249,7 +256,7 @@ function validateRelicsShop(data: GameData, problems: string[]): void {
       validateOp(op, { where, content: data.content, hasChosen: false, problems });
     }
   }
-  if (data.relics.length !== 8) problems.push(`expected 8 relics, found ${data.relics.length}`);
+  if (data.relics.length !== 14) problems.push(`expected 14 relics, found ${data.relics.length}`);
   const { shop } = data;
   const p = shop.cardPrice;
   if (!(p.common > 0 && p.common < p.uncommon && p.uncommon < p.rare))

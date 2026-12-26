@@ -1,6 +1,7 @@
 import type { GameData } from '../../data';
 import type { Journey } from '../../game/types';
 import { button, esc, h } from '../dom';
+import { relicIcon } from '../relic-icons';
 import { nodeFrame, type Act } from './frame';
 import { pickerView } from './picker';
 
@@ -21,7 +22,7 @@ export function rewardScreen(j: Journey, data: GameData, act: Act): HTMLElement 
       h(
         'p',
         'story relic-found',
-        `Found a relic: <b>${esc(relic.name)}</b> \u2014 ${esc(relic.text)}`,
+        `${relicIcon(relic.icon)} Found a relic: <b>${esc(relic.name)}</b> \u2014 ${esc(relic.text)}`,
       ),
     );
   }

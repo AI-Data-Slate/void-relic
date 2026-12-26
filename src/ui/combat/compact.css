@@ -145,6 +145,71 @@
   }
 }
 
+/* Small screens: relic chips are icons only; names stay available to screen readers. */
+@media (max-width: 1100px), (max-height: 520px) {
+  .combat-relic {
+    padding: 0.1rem;
+  }
+
+  .combat-relic-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .combat-relic {
+    position: relative;
+  }
+}
+
+/* Phones and short landscape: one row however many relics, the chips shrink to fit. */
+@media (max-width: 640px), (max-height: 520px) {
+  .combat-relics {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.15rem;
+  }
+
+  .combat-relic {
+    flex: 0 1 1.65rem;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .combat-relic .relic-icon {
+    width: 100%;
+    max-width: 1.25rem;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* Small phones: the relic row takes the place of the Dread words (still in the detail panel). */
+@media (max-width: 640px) and (max-height: 760px) {
+  .hud:has(.combat-relics:not([hidden])) .dread-note {
+    display: none;
+  }
+}
+
+/* Short landscape: the strip shares the header row and gives way before the Dread bar does. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .combat-relics {
+    flex: 0 1 22rem;
+  }
+
+  .hud .dread {
+    min-width: 9rem;
+    flex-wrap: nowrap;
+  }
+
+  .hud-title {
+    white-space: nowrap;
+  }
+}
+
 /* Phones and short landscape: fit the dynamic viewport, never the 34rem desktop minimum. */
 @media (max-width: 640px), (max-height: 520px) {
   .combat {

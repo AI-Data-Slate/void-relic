@@ -159,6 +159,19 @@ export function shake(stage: HTMLElement, delay: number): void {
   pulse(stage, 'shake', delay, 420);
 }
 
+/** How long a fired relic stays lit (also under reduced motion, without the bounce). */
+export const RELIC_FIRED_MS = 1200;
+
+function fireRelic(el: HTMLElement | null, delay: number): void {
+  if (!el) return;
+  window.setTimeout(() => {
+    el.classList.remove('relic-fired');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('relic-fired');
+    window.setTimeout(() => el.classList.remove('relic-fired'), RELIC_FIRED_MS);
+  }, delay);
+}
+
 /** Turn engine events into floating numbers, lunges, hit flashes and screen shake. */
 export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEvent[]): void {
   // A decided fight hands the screen to the result dialog: nothing may float over it.
@@ -227,6 +240,13 @@ export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEv
       case 'dread':
         if (amount > 0) pulse(root.querySelector<HTMLElement>('.dread'), 'throb', t, 600);
         break;
+      case 'relic': {
+        const at = tick();
+        fireRelic(root.querySelector<HTMLElement>(`[data-relic-id="${String(ev.id)}"]`), at);
+        const name = String(ev.name);
+        float(root, ev.heroId, `relic:${name}`, 'status', 0, word(name), at);
+        break;
+      }
       case 'phase': {
         const spawns = events.slice(i + 1).filter((e) => e.type === 'spawn').length;
         playPhaseCinematic(root, String(ev.name ?? 'the nest'), spawns);

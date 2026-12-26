@@ -103,6 +103,7 @@ export function startApp(
       combat?.destroy();
       combat = mountCombat(mount, ctl, () => undefined, {
         continueLabel: 'Continue',
+        relics: run.relics.flatMap((id) => data.relics.find((r) => r.id === id) ?? []),
         onFinish: (won) => {
           if (won) winFight(data, run, ctl.run, ctl.st);
           else {
