@@ -35,8 +35,13 @@ Rules:
   rolled victim); `detail.ts` renders the detail panel. Neither mutates state, draws RNG or
   simulates a turn. Bite/Acid Spit chips, the intent button and Dread note are covered by
   `tests/intent-hud.test.ts` and `e2e/intent-hud.spec.ts`.
-- **Art lives in `public/art/<id>.svg`**, never in TS source. `src/ui/combat/puppet.ts` resolves
-  an id to its SVG and falls back to a generated silhouette with the same named groups.
+- **Puppet art lives in `public/art/<id>.svg`**, never in TS source. `src/ui/combat/puppet.ts`
+  resolves an id to its SVG and falls back to a generated silhouette with the same named groups.
+- **Card pictures are small inline SVGs**, like the relic icons: `src/ui/card-art.ts` maps every card
+  id to a drawing in `src/ui/card-art/` (one file per hero, shared shapes in `kit.ts`). An upgraded
+  card reuses its base drawing plus a star. `src/ui/combat/card-art.css` gives a picture only the
+  height the rules text leaves over, and hides it below 1.6rem and in short landscape.
+  `tests/card-art.test.ts` and `e2e/card-art.spec.ts` cover it.
 - **Combat layout is responsive CSS, not separate DOM.** Desktop rules live in `combat.css`,
   `stage.css` and `hand.css`; `compact.css` (loaded after `combat.css`) overrides them for
   phone portrait (`max-width: 640px`: enemy row above party row, hand row, then a fixed

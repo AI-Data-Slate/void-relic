@@ -1,3 +1,4 @@
+import { cardArt } from '../card-art';
 import { failureText, type CardView } from './controller';
 
 const esc = (s: string): string =>
@@ -52,6 +53,7 @@ export function cardElement(view: CardView, index: number, selected: boolean): H
     <span class="card-name">${esc(def.name)}</span>
     <span class="card-owner"><span class="card-seal" aria-hidden="true"></span>${esc(owner?.name ?? def.owner)}</span>
     <span class="card-type">${RANGE_LABEL[def.range]} \u00B7 ${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}</span>
+    ${cardArt(def.id)}
     <span class="card-text">${esc(def.text ?? '')}</span>
     ${flagsHtml(view)}
     ${reason ? `<span class="card-reason" role="tooltip">${esc(reason)}</span>` : ''}

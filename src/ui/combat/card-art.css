@@ -1,0 +1,65 @@
+/*
+ * Card illustrations. The rules text always comes first: the picture only takes height the text does
+ * not need, and drops out completely when what is left would be too small to read.
+ * Loaded after hand.css, compact.css and nodes.css.
+ */
+.card-art {
+  --art-wash: #ead7a6;
+  position: relative;
+  flex: 10 9999 2.9rem;
+  min-height: 0;
+  max-height: 5.4rem;
+  /* Swallow one flex gap, so a picture squeezed to nothing costs the text nothing. */
+  margin-bottom: -0.18rem;
+  container: card-art / size;
+  pointer-events: none;
+}
+
+.hero-bastion .card-art {
+  --art-wash: #e6bd9b;
+}
+
+.hero-ferrum .card-art {
+  --art-wash: #ecd79c;
+}
+
+.hero-nine .card-art {
+  --art-wash: #b4d3c5;
+}
+
+.card-art-panel {
+  position: absolute;
+  inset: 0.08rem 0 0.22rem;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #f6ecd2, var(--art-wash) 75%);
+  border: 0.09rem solid var(--ink);
+  border-radius: 0.1rem;
+}
+
+.card-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.card-art .card-art-plus {
+  position: absolute;
+  top: 0.06rem;
+  right: 0.06rem;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+@container card-art (height < 1.6rem) {
+  .card-art-panel {
+    display: none;
+  }
+}
+
+/* Short landscape: the cards are small and all of it goes to the words. */
+@media (max-height: 520px) {
+  .card-art {
+    display: none;
+  }
+}
