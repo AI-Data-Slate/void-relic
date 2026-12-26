@@ -6,6 +6,16 @@ export const FIGHTS_PER_BAND = 200;
 /** Party state when the boss fight starts: a shrine came first, but the run took its toll. */
 export const BOSS_ENTRY: Entry = { hpFrac: 0.85, dread: 20, deck: 'drafted' };
 
+/** Party state entering Act II: a full Act I draft, two relics, the interlude behind it. */
+export const ACT2_ENTRY: Entry = {
+  hpFrac: 0.9,
+  dread: 15,
+  deck: 'drafted',
+  picks: 12,
+  upgrades: 4,
+  relics: 2,
+};
+
 export interface Target {
   turns: [number, number];
   wipe?: [number, number];
@@ -80,6 +90,37 @@ export function bandSpecs(data: GameData): BandSpec[] {
       encounters: [tables.boss],
       target: { turns: [10, 14], wipe: [0.25, 0.4] },
       entry: BOSS_ENTRY,
+    },
+    ...act2Specs(data),
+  ];
+}
+
+function act2Specs(data: GameData): BandSpec[] {
+  const { tables } = data.act2;
+  const fight = (id: 'early' | 'mid' | 'late', floors: string): BandSpec => ({
+    id: `act2-${id}`,
+    label: `Act II fight, ${id} (floors ${floors})`,
+    encounters: expand(tables.fight[id]),
+    target: { turns: [4, 7], wipe: [0, 0.1] },
+    entry: ACT2_ENTRY,
+  });
+  return [
+    fight('early', '1-2'),
+    fight('mid', '3-6'),
+    fight('late', '7-11'),
+    {
+      id: 'act2-elite',
+      label: 'Act II elite (mid + late)',
+      encounters: expand([...tables.elite.mid, ...tables.elite.late]),
+      target: { turns: [5, 8], wipe: [0, 0.2] },
+      entry: ACT2_ENTRY,
+    },
+    {
+      id: 'act2-boss',
+      label: 'Boss: The Archivist Choir',
+      encounters: [tables.boss],
+      target: { turns: [8, 14], wipe: [0.25, 0.5] },
+      entry: ACT2_ENTRY,
     },
   ];
 }
@@ -169,7 +210,7 @@ const HEAD =
   '| Band | Fights | Turns to win (mean) | Turns to win (median) | Turns to win (p90) | Turns, all fights (mean) | Party damage taken (% of party HP) | of which Recoil | Healed | Wipe rate | Target |\n' +
   '|---|---|---|---|---|---|---|---|---|---|---|';
 
-export function renderMarkdown(results: BandResult[], drafted?: BandResult): string {
+export function renderMarkdown(results: BandResult[], starterOnly: BandResult[] = []): string {
   const lines: string[] = [];
   lines.push('# Balance report (seeded sim)', '');
   lines.push(
@@ -182,9 +223,11 @@ export function renderMarkdown(results: BandResult[], drafted?: BandResult): str
     'plan ahead, so it is deliberately "sensible but not optimal".',
     '',
     `**Setup.** ${results[0]?.overall.fights ?? FIGHTS_PER_BAND} fights per band, each seeded \`sim:<band>:<encounter>:<i>\`; encounters are cycled`,
-    'in table-weight proportion. Normal fights and elites: the 14-card starter deck, full HP, 0 Dread (a floor-1 to',
-    'floor-14 party that has not yet drafted is a conservative lower bound). Boss: the party arrives with a drafted deck',
+    'in table-weight proportion. Act I normal fights and elites: the 14-card starter deck, full HP, 0 Dread (a floor-1 to',
+    'floor-14 party that has not yet drafted is a conservative lower bound). Act I boss: the party arrives with a drafted deck',
     `(starter + ${DRAFT_PICKS} seeded reward picks + ${DRAFT_UPGRADES} upgrades, a plausible floor-14 deck), ${pct(BOSS_ENTRY.hpFrac ?? 1)} HP, ${BOSS_ENTRY.dread} Dread.`,
+    `Act II: every band enters with a post-Act-I party: starter + ${ACT2_ENTRY.picks} seeded picks + ${ACT2_ENTRY.upgrades} upgrades,`,
+    `${ACT2_ENTRY.relics} seeded relics, ${pct(ACT2_ENTRY.hpFrac ?? 1)} HP, ${ACT2_ENTRY.dread} Dread.`,
     'Turn counts are over won fights. Party damage counts enemy hits, Bleed, Recoil and Overheat, not netted against healing.',
     '',
     '## Summary',
@@ -192,18 +235,18 @@ export function renderMarkdown(results: BandResult[], drafted?: BandResult): str
     HEAD,
   );
   for (const r of results) lines.push(row(r.spec.label, r.overall, verdict(r)));
-  if (drafted)
-    lines.push(row(`${drafted.spec.label} (starter deck only, info)`, drafted.overall, 'info'));
+  for (const r of starterOnly)
+    lines.push(row(`${r.spec.label} (starter deck only, info)`, r.overall, 'info'));
   lines.push('', '## Per encounter', '', HEAD.replace('| Band |', '| Encounter |'));
   for (const r of results) {
     for (const e of r.perEncounter) lines.push(row(`${r.spec.id}: ${e.id}`, e.stats, '-'));
   }
-  if (drafted) {
+  if (starterOnly.length) {
     lines.push(
       '',
-      '## Boss with only the starter deck',
+      '## Bosses with only the starter deck',
       '',
-      'Information only: the same boss fight with no drafted cards. A party that skipped every reward is expected to',
+      'Information only: the same boss fights with no drafted cards. A party that skipped every reward is expected to',
       'fail far more often; that is the intended pressure to draft and upgrade.',
     );
   }

@@ -9,9 +9,11 @@ penalties for Recoil, Heat and an Overheat. It plays the best option while its v
 plan ahead, so it is deliberately "sensible but not optimal".
 
 **Setup.** 200 fights per band, each seeded `sim:<band>:<encounter>:<i>`; encounters are cycled
-in table-weight proportion. Normal fights and elites: the 14-card starter deck, full HP, 0 Dread (a floor-1 to
-floor-14 party that has not yet drafted is a conservative lower bound). Boss: the party arrives with a drafted deck
+in table-weight proportion. Act I normal fights and elites: the 14-card starter deck, full HP, 0 Dread (a floor-1 to
+floor-14 party that has not yet drafted is a conservative lower bound). Act I boss: the party arrives with a drafted deck
 (starter + 8 seeded reward picks + 3 upgrades, a plausible floor-14 deck), 85.0% HP, 20 Dread.
+Act II: every band enters with a post-Act-I party: starter + 12 seeded picks + 4 upgrades,
+2 seeded relics, 90.0% HP, 15 Dread.
 Turn counts are over won fights. Party damage counts enemy hits, Bleed, Recoil and Overheat, not netted against healing.
 
 ## Summary
@@ -23,7 +25,13 @@ Turn counts are over won fights. Party damage counts enemy hits, Bleed, Recoil a
 | Fight, late (floors 9-14) | 200 | 5.1 | 5 | 6 | 5.1 | 37.4 (24.9%) | 5.1 | 10.5 | 0.0% | in target |
 | Elite (mid + late) | 200 | 6.9 | 7 | 9 | 6.9 | 38.8 (25.9%) | 6.4 | 11.9 | 0.0% | in target |
 | Boss: The Vault Warden | 200 | 14.5 | 14 | 20 | 17.7 | 148.2 (98.8%) | 13.0 | 63.5 | 30.5% | in target |
+| Act II fight, early (floors 1-2) | 200 | 5.1 | 5 | 7 | 5.1 | 30.1 (20.1%) | 8.8 | 19.1 | 0.0% | in target |
+| Act II fight, mid (floors 3-6) | 200 | 5.8 | 6 | 8 | 5.8 | 31.6 (21.1%) | 9.1 | 23.3 | 0.0% | in target |
+| Act II fight, late (floors 7-11) | 200 | 6.9 | 7 | 10 | 6.9 | 46.7 (31.1%) | 10.8 | 29.0 | 0.0% | in target |
+| Act II elite (mid + late) | 200 | 9.3 | 8 | 15 | 9.4 | 69.1 (46.1%) | 14.8 | 43.2 | 0.5% | in target |
+| Boss: The Archivist Choir | 200 | 15.6 | 14 | 24 | 15.8 | 149.1 (99.4%) | 17.8 | 72.7 | 27.0% | in target |
 | Boss: The Vault Warden (starter deck only, info) | 200 | 16.4 | 16 | 21 | 20.8 | 174.3 (116.2%) | 8.7 | 58.8 | 71.5% | info |
+| Boss: The Archivist Choir (starter deck only, info) | 200 | 17.2 | 17 | 24 | 16.6 | 155.4 (103.6%) | 11.8 | 62.7 | 36.0% | info |
 
 ## Per encounter
 
@@ -46,8 +54,20 @@ Turn counts are over won fights. Party damage counts enemy hits, Bleed, Recoil a
 | elite: bruteGuarded | 50 | 6.6 | 7 | 8 | 6.6 | 29.2 (19.4%) | 7.5 | 9.1 | 0.0% | - |
 | elite: motherCourt | 50 | 8.2 | 8 | 12 | 8.2 | 54.4 (36.3%) | 6.2 | 19.1 | 0.0% | - |
 | boss: vaultWarden | 200 | 14.5 | 14 | 20 | 17.7 | 148.2 (98.8%) | 13.0 | 63.5 | 30.5% | - |
+| act2-early: moteDrift | 75 | 5.2 | 5 | 7 | 5.2 | 25.0 (16.7%) | 10.1 | 19.5 | 0.0% | - |
+| act2-early: houndProwl | 75 | 4.9 | 5 | 7 | 4.9 | 34.0 (22.7%) | 7.2 | 18.0 | 0.0% | - |
+| act2-early: wraithConduit | 50 | 5.5 | 6 | 8 | 5.5 | 31.8 (21.2%) | 9.4 | 20.2 | 0.0% | - |
+| act2-mid: choirPatrol | 75 | 5.7 | 6 | 8 | 5.7 | 30.9 (20.6%) | 9.0 | 23.6 | 0.0% | - |
+| act2-mid: crackedGallery | 75 | 5.8 | 6 | 8 | 5.8 | 30.4 (20.2%) | 9.4 | 23.3 | 0.0% | - |
+| act2-mid: stalkerAmbush | 50 | 6.1 | 6 | 9 | 6.1 | 34.4 (22.9%) | 9.0 | 22.7 | 0.0% | - |
+| act2-late: reliquaryGauntlet | 75 | 6.0 | 6 | 9 | 6.0 | 51.1 (34.1%) | 11.5 | 25.2 | 0.0% | - |
+| act2-late: siphonHall | 75 | 7.3 | 7 | 11 | 7.3 | 44.5 (29.7%) | 11.0 | 30.8 | 0.0% | - |
+| act2-late: moteSwarm | 50 | 7.9 | 8 | 11 | 7.9 | 43.4 (28.9%) | 9.6 | 32.0 | 0.0% | - |
+| act2-elite: custodianWatch | 101 | 7.3 | 7 | 10 | 7.3 | 47.5 (31.7%) | 12.7 | 30.0 | 0.0% | - |
+| act2-elite: weaverChoir | 99 | 11.3 | 11 | 16 | 11.5 | 91.1 (60.7%) | 16.8 | 56.6 | 1.0% | - |
+| act2-boss: archivistChoir | 200 | 15.6 | 14 | 24 | 15.8 | 149.1 (99.4%) | 17.8 | 72.7 | 27.0% | - |
 
-## Boss with only the starter deck
+## Bosses with only the starter deck
 
-Information only: the same boss fight with no drafted cards. A party that skipped every reward is expected to
+Information only: the same boss fights with no drafted cards. A party that skipped every reward is expected to
 fail far more often; that is the intended pressure to draft and upgrade.

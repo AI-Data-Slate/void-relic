@@ -4,7 +4,9 @@ import {
   cardCost,
   evalValue,
   heroFor,
+  playEncounterCard,
   playFailure,
+  seedRng,
   type CardInstance,
   type CombatState,
   type Op,
@@ -53,11 +55,19 @@ function livingHeroes(st: CombatState): Unit[] {
   return st.units.filter((u) => u.side === 'hero' && !u.downed);
 }
 
+const DREAD_THREAT = 0.4;
+/** Discount on relic payoffs: a tie-breaker, not a plan. */
+const RELIC_WEIGHT = 0.5;
+
 function foeThreatValue(e: Unit): number {
   const it = e.intent;
   if (!it) return 0;
   let n = 0;
-  for (const op of it.ops) if (op.op === 'damage') n += evalValue(e, 0, op.amount) * (op.hits ?? 1);
+  for (const op of it.ops) {
+    if (op.op === 'damage') n += evalValue(e, 0, op.amount) * (op.hits ?? 1);
+    // Dread is a slower threat than damage: enough to break a tie on whom to finish off.
+    else if (op.op === 'dread') n += op.amount * DREAD_THREAT;
+  }
   return n;
 }
 
@@ -116,10 +126,76 @@ function damageValue(op: Extract<Op, { op: 'damage' }>, c: Ctx): number {
       dealt += real + soaked * 0.25;
     }
     let v = dealt;
-    if (hp <= 0) v += 4 + foeThreatValue(t) * 0.5;
+    if (hp <= 0) {
+      v += 4 + foeThreatValue(t) * 0.5;
+    }
     total += v * share;
   }
   return total;
+}
+
+/**
+ * The board after playing `card`, on a copy. The copy's RNG is re-seeded so the bot cannot
+ * peek at the real random targets or draws.
+ */
+function probe(
+  st: CombatState,
+  card: CardInstance,
+  targetId: string | undefined,
+  relics: CombatState['relics'],
+): CombatState {
+  const { content, ...rest } = st;
+  const copy: CombatState = {
+    ...structuredClone({ ...rest, log: [], relics }),
+    content,
+    rng: seedRng('bot-probe'),
+  };
+  playEncounterCard(copy, card, targetId);
+  return copy;
+}
+
+/**
+ * What the party's relics pay out for this play: the engine plays the card with and without
+ * them and the difference is scored. Trigger order, per-turn counters, nested-relic and
+ * fight-over suppression and boss phase changes are therefore exactly the engine's.
+ */
+function relicValue(c: Ctx, card: CardInstance): number {
+  const { st, target } = c;
+  if (!st.relics?.length) return 0;
+  const on = probe(st, card, target?.id, st.relics);
+  if (!on.log.some((e) => e.type === 'relic')) return 0;
+  const off = probe(st, card, target?.id, []);
+  const energyLeft = off.energy;
+
+  let v = (on.energy - off.energy) * 3.5;
+  v += (on.hand.length - off.hand.length) * (energyLeft >= 1 ? 3.2 : 0.8);
+  v += (off.dread - on.dread) * (st.dread >= 25 ? 0.25 : 0.05);
+
+  for (const before of st.units) {
+    const a = on.units.find((u) => u.id === before.id);
+    const b = off.units.find((u) => u.id === before.id);
+    if (!a || !b) continue;
+    if (before.side === 'enemy') {
+      // A boss that changed phase was felled: its new HP bar is not damage undone.
+      const gone = (u: Unit) => u.dead || u.defId !== before.defId;
+      v += (gone(b) ? 0 : b.hp) - (gone(a) ? 0 : a.hp);
+      if (gone(a)) {
+        if (!gone(b)) v += 4 + foeThreatValue(before) * 0.5;
+        continue;
+      }
+      v += (b.block - a.block) * 0.25;
+      v += Math.max(0, (a.statuses.vulnerable ?? 0) - (b.statuses.vulnerable ?? 0)) * 3.5;
+      continue;
+    }
+    const block = a.block - b.block;
+    const useful = Math.min(block, Math.max(0, (c.threat[before.id] ?? 0) - b.block));
+    v += block > 0 ? useful + (block - useful) * 0.05 : 0;
+    const healed = a.hp - b.hp;
+    v += healed > 0 ? healed * (0.7 + 0.9 * (1 - b.hp / b.maxHp)) : healed;
+    const strength = (a.statuses.strength ?? 0) - (b.statuses.strength ?? 0);
+    v += strength * (Math.min(c.attackers[before.defId] ?? 0, 2) * 1.5 + 1.0);
+  }
+  return v * RELIC_WEIGHT;
 }
 
 function opValue(op: Op, c: Ctx): number {
@@ -237,7 +313,7 @@ export function scoreOption(
     v += t3 * (def.power.trigger === 'turnStart' ? 3 : 1.5);
   }
   if (def.exhaust) v -= 1.5;
-  return v;
+  return v + relicValue(c, card);
 }
 
 export interface Pick {

@@ -12,6 +12,8 @@ import {
   type EncounterDef,
 } from '../engine';
 import type { GameData } from '../data/types';
+import { relicSetup } from '../game/relics';
+import type { Journey } from '../game/types';
 import { chooseAction } from './bot';
 
 export interface Entry {
@@ -20,6 +22,11 @@ export interface Entry {
   dread?: number;
   /** `drafted`: starter deck plus a seeded draft of reward cards and upgrades. */
   deck?: 'starter' | 'drafted';
+  /** Size of the draft (defaults `DRAFT_PICKS` / `DRAFT_UPGRADES`). */
+  picks?: number;
+  upgrades?: number;
+  /** Number of seeded relics the party holds. */
+  relics?: number;
 }
 
 export interface FightResult {
@@ -37,8 +44,13 @@ export interface FightResult {
 export const DRAFT_PICKS = 8;
 export const DRAFT_UPGRADES = 3;
 
-/** A plausible mid-run deck: starter + 8 seeded reward picks (no card thrice) + 3 upgrades. */
-export function draftDeck(data: GameData, seed: string): CardInstance[] {
+/** A plausible mid-run deck: starter + seeded reward picks (no card thrice) + upgrades. */
+export function draftDeck(
+  data: GameData,
+  seed: string,
+  picks = DRAFT_PICKS,
+  upgrades = DRAFT_UPGRADES,
+): CardInstance[] {
   const rng = seedRng(`draft:${seed}`);
   const run = createRun(data.content, seed);
   const deck = run.deck;
@@ -50,7 +62,7 @@ export function draftDeck(data: GameData, seed: string): CardInstance[] {
   ];
   const total = weights.reduce((a, b) => a + b, 0);
   let iid = deck.length;
-  for (let i = 0; i < DRAFT_PICKS; i++) {
+  for (let i = 0; i < picks; i++) {
     let roll = rngInt(rng, total);
     let k = 0;
     while (roll >= weights[k]) roll -= weights[k++];
@@ -63,8 +75,15 @@ export function draftDeck(data: GameData, seed: string): CardInstance[] {
   }
   const upgradable = deck.filter((c) => data.upgrades[c.cardId]);
   rngShuffle(rng, upgradable);
-  for (const c of upgradable.slice(0, DRAFT_UPGRADES)) c.cardId = data.upgrades[c.cardId];
+  for (const c of upgradable.slice(0, upgrades)) c.cardId = data.upgrades[c.cardId];
   return deck;
+}
+
+/** `count` distinct relics, chosen by the fight seed. */
+export function draftRelics(data: GameData, seed: string, count: number): string[] {
+  const ids = data.relics.map((r) => r.id);
+  rngShuffle(seedRng(`relics:${seed}`), ids);
+  return ids.slice(0, count);
 }
 
 export function runFight(
@@ -74,12 +93,15 @@ export function runFight(
   entry: Entry = {},
 ): FightResult {
   const run = createRun(data.content, seed);
-  if (entry.deck === 'drafted') run.deck = draftDeck(data, seed);
+  if (entry.deck === 'drafted') run.deck = draftDeck(data, seed, entry.picks, entry.upgrades);
   for (const h of run.heroes) {
     h.hp = Math.max(1, Math.round(data.content.heroes[h.id].maxHp * (entry.hpFrac ?? 1)));
   }
   run.dread = entry.dread ?? 0;
   const st = createEncounter(data.content, run, enc);
+  // `relicSetup` reads nothing of the journey but its relics.
+  if (entry.relics)
+    relicSetup(data, { relics: draftRelics(data, seed, entry.relics) } as Journey)(st);
   let guard = 0;
   while (st.phase === 'player' && guard++ < 5000) {
     const pick = chooseAction(st);
