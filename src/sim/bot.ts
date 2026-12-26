@@ -5,6 +5,7 @@ import {
   evalValue,
   heroFor,
   playFailure,
+  type CardDef,
   type CardInstance,
   type CombatState,
   type Op,
@@ -53,11 +54,19 @@ function livingHeroes(st: CombatState): Unit[] {
   return st.units.filter((u) => u.side === 'hero' && !u.downed);
 }
 
+const DREAD_THREAT = 0.4;
+/** Discount on relic payoffs: a tie-breaker, not a plan. */
+const RELIC_WEIGHT = 0.5;
+
 function foeThreatValue(e: Unit): number {
   const it = e.intent;
   if (!it) return 0;
   let n = 0;
-  for (const op of it.ops) if (op.op === 'damage') n += evalValue(e, 0, op.amount) * (op.hits ?? 1);
+  for (const op of it.ops) {
+    if (op.op === 'damage') n += evalValue(e, 0, op.amount) * (op.hits ?? 1);
+    // Dread is a slower threat than damage: enough to break a tie on whom to finish off.
+    else if (op.op === 'dread') n += op.amount * DREAD_THREAT;
+  }
   return n;
 }
 
@@ -116,10 +125,36 @@ function damageValue(op: Extract<Op, { op: 'damage' }>, c: Ctx): number {
       dealt += real + soaked * 0.25;
     }
     let v = dealt;
-    if (hp <= 0) v += 4 + foeThreatValue(t) * 0.5;
+    if (hp <= 0) {
+      v += 4 + foeThreatValue(t) * 0.5;
+      if (foes(c.st).length > 1) v += relicValue(c, 'onEnemyDeath');
+    }
     total += v * share;
   }
   return total;
+}
+
+type RelicKind = NonNullable<CombatState['relics']>[number]['trigger'];
+
+/** What the party's relics would pay out if this play set off `kind` now. */
+function relicValue(c: Ctx, kind: RelicKind, card?: { def: CardDef; cost: number }): number {
+  let v = 0;
+  for (const r of c.st.relics ?? []) {
+    if (r.trigger !== kind) continue;
+    if (r.owner && r.owner !== c.actor.defId) continue;
+    if (r.cardRange && r.cardRange !== card?.def.range) continue;
+    if (r.minCost !== undefined && (card?.cost ?? 0) < r.minCost) continue;
+    const state = c.st.relicState?.[r.id];
+    if (r.perTurn !== undefined && (state?.turnFires ?? 0) >= r.perTurn) continue;
+    if (((state?.turnMatches ?? 0) + 1) % (r.every ?? 1) !== 0) continue;
+    for (const op of r.ops) {
+      // A kill payoff that itself kills is not chased: relics never set off other relics.
+      if (kind === 'onEnemyDeath' && op.op === 'damage') continue;
+      const spread = 'target' in op && op.target === 'randomFoe' ? foes(c.st).length || 1 : 1;
+      v += opValue(op, { ...c, target: undefined }) / spread;
+    }
+  }
+  return v * RELIC_WEIGHT;
 }
 
 function opValue(op: Op, c: Ctx): number {
@@ -185,7 +220,7 @@ function opValue(op: Op, c: Ctx): number {
       const add = evalValue(actor, c.x, op.amount);
       const t = unitsFor(op.target, c)[0] ?? actor;
       let pen = add * 2 * (1 + t.heat / OVERHEAT_LIMIT);
-      if (t.heat + add >= OVERHEAT_LIMIT) pen += 22;
+      if (t.heat + add >= OVERHEAT_LIMIT) pen += 22 - relicValue(c, 'onOverheat');
       return -pen;
     }
     case 'clearHeat':
@@ -236,7 +271,9 @@ export function scoreOption(
     const t3 = def.power.ops.reduce((s, op) => s + opValue(op, { ...c, target: undefined }), 0);
     v += t3 * (def.power.trigger === 'turnStart' ? 3 : 1.5);
   }
-  if (def.exhaust) v -= 1.5;
+  if (def.exhaust) v += relicValue(c, 'onExhaust') - 1.5;
+  v += relicValue(c, 'onCardPlay', { def, cost });
+  if (def.ops.some((o) => o.op === 'dread' && o.amount > 0)) v += relicValue(c, 'onDreadGain');
   return v;
 }
 

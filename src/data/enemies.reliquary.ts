@@ -79,7 +79,7 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
     id: 'psalmWeaver',
     name: 'Psalm Weaver',
     kind: 'flesh',
-    maxHp: 84,
+    maxHp: 70,
     tier: 'elite',
     pattern: [
       intent('weaver-thread', 'Red Thread', 'random', [hit(7), inflict('bleed', 2)]),
@@ -92,7 +92,7 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
     id: 'archivistChoir',
     name: 'The Archivist Choir',
     kind: 'machine',
-    maxHp: 105,
+    maxHp: 70,
     tier: 'boss',
     // Phase 2: the containment frame fails and what it held starts to sing.
     nextPhase: {
@@ -107,17 +107,17 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
       intent('choir-catalogue', 'Catalogue', 'self', [shieldSelf(12)]),
       intent('choir-index', 'Index Volley', 'random', [hit(6, 2)]),
       intent('choir-censure', 'Censure', 'all', [hitAll(5), dread(6)]),
-      intent('choir-strike', 'Final Entry', 'lowestHp', [hit(14)], { crit: true }),
+      intent('choir-strike', 'Final Entry', 'lowestHp', [hit(15)], { crit: true }),
     ],
   },
   {
     id: 'unsealedChorus',
     name: 'The Unsealed Chorus',
     kind: 'flesh',
-    maxHp: 95,
+    maxHp: 62,
     tier: 'boss',
     pattern: [
-      intent('chorus-scourge', 'Tendril Scourge', 'front', [hit(12)], { melee: true }),
+      intent('chorus-scourge', 'Tendril Scourge', 'front', [hit(14)], { melee: true }),
       intent(
         'chorus-shriek',
         'Unsealed Shriek',
