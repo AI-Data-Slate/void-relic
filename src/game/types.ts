@@ -17,8 +17,8 @@ export interface ShopItem {
 
 export type FightTier = 'fight' | 'elite' | 'boss';
 
-/** The last act a new run plays. Act II stays off until its screens ship. */
-export const DEFAULT_MAX_ACT: 1 | 2 = 1;
+/** The last act a new run plays. */
+export const DEFAULT_MAX_ACT: 1 | 2 = 2;
 
 /** An extra card offer an event fight adds to its reward. */
 export interface BonusOfferSpec {

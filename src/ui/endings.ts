@@ -3,6 +3,7 @@ import { clearedFloors } from '../game/journey';
 import type { Journey } from '../game/types';
 import { cardTile } from './cardtile';
 import { button, esc, h } from './dom';
+import { actName } from './map/map';
 import { relicIcon } from './relic-icons';
 import { gritDefs } from './theme/defs';
 
@@ -43,6 +44,9 @@ function heraldsFrame(): string {
   </svg>`;
 }
 
+/** Winning Act II is the whole voyage; an Act I-only run ends at the vault. */
+const trueVictory = (j: Journey): boolean => j.act === 2 && j.status === 'won';
+
 /** Victory reveal or Dread-flavoured defeat. Both continue to the run summary. */
 export function endingScreen(opts: EndingOpts): HTMLElement {
   const { journey: j, step } = opts;
@@ -54,12 +58,17 @@ export function endingScreen(opts: EndingOpts): HTMLElement {
   card.dataset.outcome = j.status;
   card.innerHTML = `
     <div class="herald-frame">${heraldsFrame()}</div>
-    <h1 class="end-title">${won ? 'The Artifact Recovered' : 'The Party Is Lost'}</h1>
+    <h1 class="end-title">${
+      trueVictory(j) ? 'The Core Is Silent' : won ? 'The Artifact Recovered' : 'The Party Is Lost'
+    }</h1>
     <p class="end-flavour">${
-      won
-        ? 'The vault yields its relic. The Heralds bear witness.'
-        : EPITAPHS[j.visited.length % EPITAPHS.length]
+      trueVictory(j)
+        ? 'The Choir falls still and the Reliquary Core is yours. A true victory.'
+        : won
+          ? 'The vault yields its relic. The Heralds bear witness.'
+          : EPITAPHS[j.visited.length % EPITAPHS.length]
     }</p>
+    <p class="end-act" data-testid="end-act">${actName(j.act)}</p>
     <p class="end-seed">Seed <b></b></p>
     <button type="button" class="begin-button end-continue">${
       step === 'reveal' ? 'Read the record' : 'New Run'
@@ -149,13 +158,20 @@ export function summaryScreen(opts: SummaryOpts): HTMLElement {
       : '';
   card.innerHTML = `
     <h1 class="end-title">Heralds' Record</h1>
-    <p class="end-flavour">${j.status === 'won' ? 'A run completed.' : 'A run ended in the dark.'}</p>
+    <p class="end-flavour">${
+      trueVictory(j)
+        ? 'True victory. Both acts conquered.'
+        : j.status === 'won'
+          ? 'A run completed.'
+          : 'A run ended in the dark.'
+    }</p>
     ${daily}`;
   card.append(actionBar(opts));
   card.insertAdjacentHTML(
     'beforeend',
     `
     <dl class="summary-stats">
+      <div><dt>Act reached</dt><dd data-testid="summary-act">${actName(j.act)}</dd></div>
       <div><dt>Floors cleared</dt><dd data-testid="summary-floors">${esc(String(clearedFloors(j)))}</dd></div>
       <div><dt>Fights</dt><dd data-testid="summary-fights">${esc(String(j.run.fights))}</dd></div>
       <div><dt>Damage dealt</dt><dd data-testid="summary-dealt">${esc(String(stats.damageDealt))}</dd></div>

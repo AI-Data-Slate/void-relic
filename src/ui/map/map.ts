@@ -14,6 +14,15 @@ export const NODE_LABEL: Record<NodeType, string> = {
   boss: 'Vault Warden',
 };
 
+const ACT_NAME = { 1: 'Act I \u00B7 The Derelict', 2: 'Act II \u00B7 The Reliquary Core' } as const;
+
+export const actName = (act: 1 | 2): string => ACT_NAME[act];
+
+/** The name a tile shows and announces; each act has its own boss. */
+export function nodeLabel(type: NodeType, act: 1 | 2): string {
+  return type === 'boss' && act === 2 ? 'The Archivist Choir' : NODE_LABEL[type];
+}
+
 /** One ink glyph per node type, drawn in a 24x24 box. */
 const GLYPH: Record<NodeType, string> = {
   fight: '<path d="M5 19 L19 5 M13 5 H19 V11 M5 5 L19 19" />',
@@ -23,6 +32,10 @@ const GLYPH: Record<NodeType, string> = {
   shrine: '<path d="M12 3 C16 8 17 11 12 20 C7 11 8 8 12 3 Z M12 20 V22" />',
   boss: '<path d="M4 20 V8 L8 12 L12 5 L16 12 L20 8 V20 Z M8 16 H16" />',
 };
+
+/** Act II summit crest: the sealed ring of the Choir. */
+const CHOIR_GLYPH =
+  '<circle cx="12" cy="13" r="8" /><circle cx="12" cy="13" r="3" /><path d="M12 1 V5 M3 5 L6 8 M21 5 L18 8 M12 16 V21" />';
 
 const jitter = (id: string, axis: number): number => {
   let n = axis * 7919;
@@ -44,6 +57,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
   const reach = new Set(reachableNodes(j.map, j.at).map((n) => n.id));
   const visited = new Set(j.visited);
   root.dataset.at = j.at ?? '';
+  root.dataset.act = String(j.act);
   root.dataset.floors = String(floors);
 
   const lines: string[] = [];
@@ -84,9 +98,10 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
     b.disabled = !can;
     b.setAttribute(
       'aria-label',
-      `Floor ${n.floor}: ${NODE_LABEL[n.type]}${can ? ' (reachable)' : ''}`,
+      `Floor ${n.floor}: ${nodeLabel(n.type, j.act)}${can ? ' (reachable)' : ''}`,
     );
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[n.type]}</svg><span class="node-name">${NODE_LABEL[n.type]}</span>`;
+    const glyph = n.type === 'boss' && j.act === 2 ? CHOIR_GLYPH : GLYPH[n.type];
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${glyph}</svg><span class="node-name">${nodeLabel(n.type, j.act)}</span>`;
     b.addEventListener('click', () => onEnter(n.id));
     board.append(b);
   }
@@ -94,7 +109,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
   const cueAhead = h(
     'p',
     'map-cue cue-ahead',
-    '\u25B2 Floors ahead \u00B7 scroll up to preview the Vault',
+    `\u25B2 Floors ahead \u00B7 scroll up to preview the ${j.act === 2 ? 'Reliquary Core' : 'Vault'}`,
   );
   const cueBack = h('p', 'map-cue cue-back', '\u25BC Scroll down to return to your route');
   cueAhead.setAttribute('aria-hidden', 'true');
@@ -103,7 +118,7 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
   const legend = h(
     'p',
     'map-legend',
-    `Floor <b data-testid="floor">${j.at ? Number(j.at.split('-')[0]) : 0}</b> of ${floors} \u00B7 choose a lit node: arrow keys move between lit nodes, <b class="key">Enter</b> enters the focused one. Dim nodes are future floors; scroll up to preview them.`,
+    `<strong class="map-act" data-testid="map-act">${actName(j.act)}</strong> Floor <b data-testid="floor">${j.at ? Number(j.at.split('-')[0]) : 0}</b> of ${floors} \u00B7 choose a lit node: arrow keys move between lit nodes, <b class="key">Enter</b> enters the focused one. Dim nodes are future floors; scroll up to preview them.`,
   );
   root.innerHTML = gritDefs();
   root.append(runHud(j, data), legend, scroller);

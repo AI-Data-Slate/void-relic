@@ -75,7 +75,7 @@ describe('journey', () => {
     expect(j.at).toBeNull();
     expect(j.run.deck).toHaveLength(14);
     expect(j.scrap).toBe(50);
-    expect(j).toMatchObject({ version: 2, act: 1, maxAct: 1, totalFloorsCleared: 0 });
+    expect(j).toMatchObject({ version: 2, act: 1, maxAct: 2, totalFloorsCleared: 0 });
     expect(j.run.heroes.map((h) => h.hp)).toEqual([72, 48, 30]);
     expect(enterNode(data, j, '5-1')).toBe(false);
     expect(enterNode(data, j, j.map.floors[0][0].id)).toBe(true);

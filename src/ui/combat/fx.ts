@@ -253,7 +253,7 @@ export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEv
       }
       case 'phase': {
         const spawns = events.slice(i + 1).filter((e) => e.type === 'spawn').length;
-        playPhaseCinematic(root, String(ev.name ?? 'the nest'), spawns);
+        playPhaseCinematic(root, String(ev.into ?? 'vaultNest'), spawns);
         break;
       }
       default:

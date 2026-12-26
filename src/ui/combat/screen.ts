@@ -28,6 +28,8 @@ export interface CombatFlow {
   onFinish?: (won: boolean) => void;
   /** Equipped relics, shown in the HUD strip. */
   relics?: RelicDef[];
+  /** Picks the backdrop and ambient light (default Act I). */
+  act?: 1 | 2;
 }
 
 export function mountCombat(
@@ -42,9 +44,10 @@ export function mountCombat(
   };
   const root = document.createElement('main');
   root.className = 'combat';
+  root.dataset.act = String(flow.act ?? 1);
   root.innerHTML = `
     ${gritDefs()}
-    <div class="backdrop">${backdropSvg()}</div>
+    <div class="backdrop">${backdropSvg(flow.act ?? 1)}</div>
     <div class="torchlight" aria-hidden="true"></div>
     <header class="hud">
       <div class="hud-title"><span class="enc-name"></span><span class="turn"></span></div>

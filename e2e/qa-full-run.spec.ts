@@ -98,45 +98,39 @@ async function playNode(page: Page, seen: Set<string>, tag: string): Promise<voi
 
     const kind = await page.locator('[data-node]').first().getAttribute('data-node');
     seen.add(`node:${kind}`);
-    if (kind === 'shop') {
+    if (kind === 'interlude') {
+      await page.screenshot({ path: `test-results/qa-${tag}-interlude.png`, fullPage: true });
+      await page.locator('.interlude-relic').first().click();
+      await page.getByRole('button', { name: 'Descend to Act II' }).click();
+    } else if (kind === 'shop') {
       await page.screenshot({ path: `test-results/qa-${tag}-shop.png`, fullPage: true });
       const buy = page.locator('[data-shelf="card"]:not([disabled])').first();
       if (await buy.count()) await buy.click();
       await page.getByRole('button', { name: 'Leave shop' }).click();
-    } else if (kind === 'event') {
-      await page.screenshot({ path: `test-results/qa-${tag}-event.png`, fullPage: true });
-      const choice = page.locator('.choice:not([disabled])').first();
-      if (await choice.count()) {
-        await choice.click();
-        // Stamp the outcome too, then continue.
-        await page.screenshot({ path: `test-results/qa-${tag}-event-outcome.png`, fullPage: true });
+    } else if (kind === 'event' || kind === 'shrine') {
+      // One action per pass: a choice can queue several picks or start a fight, and there is no
+      // Continue button until those are done.
+      const choices = page.locator('.choice:not([disabled])');
+      if (await choices.count()) {
+        await page.screenshot({ path: `test-results/qa-${tag}-${kind}.png`, fullPage: true });
+        // At a shrine prefer rest (heal + lower Dread).
+        const rest = page.locator('.choice[data-option="rest"]:not([disabled])');
+        if (await rest.count()) await rest.click();
+        else await choices.first().click();
+        await page.screenshot({
+          path: `test-results/qa-${tag}-${kind}-outcome.png`,
+          fullPage: true,
+        });
+        continue;
       }
-      await page
-        .getByRole('button', { name: 'Continue' })
-        .click()
-        .catch(() => {});
-      if (await page.locator('.picker .card-tile').count()) {
-        await page.locator('.picker .card-tile').first().click();
-      }
+      const pick = page.locator('.picker .card-tile, .picker .skip-pick').first();
+      if (await pick.count()) await pick.click();
+      else await page.getByRole('button', { name: 'Continue' }).click();
     } else if (kind === 'reward') {
       await page.screenshot({ path: `test-results/qa-${tag}-reward.png`, fullPage: true });
       const card = page.locator('.picker .card-tile').first();
       if (await card.count()) await card.click();
       else await page.getByRole('button', { name: 'Continue' }).click();
-    } else if (kind === 'shrine') {
-      await page.screenshot({ path: `test-results/qa-${tag}-shrine.png`, fullPage: true });
-      // Prefer rest (heal + lower Dread); fall back to the first enabled option.
-      const rest = page.locator('.choice[data-option="rest"]');
-      if (await rest.count()) await rest.click();
-      else await page.locator('.choice:not([disabled])').first().click();
-      await page.screenshot({ path: `test-results/qa-${tag}-shrine-outcome.png`, fullPage: true });
-      await page
-        .getByRole('button', { name: 'Continue' })
-        .click()
-        .catch(() => {});
-      if (await page.locator('.picker .card-tile').count()) {
-        await page.locator('.picker .card-tile').first().click();
-      }
     } else {
       // Boss fight, or a result screen with an outstanding picker.
       if (await page.locator('.combat').count()) continue;
@@ -162,7 +156,8 @@ async function beginRun(page: Page, seed: string): Promise<void> {
 test('full-length run (qa-rise) reaches the vault boss through every node type', async ({
   page,
 }) => {
-  test.setTimeout(420_000);
+  // A win at the vault carries on into Act II.
+  test.setTimeout(720_000);
   await beginRun(page, 'qa-rise');
   const seen = new Set<string>();
   let nodeCount = 0;
