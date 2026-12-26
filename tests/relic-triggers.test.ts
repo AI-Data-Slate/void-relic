@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA as data } from '../src/data';
+import { validateData } from '../src/data/validate';
 import {
   MAX_ENERGY,
   OVERHEAT_LIMIT,
@@ -10,7 +11,9 @@ import {
   heroFor,
   playCard,
   raiseDread,
+  resolveOp,
 } from '../src/engine/combat';
+import { playEncounterCard } from '../src/engine/encounter';
 import type { ActiveRelicTrigger, CardDef, CombatState, GameEvent } from '../src/engine/types';
 import { testContent } from './fixtures';
 
@@ -241,6 +244,129 @@ describe('a relic win during the enemy turn', () => {
     endTurn(st);
     expect(st.phase).toBe('won');
     expect(wins(st)).toBe(1);
+  });
+});
+
+describe('the blow that decides the fight', () => {
+  const lethal = { op: 'damage', target: 'chosen', amount: 99 } as const;
+  const cards = {
+    zap: {},
+    kill: { target: 'enemy', cost: 2, ops: [lethal] },
+    pyre: { target: 'enemy', exhaust: true, ops: [lethal] },
+    vent: { target: 'enemy', ops: [lethal, { op: 'heat', target: 'self', amount: 1 }] },
+  } as Record<string, Partial<CardDef>>;
+
+  it.each([
+    ['cinderTally', 'kill'],
+    ['bulwarkDynamo', 'kill'],
+    ['reliquaryCenser', 'pyre'],
+    ['slagCapacitor', 'vent'],
+  ])('keeps %s quiet', (id, card) => {
+    const st = fight([id], 1, cards);
+    if (id === 'cinderTally') {
+      play(st, 'zap');
+      play(st, 'zap');
+    }
+    bastion(st).heat = OVERHEAT_LIMIT - 1;
+    expect(fired(play(st, card, enemies(st)[0].id))).toEqual([]);
+    expect(wins(st)).toBe(1);
+  });
+
+  it('keeps every relic quiet once the last hero is down', () => {
+    const st = fight(['slagCapacitor'], 1, {
+      vent: { ops: [{ op: 'heat', target: 'self', amount: 1 }] },
+    });
+    for (const id of ['ferrum', 'nine']) heroFor(st, id)!.downed = true;
+    bastion(st).heat = OVERHEAT_LIMIT - 1;
+    bastion(st).hp = 3;
+    expect(fired(play(st, 'vent'))).toEqual([]);
+  });
+});
+
+describe('a boss changing phase', () => {
+  const extra = {
+    kill: { target: 'enemy', cost: 2, ops: [{ op: 'damage', target: 'chosen', amount: 999 }] },
+    vent: { ops: [{ op: 'heat', target: 'self', amount: 1 }] },
+  } as Record<string, Partial<CardDef>>;
+
+  function boss(ids: string[]) {
+    const st = fight(ids, 1, extra);
+    const def = st.content.enemies.skitterling;
+    st.content.enemies.husk = {
+      ...def,
+      id: 'husk',
+      nextPhase: { enemy: 'skitterling', dread: 10 },
+    };
+    enemies(st)[0].defId = 'husk';
+    return st;
+  }
+
+  function playThrough(st: CombatState, cardId: string, targetId?: string): GameEvent[] {
+    const card = { iid: iid++, cardId, owner: 'bastion' };
+    st.hand.push(card);
+    const from = st.log.length;
+    expect(playEncounterCard(st, card, targetId)).toEqual({ ok: true });
+    return st.log.slice(from);
+  }
+
+  it('is not the end of the fight for card relics', () => {
+    const st = boss(['bulwarkDynamo', 'vultureClaw']);
+    const events = playThrough(st, 'kill', enemies(st)[0].id);
+    expect(fired(events)).toEqual(['bulwarkDynamo']);
+    expect(st.phase).toBe('player');
+    expect(wins(st)).toBe(0);
+  });
+
+  it.each([
+    ['a killing card', 'kill'],
+    ['a relic discharge', 'vent'],
+  ])('pays Dread Metronome at once after %s', (_name, card) => {
+    const st = boss(['slagCapacitor', 'dreadMetronome']);
+    bastion(st).heat = OVERHEAT_LIMIT - 1;
+    enemies(st)[0].hp = 5;
+    st.energy = 3;
+    const paid = card === 'kill' ? 2 : 0;
+    playThrough(st, card, card === 'kill' ? enemies(st)[0].id : undefined);
+    expect(st.phase).toBe('player');
+    expect(st.energy).toBe(3 - paid + 1);
+    expect(st.pendingEnergy ?? 0).toBe(0);
+    expect(wins(st)).toBe(0);
+  });
+});
+
+describe('trigger owner filter', () => {
+  it('ignores an event with no acting hero', () => {
+    const st = fight(['slagCapacitor'], 2);
+    const foe = enemies(st)[0];
+    foe.heat = OVERHEAT_LIMIT - 1;
+    resolveOp(st, { op: 'heat', target: 'self', amount: 1 }, foe, {}, 0);
+    expect(fired(st.log)).toEqual([]);
+  });
+});
+
+describe('trigger validation', () => {
+  it('rejects an inert or malformed trigger', () => {
+    const relics = data.relics.map((r) =>
+      r.id === 'slagCapacitor'
+        ? {
+            ...r,
+            triggers: [
+              {
+                trigger: 'onOverheat' as const,
+                every: 0,
+                perTurn: -1,
+                minCost: 2,
+                owner: 'nobody',
+                ops: [],
+              },
+            ],
+          }
+        : r,
+    );
+    const problems = validateData({ ...data, relics }).join('\n');
+    for (const want of ['every', 'perTurn', 'card filters', "unknown owner 'nobody'", 'no ops']) {
+      expect(problems).toContain(want);
+    }
   });
 });
 

@@ -75,16 +75,33 @@
 
 .combat-relic {
   display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.15rem 0.35rem;
   font-family: var(--font-display);
   font-size: 0.72rem;
   color: var(--bone);
   background: rgb(11 10 9 / 80%);
   border: 0.1rem solid var(--brass);
   border-radius: 0.25rem;
+}
+
+.combat-relic button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.15rem 0.35rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
   cursor: help;
+}
+
+.combat-relic button:focus-visible {
+  outline: 0.15rem solid var(--bone);
+  outline-offset: 0.1rem;
 }
 
 .combat-relic .relic-icon {

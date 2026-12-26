@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { GAME_DATA as data } from '../src/data';
 import { enterNode, newJourney } from '../src/game/journey';
 import { SAVE_KEY } from '../src/game/save';
+import { makeShop } from '../src/game/shop';
 import { FIGHT_SEED } from './combat-helpers';
 
 const RELICS = ['slagCapacitor', 'cinderTally', 'vultureClaw', 'emberLantern'];
@@ -50,21 +51,84 @@ for (const vp of VIEWPORTS) {
       }
     }
     await expect(tally).toHaveClass(/relic-fired/);
+    await expect(page.locator('.unit .float', { hasText: 'Cinder Tally' })).toBeVisible();
     await expect(page.locator('.status-line')).toContainText('Relic: Cinder Tally');
     await page.screenshot({ path: `test-results/vr-act2/vr-act2-relic-trigger-${vp.name}.png` });
     await expect(tally).not.toHaveClass(/relic-fired/);
   });
 }
 
-/** Open a saved fight holding `relics` and measure what is left for the battlefield. */
-async function stageHeight(page: Page, relics: string[]): Promise<number> {
+async function resume(page: Page, save: string): Promise<void> {
   await page.goto('/');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     SAVE_KEY,
-    savedJourney(relics),
+    save,
   ] as const);
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
+}
+
+const rules = (id: string): string => {
+  const r = data.relics.find((x) => x.id === id)!;
+  return `${r.name}: ${r.text}`;
+};
+
+test('a tap or Enter reads a relic without playing the selected card', async ({ page }) => {
+  await resume(page, savedJourney());
+  const status = page.locator('.status-line');
+  await page.locator('[data-relic-id="vultureClaw"] button').click();
+  await expect(status).toHaveText(rules('vultureClaw'));
+
+  const hand = page.locator('.hand .card');
+  const before = await hand.count();
+  await page.keyboard.press('1');
+  const relic = page.locator('[data-relic-id="slagCapacitor"] button');
+  await relic.focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText(rules('slagCapacitor'));
+  await expect(hand).toHaveCount(before);
+
+  // Choosing a card afterwards hands Enter back to the card.
+  await page.keyboard.press('1');
+  await expect(relic).not.toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(hand).toHaveCount(before - 1);
+});
+
+test('a relic still lights under reduced motion, without the bounce', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resume(page, savedJourney(['cinderTally']));
+  for (let n = 0; n < 3; n++) {
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+  }
+  const tally = page.locator('[data-relic-id="cinderTally"]');
+  await expect(tally).toHaveClass(/relic-fired/);
+  await expect(tally).toHaveCSS('animation-name', 'none');
+});
+
+test('relic icons show in the run bar, the shop and a reward', async ({ page }) => {
+  const j = newJourney(data, FIGHT_SEED);
+  j.relics = ['emberLantern'];
+  await resume(page, JSON.stringify(j));
+  await expect(page.locator('.hud-relics svg.relic-icon')).toBeVisible();
+
+  const nodeId = j.map.floors[0][0].id;
+  j.at = nodeId;
+  j.visited = [nodeId];
+  j.scrap = 999;
+  j.node = { nodeId, picks: [], kind: 'shop', shop: makeShop(data, j) };
+  await resume(page, JSON.stringify(j));
+  await expect(page.locator('.relic-item svg.relic-icon').first()).toBeVisible();
+
+  j.node = { nodeId, picks: [], kind: 'reward', reward: { scrap: 10, relic: 'cinderTally' } };
+  await resume(page, JSON.stringify(j));
+  await expect(page.locator('.relic-found svg.relic-icon')).toBeVisible();
+});
+
+/** Open a saved fight holding `relics` and measure what is left for the battlefield. */
+async function stageHeight(page: Page, relics: string[]): Promise<number> {
+  await resume(page, savedJourney(relics));
   await expect(page.locator('.combat-relics .combat-relic')).toHaveCount(relics.length);
   return (await page.locator('.stage').boundingBox())!.height;
 }

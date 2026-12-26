@@ -90,7 +90,7 @@ export function mountCombat(
   strip.innerHTML = (flow.relics ?? [])
     .map(
       (r) =>
-        `<li class="combat-relic" data-relic-id="${r.id}" title="${esc(`${r.name}: ${r.text}`)}">${relicIcon(r.icon)}<span class="combat-relic-name">${esc(r.name)}</span></li>`,
+        `<li class="combat-relic" data-relic-id="${r.id}"><button type="button" title="${esc(`${r.name}: ${r.text}`)}">${relicIcon(r.icon)}<span class="combat-relic-name">${esc(r.name)}</span></button></li>`,
     )
     .join('');
   const stage = q('.stage');
@@ -175,8 +175,21 @@ export function mountCombat(
     sfx.playEvents(events);
   }
 
+  /** The relic chip holding keyboard focus, if any. */
+  const focusedRelic = (): HTMLElement | null => {
+    const el = document.activeElement?.closest<HTMLElement>('.combat-relic');
+    return el && root.contains(el) ? el : null;
+  };
+  // Touch has no hover tooltip: a tap (or Enter) reads the relic's rules into the status line.
+  const readRelic = (el: HTMLElement | null): void => {
+    const r = flow.relics?.find((x) => x.id === el?.dataset.relicId);
+    if (r) say(`${r.name}: ${r.text}`);
+  };
+
   function select(view: CardView): void {
     if (ctl.st.phase !== 'player') return;
+    // Picking a card moves on from the relic, so Enter plays it.
+    if (focusedRelic()) (document.activeElement as HTMLElement).blur();
     if (view.failure) {
       selectedIid = null;
       say(failureText(view));
@@ -257,11 +270,8 @@ export function mountCombat(
     const el = (e.target as HTMLElement).closest<HTMLElement>('.unit');
     if (el?.classList.contains('targetable')) playSelected(el.dataset.uid);
   });
-  // Touch has no hover tooltip: a tap reads the relic's rules into the status line.
   strip.addEventListener('click', (e) => {
-    const id = (e.target as HTMLElement).closest<HTMLElement>('.combat-relic')?.dataset.relicId;
-    const r = flow.relics?.find((x) => x.id === id);
-    if (r) say(`${r.name}: ${r.text}`);
+    readRelic((e.target as HTMLElement).closest<HTMLElement>('.combat-relic'));
   });
   const unbindCue = bindHandCue(q('.hand'));
   q('.end-turn').addEventListener('click', endTurn);
@@ -287,6 +297,7 @@ export function mountCombat(
         return;
       }
       if (ctl.st.phase === 'won' || ctl.st.phase === 'lost') finish();
+      else if (focusedRelic()) readRelic(focusedRelic());
       else if (selectedView())
         playSelected(selectedView()?.needsPick ? (cursor ?? undefined) : undefined);
     },

@@ -479,7 +479,10 @@ function markFelled(st: CombatState, u: Unit, attacker: Unit): void {
     u.hp = 0;
     u.block = 0;
     log(st, { type: 'death', id: u.id, name: u.name });
-    fireRelics(st, 'onEnemyDeath', attacker.side === 'hero' ? attacker : undefined);
+    // "Others remain": a death that leaves no foe standing is not one, boss phases included.
+    if (enemiesAlive(st) > 0) {
+      fireRelics(st, 'onEnemyDeath', attacker.side === 'hero' ? attacker : undefined);
+    }
   }
 }
 
@@ -847,6 +850,17 @@ let triggerDepth = 0;
 
 const isWon = (st: CombatState): boolean => (st.phase as Phase) === 'won';
 
+/** A fallen boss that has not transformed yet (`settlePhases` does that after the action). */
+export function phasePending(st: CombatState): boolean {
+  return st.units.some(
+    (u) => u.side === 'enemy' && u.dead && !!st.content.enemies[u.defId]?.nextPhase,
+  );
+}
+
+/** No side left to fight for: relics stay quiet. A boss changing phase is not the end. */
+const decided = (st: CombatState): boolean =>
+  heroesLeft(st) === 0 || (enemiesAlive(st) === 0 && !phasePending(st));
+
 function fireRelics(
   st: CombatState,
   kind: RelicTriggerKind,
@@ -855,9 +869,10 @@ function fireRelics(
 ): void {
   if (!st.relics?.length || triggerDepth > 0) return;
   for (const trig of st.relics) {
-    if (enemiesAlive(st) === 0 || heroesLeft(st) === 0) return;
+    if (decided(st)) return;
     if (trig.trigger !== kind) continue;
-    if (trig.owner && hero && hero.defId !== trig.owner) continue;
+    // Dread has no acting hero, so there `owner` only picks who the relic acts as.
+    if (trig.owner && kind !== 'onDreadGain' && hero?.defId !== trig.owner) continue;
     if (trig.cardRange && card?.range !== trig.cardRange) continue;
     if (trig.minCost !== undefined && (card?.cost ?? 0) < trig.minCost) continue;
 
@@ -878,7 +893,7 @@ function fireRelics(
     } finally {
       triggerDepth -= 1;
     }
-    if (enemiesAlive(st) === 0 && !isWon(st)) {
+    if (enemiesAlive(st) === 0 && !phasePending(st) && !isWon(st)) {
       st.phase = 'won';
       log(st, { type: 'win' });
     }
