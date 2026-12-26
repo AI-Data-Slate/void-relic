@@ -102,6 +102,7 @@ async function playNode(page: Page, seen: Set<string>, tag: string): Promise<voi
       await page.screenshot({ path: `test-results/qa-${tag}-interlude.png`, fullPage: true });
       await page.locator('.interlude-relic').first().click();
       await page.getByRole('button', { name: 'Descend to Act II' }).click();
+      await expect(page.locator('.map-screen[data-act="2"]')).toBeVisible();
     } else if (kind === 'shop') {
       await page.screenshot({ path: `test-results/qa-${tag}-shop.png`, fullPage: true });
       const buy = page.locator('[data-shelf="card"]:not([disabled])').first();
@@ -193,6 +194,8 @@ test('full-length run (qa-rise) reaches the vault boss through every node type',
     expect(seen, `seen nodes: ${[...seen].join(', ')}`).toContain(`node:${t}`);
   }
   expect(seen).toContain('node:boss');
+  // This seed beats the Act I boss, so the interlude and the descent must both have happened.
+  expect(seen, `seen nodes: ${[...seen].join(', ')}`).toContain('node:interlude');
 });
 
 test('full defeat run (qa-fall): pass turns at the vault to see the Dread epitaph', async ({

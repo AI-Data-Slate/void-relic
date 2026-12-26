@@ -1,4 +1,4 @@
-import { DREAD_MAX, MAX_ENERGY, type GameEvent } from '../../engine';
+import { DREAD_MAX, MAX_ENERGY, timedOut, type GameEvent } from '../../engine';
 import type { RelicDef } from '../../data/types';
 import { relicIcon } from '../relic-icons';
 import { sfx } from '../audio/sfx';
@@ -152,7 +152,9 @@ export function mountCombat(
       q('.result-sub').textContent =
         st.phase === 'won'
           ? `The way is clear after ${st.turn} turn${st.turn === 1 ? '' : 's'}.`
-          : 'The party falls in the dark.';
+          : timedOut(st)
+            ? `No end in sight after ${st.turn} turns. The party is forced to withdraw.`
+            : 'The party falls in the dark.';
     }
   }
 

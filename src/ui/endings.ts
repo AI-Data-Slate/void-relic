@@ -59,14 +59,22 @@ export function endingScreen(opts: EndingOpts): HTMLElement {
   card.innerHTML = `
     <div class="herald-frame">${heraldsFrame()}</div>
     <h1 class="end-title">${
-      trueVictory(j) ? 'The Core Is Silent' : won ? 'The Artifact Recovered' : 'The Party Is Lost'
+      trueVictory(j)
+        ? 'The Core Is Silent'
+        : won
+          ? 'The Artifact Recovered'
+          : j.timedOut
+            ? 'The Party Withdraws'
+            : 'The Party Is Lost'
     }</h1>
     <p class="end-flavour">${
       trueVictory(j)
         ? 'The Choir falls still and the Reliquary Core is yours. A true victory.'
         : won
           ? 'The vault yields its relic. The Heralds bear witness.'
-          : EPITAPHS[j.visited.length % EPITAPHS.length]
+          : j.timedOut
+            ? 'The fight would not end. The voyage is abandoned at the turn limit.'
+            : EPITAPHS[j.visited.length % EPITAPHS.length]
     }</p>
     <p class="end-act" data-testid="end-act">${actName(j.act)}</p>
     <p class="end-seed">Seed <b></b></p>

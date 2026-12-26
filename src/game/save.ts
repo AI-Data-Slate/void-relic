@@ -2,7 +2,7 @@ import type { GameData } from '../data';
 import { isCount, isDateKey } from './daily';
 import { pruneStuckPicks } from './effects';
 import { validJourney } from './save-check';
-import { DEFAULT_MAX_ACT, type Journey } from './types';
+import { DEFAULT_MAX_ACT, FIXTURES, type Journey } from './types';
 
 export const SAVE_KEY = 'void-relic.save.v1';
 
@@ -22,6 +22,7 @@ function recordable(j: Journey): boolean {
     Array.isArray(j.visited) &&
     j.visited.every((id) => typeof id === 'string') &&
     isCount(j.run?.fights) &&
+    (j.fixture === undefined || FIXTURES.includes(j.fixture)) &&
     (!stats || (isCount(stats.damageDealt) && isCount(stats.damageTaken))) &&
     (j.mode === undefined ||
       j.mode === 'standard' ||

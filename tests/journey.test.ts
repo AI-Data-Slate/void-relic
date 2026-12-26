@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA as data } from '../src/data';
+import { TURN_LIMIT, endTurn } from '../src/engine/combat';
 import { reachableNodes } from '../src/engine/map';
 import { upgradableCards } from '../src/game/effects';
 import {
@@ -114,6 +115,26 @@ describe('journey', () => {
     loseFight(j);
     expect(j.status).toBe('lost');
     expect(enterNode(data, j, j.map.floors[0][1].id)).toBe(false);
+  });
+
+  it('a turn-limit defeat is told apart from a party wipe', () => {
+    const lose = (reason?: string): Journey => {
+      const j = newJourney(data, 'lose');
+      enterNode(data, j, j.map.floors[0][0].id);
+      const ctl = new CombatController(
+        data.content,
+        data.encounters[j.node!.encounter!],
+        structuredClone(j.run),
+      );
+      if (reason) ctl.st.turn = TURN_LIMIT;
+      else for (const u of ctl.st.units) if (u.side === 'hero') u.downed = true;
+      endTurn(ctl.st);
+      expect(ctl.st.phase).toBe('lost');
+      loseFight(j, ctl.run, ctl.st);
+      return j;
+    };
+    expect(lose('turnLimit').timedOut).toBe(true);
+    expect(lose().timedOut).toBeUndefined();
   });
 
   it('events: choices need scrap, apply effects and queue pickers', () => {

@@ -20,6 +20,13 @@ export type FightTier = 'fight' | 'elite' | 'boss';
 /** The last act a new run plays. */
 export const DEFAULT_MAX_ACT: 1 | 2 = 2;
 
+/**
+ * Test-only fixtures, all with a boosted loadout: `short` is a 2-floor Act I, `short-act2` a
+ * 2-floor Act I and Act II, and `act2` starts at the foot of a 3-floor Act II.
+ */
+export const FIXTURES = ['short', 'short-act2', 'act2'] as const;
+export type Fixture = (typeof FIXTURES)[number];
+
 /** An extra card offer an event fight adds to its reward. */
 export interface BonusOfferSpec {
   rarity: Rarity;
@@ -70,6 +77,10 @@ export interface Journey {
   mode?: 'standard' | 'daily';
   /** UTC `YYYY-MM-DD` of the Daily Voyage this run belongs to. */
   dailyDate?: string;
+  /** The test fixture this run began as. Its rules follow the save, not the current URL. */
+  fixture?: Fixture;
+  /** Set when the run was lost by running out of turns with the party still standing. */
+  timedOut?: boolean;
   act: 1 | 2;
   maxAct: 1 | 2;
   /** Floors cleared in earlier acts. */

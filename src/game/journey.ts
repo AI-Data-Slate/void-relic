@@ -1,5 +1,5 @@
 import { findEvent, type ActDef, type FloorBand, type GameData } from '../data';
-import { createRun, finishCombat } from '../engine/combat';
+import { createRun, finishCombat, timedOut } from '../engine/combat';
 import { generateMap, isFloorCount, reachableNodes } from '../engine/map';
 import { rngInt, rngNext } from '../engine/rng';
 import type { CombatState, RunState } from '../engine/types';
@@ -195,6 +195,7 @@ export function advanceToAct2(data: GameData, j: Journey, floorCount?: number): 
 
 export function loseFight(j: Journey, run?: RunState, st?: CombatState): void {
   if (run && st) finishCombat(run, st);
+  if (st && timedOut(st)) j.timedOut = true;
   j.status = 'lost';
   j.node = null;
 }

@@ -13,7 +13,7 @@ import {
 } from '../game/journey';
 import { relicSetup } from '../game/relics';
 import { loadJourney, saveJourney } from '../game/save';
-import type { Journey } from '../game/types';
+import type { Fixture, Journey } from '../game/types';
 import { CombatController } from './combat/controller';
 import { mountCombat, type CombatScreen } from './combat/screen';
 import { mapScreen } from './map/map';
@@ -27,18 +27,11 @@ import { titleScreen } from './title';
 
 import { endingScreen, summaryScreen, type EndingStep } from './endings';
 
-/**
- * Test-only fixtures, all with a boosted loadout: `short` is a 2-floor Act I, `short-act2` a
- * 2-floor Act I and Act II, and `act2` starts at the foot of a 3-floor Act II.
- */
-export const DEBUG_ROUTES = ['short', 'short-act2', 'act2'] as const;
-export type DebugRoute = (typeof DEBUG_ROUTES)[number];
-
 /** The run router: title -> map -> node screens -> map, saving after every step. */
 export function startApp(
   mount: HTMLElement,
   data: GameData = GAME_DATA,
-  opts: { route?: DebugRoute } = {},
+  opts: { route?: Fixture } = {},
 ): void {
   let j: Journey | null = null;
   let combat: CombatScreen | undefined;
@@ -63,6 +56,7 @@ export function startApp(
       for (const node of run.map.floors[1]) node.type = 'event';
     }
     if (fixture) {
+      run.fixture = fixture;
       run.relics = [
         'emberLantern',
         'crackedOptic',
@@ -145,8 +139,8 @@ export function startApp(
     // The fight works on a copy: reloading mid-fight replays it from the saved pre-fight state.
     const setup = (st: CombatState): void => {
       relicSetup(data, run)(st);
-      // Debug route only: a strong opening loadout keeps the shortened run winnable.
-      if (route && run.mode !== 'daily') {
+      // Fixtures only: a strong opening loadout keeps the shortened run winnable.
+      if (run.fixture) {
         for (const u of st.units) {
           if (u.side === 'hero') u.statuses.strength = (u.statuses.strength ?? 0) + 12;
         }

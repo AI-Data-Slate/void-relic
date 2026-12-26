@@ -108,7 +108,8 @@ do not duplicate names elsewhere.
 - `/?route=short-act2` is the same with both acts: 2 floors, the interlude, then 2 floors.
 - `/?route=act2` starts boosted on floor 1 of a 3-floor Act II map whose floor 2 is all events.
 
-A Daily Voyage ignores all three.
+A Daily Voyage ignores all three. The route only picks how a new run is built: the fixture is
+saved with the run (`Journey.fixture`), so Continue keeps its rules whatever the URL says.
 
 The old `/?fight=<encounterId>` single-fight entry was removed in the MVP integration card;
 the four combat e2e tests now enter through the title screen and click the first fight node with
