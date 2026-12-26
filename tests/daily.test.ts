@@ -10,7 +10,8 @@ import {
   type DailyRecord,
 } from '../src/game/daily';
 import { clearedFloors, newJourney } from '../src/game/journey';
-import { loadJourney, saveJourney } from '../src/game/save';
+import type { Journey } from '../src/game/types';
+import { SAVE_KEY, clearSave, loadJourney, saveJourney } from '../src/game/save';
 
 function memStore(initial: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(initial));
@@ -66,7 +67,7 @@ describe('daily ledger', () => {
     const keys = Array.from({ length: 35 }, (_, i) =>
       dailyDateKey(new Date(Date.UTC(2026, 0, i + 1))),
     );
-    for (const k of [...keys].reverse()) recordDailyRun(k, rec(), s);
+    for (const k of [...keys].reverse()) recordDailyRun(k, rec({ seed: `daily-${k}` }), s);
     expect(Object.keys(loadDailyRecords(s)).sort()).toEqual(keys.slice(5));
   });
 
@@ -97,6 +98,84 @@ describe('daily ledger', () => {
     expect(loadDailyRecords(memStore({ [DAILY_RECORD_KEY]: raw }))).toEqual({
       '2026-03-04': rec(),
     });
+  });
+});
+
+describe('ledger validation', () => {
+  const bad: [string, unknown][] = [
+    ['2026-02-30', rec({ seed: 'daily-2026-02-30' })],
+    ['2026-13-01', rec({ seed: 'daily-2026-13-01' })],
+    ['2026-03-05', rec({ seed: 'daily-2026-03-05', floors: -1 })],
+    ['2026-03-06', rec({ seed: 'daily-2026-03-06', floors: 1.5 })],
+    ['2026-03-07', rec({ seed: 'daily-2026-03-07', damageDealt: -3 })],
+    ['2026-03-08', rec({ seed: 'something-else' })],
+  ];
+
+  it('drops impossible dates, bad counts and unrelated seeds on read and write', () => {
+    const raw = JSON.stringify(Object.fromEntries([['2026-03-04', rec()], ...bad]));
+    expect(Object.keys(loadDailyRecords(memStore({ [DAILY_RECORD_KEY]: raw })))).toEqual([
+      '2026-03-04',
+    ]);
+    for (const [key, value] of bad) {
+      const s = memStore();
+      recordDailyRun('2026-03-04', rec(), s);
+      recordDailyRun(key, value as DailyRecord, s);
+      expect(Object.keys(loadDailyRecords(s)), key).toEqual(['2026-03-04']);
+    }
+  });
+
+  it('does not let impossible keys crowd out real history', () => {
+    const junk = Array.from({ length: 30 }, (_, i) => {
+      const key = `9999-99-${String(i + 1).padStart(2, '0')}`;
+      return [key, rec({ seed: `daily-${key}` })];
+    });
+    const s = memStore({ [DAILY_RECORD_KEY]: JSON.stringify(Object.fromEntries(junk)) });
+    expect(Object.keys(recordDailyRun('2026-03-04', rec(), s))).toEqual(['2026-03-04']);
+  });
+});
+
+describe('save validation', () => {
+  const daily = () =>
+    newJourney(data, 'daily-2026-03-04', undefined, { mode: 'daily', dailyDate: '2026-03-04' });
+  const load = (patch: (j: Journey) => unknown) => {
+    const j = daily();
+    patch(j);
+    return loadJourney(data, memStore({ [SAVE_KEY]: JSON.stringify(j) }));
+  };
+  const markup = '<img src=x onerror=alert(1)>';
+
+  it('rejects saves whose displayed or recorded fields are malformed', () => {
+    expect(load(() => {})).not.toBeNull();
+    const patches: ((j: Journey) => unknown)[] = [
+      (j) => Object.assign(j, { seed: 7 }),
+      (j) => Object.assign(j, { visited: [1] }),
+      (j) => Object.assign(j.run, { fights: markup }),
+      (j) => Object.assign(j.run.stats, { damageDealt: markup }),
+      (j) => Object.assign(j.run.stats, { damageTaken: -1 }),
+      (j) => Object.assign(j, { totalFloorsCleared: markup }),
+      (j) => Object.assign(j, { mode: 'weekly' }),
+      (j) => Object.assign(j, { dailyDate: 20260304 }),
+      (j) => Object.assign(j, { dailyDate: '2026-02-30' }),
+      (j) => Object.assign(j, { seed: 'not-the-daily-seed' }),
+      (j) => Reflect.deleteProperty(j, 'dailyDate'),
+    ];
+    for (const patch of patches) expect(load(patch), String(patch)).toBeNull();
+  });
+
+  it('keeps the run going when storage throws on read, write or remove', () => {
+    const broken = memStore();
+    broken.getItem =
+      broken.setItem =
+      broken.removeItem =
+        () => {
+          throw new Error('denied');
+        };
+    const j = daily();
+    expect(loadJourney(data, broken)).toBeNull();
+    expect(() => saveJourney(j, broken)).not.toThrow();
+    j.status = 'lost';
+    expect(() => saveJourney(j, broken)).not.toThrow();
+    expect(() => clearSave(broken)).not.toThrow();
   });
 });
 

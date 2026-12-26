@@ -104,7 +104,7 @@ do not duplicate names elsewhere.
 - `/?route=short` builds a 2-floor boosted run for the deterministic boss/ending tests
   (`e2e/endings.spec.ts`). The reference bot cannot reliably clear the full-length Vault Warden,
   so the win/loss screens need this fixture. It is not a player feature and is not documented as
-  one in the README.
+  one in the README. A Daily Voyage ignores it.
 
 The old `/?fight=<encounterId>` single-fight entry was removed in the MVP integration card;
 the four combat e2e tests now enter through the title screen and click the first fight node with

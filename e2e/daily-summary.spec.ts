@@ -14,11 +14,24 @@ async function savedRun(page: Page): Promise<Record<string, unknown>> {
   return page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), SAVE_KEY);
 }
 
-async function loseShortRun(page: Page): Promise<void> {
+const RELICS = [
+  'emberLantern',
+  'crackedOptic',
+  'dampenerCoil',
+  'surgeonsSigil',
+  'broodGlassShard',
+  'luckyTooth',
+];
+
+async function loseFirstFight(page: Page): Promise<void> {
   await page.locator('.map-node.reachable[data-type="fight"]').first().click();
   await expect(page.locator('.combat')).toBeVisible();
   await loseWithMouse(page);
   await page.getByRole('button', { name: 'Continue' }).click();
+}
+
+async function loseShortRun(page: Page): Promise<void> {
+  await loseFirstFight(page);
   await page.getByRole('button', { name: 'Read the record' }).click();
   await expect(page.getByTestId('run-summary')).toBeVisible();
 }
@@ -40,7 +53,20 @@ test('Daily Voyage: title -> seeded run -> replayable record -> status on title'
   await page.keyboard.press('Enter');
 
   await expect(page.locator('.map-screen')).toBeVisible();
-  expect(await savedRun(page)).toMatchObject({ seed: SEED, mode: 'daily', dailyDate: DAY });
+  const saved = await savedRun(page);
+  expect(saved).toMatchObject({ seed: SEED, mode: 'daily', dailyDate: DAY, relics: [] });
+  // The test fixture route must not change the rules of a Daily.
+  expect((saved.map as { floors: unknown[] }).floors.length).toBeGreaterThan(2);
+  // Give the run some relics so the record has them to show.
+  await page.evaluate(
+    ([key, relics]) => {
+      const run = JSON.parse(localStorage.getItem(key as string)!);
+      localStorage.setItem(key as string, JSON.stringify({ ...run, relics }));
+    },
+    [SAVE_KEY, RELICS] as const,
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await loseShortRun(page);
 
   await expect(page.getByTestId('summary-seed')).toHaveText(SEED);
@@ -143,4 +169,53 @@ test('a cleared day is shown as Cleared', async ({ page }) => {
   );
   await page.goto('/');
   await expect(page.locator('.daily-button')).toContainText('Cleared');
+});
+
+test('the title follows the UTC day and launches the day it shows', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${DAY}T23:59:00Z`));
+  await page.goto('/');
+  const daily = page.locator('.daily-button');
+  await expect(daily).toContainText(DAY);
+  await page.clock.setFixedTime(new Date('2026-03-05T00:00:30Z'));
+  await expect(daily).toContainText('2026-03-05');
+  await daily.click();
+  await expect(page.locator('.map-screen')).toBeVisible();
+  expect(await savedRun(page)).toMatchObject({ seed: 'daily-2026-03-05', dailyDate: '2026-03-05' });
+});
+
+test('opening the record writes nothing; a typed seed is shown as text', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/?route=short');
+  const seed = '<img src=x onerror=alert(1)>';
+  await page.locator('.seed-input').fill(seed);
+  await page.locator('.new-button').click();
+  await loseFirstFight(page);
+  await expect(page.locator('.end-seed b')).toHaveText(seed);
+  await expect(page.locator('.end-card img')).toHaveCount(0);
+  // Stand-ins for what another tab wrote after this run ended.
+  await page.evaluate(
+    (keys) => keys.forEach((k) => localStorage.setItem(k, 'newer')),
+    [SAVE_KEY, DAILY_RECORD_KEY],
+  );
+  await page.getByRole('button', { name: 'Read the record' }).click();
+  await expect(page.getByTestId('summary-seed')).toHaveText(seed);
+  expect(
+    await page.evaluate(
+      (keys) => keys.map((k) => localStorage.getItem(k)),
+      [SAVE_KEY, DAILY_RECORD_KEY],
+    ),
+  ).toEqual(['newer', 'newer']);
+});
+
+test('a Daily plays through to the record when storage is denied', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => {
+    const deny = (): never => {
+      throw new DOMException('denied', 'SecurityError');
+    };
+    Object.assign(Storage.prototype, { getItem: deny, setItem: deny, removeItem: deny });
+  });
+  await page.goto('/');
+  await page.locator('.daily-button').click();
+  await loseShortRun(page);
 });

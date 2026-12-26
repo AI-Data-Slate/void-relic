@@ -60,10 +60,11 @@ export function endingScreen(opts: EndingOpts): HTMLElement {
         ? 'The vault yields its relic. The Heralds bear witness.'
         : EPITAPHS[j.visited.length % EPITAPHS.length]
     }</p>
-    <p class="end-seed">Seed <b>${j.seed}</b></p>
+    <p class="end-seed">Seed <b></b></p>
     <button type="button" class="begin-button end-continue">${
       step === 'reveal' ? 'Read the record' : 'New Run'
     }</button>`;
+  card.querySelector('.end-seed b')!.textContent = j.seed;
   card.querySelector('button')?.addEventListener('click', () => {
     if (step === 'reveal') opts.onContinue();
     else opts.onNewRun(j.seed);
@@ -155,10 +156,10 @@ export function summaryScreen(opts: SummaryOpts): HTMLElement {
     'beforeend',
     `
     <dl class="summary-stats">
-      <div><dt>Floors cleared</dt><dd data-testid="summary-floors">${clearedFloors(j)}</dd></div>
-      <div><dt>Fights</dt><dd data-testid="summary-fights">${j.run.fights}</dd></div>
-      <div><dt>Damage dealt</dt><dd data-testid="summary-dealt">${stats.damageDealt}</dd></div>
-      <div><dt>Damage taken</dt><dd data-testid="summary-taken">${stats.damageTaken}</dd></div>
+      <div><dt>Floors cleared</dt><dd data-testid="summary-floors">${esc(String(clearedFloors(j)))}</dd></div>
+      <div><dt>Fights</dt><dd data-testid="summary-fights">${esc(String(j.run.fights))}</dd></div>
+      <div><dt>Damage dealt</dt><dd data-testid="summary-dealt">${esc(String(stats.damageDealt))}</dd></div>
+      <div><dt>Damage taken</dt><dd data-testid="summary-taken">${esc(String(stats.damageTaken))}</dd></div>
       <div><dt>Seed</dt><dd data-testid="summary-seed">${esc(j.seed)}</dd></div>
     </dl>
     <h2 class="summary-deck-title">Relics · ${j.relics.length}</h2>

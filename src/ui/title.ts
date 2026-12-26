@@ -9,19 +9,38 @@ export interface TitleOpts {
   /** Start a new run; `seed` is empty when the player left the field blank. */
   onNew(seed: string): void;
   onContinue(): void;
-  /** Start today's (UTC) Daily Voyage. */
-  onDaily(): void;
+  /** Start the (UTC) Daily Voyage for the day the button shows. */
+  onDaily(day: Date): void;
 }
 
-function dailyButton(): string {
-  const today = new Date();
-  const outcome = todayDailyRecord(today)?.outcome;
-  const status = outcome === 'won' ? 'Cleared' : outcome === 'lost' ? 'Fallen' : 'Unplayed';
-  return `<button class="begin-button daily-button" type="button">
-          <span class="daily-name">Daily Voyage</span>
-          <span class="daily-date">${dailyDateKey(today)}</span>
-          <span class="daily-status" data-status="${status.toLowerCase()}">${status}</span>
-        </button>`;
+/**
+ * Keep the Daily button on the current UTC day and ledger status while the title is up.
+ * A click launches exactly the day that is shown.
+ */
+function bindDaily(root: HTMLElement, onDaily: (day: Date) => void): void {
+  const button = root.querySelector<HTMLButtonElement>('.daily-button')!;
+  const date = button.querySelector<HTMLElement>('.daily-date')!;
+  const badge = button.querySelector<HTMLElement>('.daily-status')!;
+  let shown = new Date();
+  const refresh = (): void => {
+    shown = new Date();
+    const outcome = todayDailyRecord(shown)?.outcome;
+    const status = outcome === 'won' ? 'Cleared' : outcome === 'lost' ? 'Fallen' : 'Unplayed';
+    if (date.textContent !== dailyDateKey(shown)) date.textContent = dailyDateKey(shown);
+    if (badge.textContent !== status) badge.textContent = status;
+    badge.dataset.status = status.toLowerCase();
+  };
+  refresh();
+  button.addEventListener('click', () => onDaily(shown));
+  const listeners = new AbortController();
+  const sync = (): void => {
+    if (root.isConnected) return refresh();
+    window.clearInterval(timer);
+    listeners.abort();
+  };
+  const timer = window.setInterval(sync, 1000);
+  document.addEventListener('visibilitychange', sync, { signal: listeners.signal });
+  window.addEventListener('focus', sync, { signal: listeners.signal });
 }
 
 export function titleScreen(opts: TitleOpts): HTMLElement {
@@ -47,7 +66,11 @@ export function titleScreen(opts: TitleOpts): HTMLElement {
       <div class="title-actions">
         ${opts.hasSave ? '<button class="begin-button continue-button" type="button">Continue</button>' : ''}
         <button class="begin-button new-button" type="button">${STRINGS.beginRun}</button>
-        ${dailyButton()}
+        <button class="begin-button daily-button" type="button">
+          <span class="daily-name">Daily Voyage</span>
+          <span class="daily-date"></span>
+          <span class="daily-status"></span>
+        </button>
         <label class="seed-field">Seed
           <input class="seed-input" name="seed" type="text" autocomplete="off" spellcheck="false" placeholder="random" maxlength="40" />
         </label>
@@ -62,7 +85,7 @@ export function titleScreen(opts: TitleOpts): HTMLElement {
   const start = (): void => opts.onNew(input?.value.trim() ?? '');
   root.querySelector('.new-button')?.addEventListener('click', start);
   root.querySelector('.continue-button')?.addEventListener('click', opts.onContinue);
-  root.querySelector('.daily-button')?.addEventListener('click', opts.onDaily);
+  bindDaily(root, opts.onDaily);
   input?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     // Swallow the keypress so it cannot also activate the node focused by the next screen.
