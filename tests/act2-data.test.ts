@@ -8,6 +8,8 @@ import {
   generateMap,
   pathAvoiding,
   reachableNodes,
+  type MapNode,
+  type NodeType,
   type RunMap,
 } from '../src/engine/map';
 import { rngInt, seedRng } from '../src/engine/rng';
@@ -59,12 +61,25 @@ function fightToWin(j: Journey): void {
   winFight(data, j, ctl.run, ctl.st);
 }
 
-/** Stand on the last floor before the boss and step onto it. */
+/** Walk a real route to the floor below the boss, then step onto the boss. */
 function enterBoss(j: Journey): void {
-  const below = j.map.floors[j.map.floors.length - 2][0];
-  j.visited = Array.from({ length: j.map.floors.length - 1 }, (_, i) => `${i + 1}-0`);
-  j.at = below.id;
-  expect(enterNode(data, j, j.map.floors[j.map.floors.length - 1][0].id)).toBe(true);
+  j.at = null;
+  j.visited = [];
+  for (let f = 1; f < j.map.floors.length; f++) {
+    const next: MapNode = reachableNodes(j.map, j.at)[0];
+    j.at = next.id;
+    j.visited.push(next.id);
+    if (next.type === 'fight' || next.type === 'elite') j.run.fights += 1;
+  }
+  expect(enterNode(data, j, reachableNodes(j.map, j.at)[0].id)).toBe(true);
+}
+
+/** Stand on the first tile, turned into `type`, as if the party had just walked in. */
+function park(j: Journey, type: NodeType): Journey {
+  j.map.floors[0][0].type = type;
+  j.at = '1-0';
+  j.visited = ['1-0'];
+  return j;
 }
 
 /** Map fingerprint: full node type plus exits. */
@@ -219,7 +234,7 @@ describe('two-act journey', () => {
     let j = newJourney(data, 'bell', undefined, { maxAct: 2 });
     j.act = 2;
     j.totalFloorsCleared = 12;
-    j.node = { nodeId: '1-0', kind: 'event', eventId: 'choirBell', picks: [] };
+    park(j, 'event').node = { nodeId: '1-0', kind: 'event', eventId: 'choirBell', picks: [] };
     expect(chooseEvent(data, j, 'strike')).toBe(true);
     expect(j.node).toMatchObject({ kind: 'fight', encounter: 'moteDrift', bonusOffers: 1 });
     j = reload(j);
@@ -308,15 +323,24 @@ describe('save shape and position checks', () => {
     patch(j);
     return load(j);
   };
-  const open = (node: object) => (j: Journey) =>
+  /** Open `node` on a tile of its own kind, so only the payload under test can be at fault. */
+  const open = (node: { kind: string; [k: string]: unknown }, tile?: NodeType) => (j: Journey) => {
+    const fallback = node.kind === 'reward' ? 'fight' : node.kind;
+    park(j, tile ?? (fallback as NodeType));
     Object.assign(j, { node: { nodeId: '1-0', picks: [], ...node } });
+  };
   const markup = '<img src=x onerror=alert(1)>';
   const interlude = { relicChoices: [], healedPct: 40, dreadReduced: 0 };
 
   it('loads the untouched base and every node the game opens', () => {
     expect(load(base())).not.toBeNull();
     const shop = newJourney(data, 'shape-shop');
-    shop.node = { nodeId: '1-0', picks: [], kind: 'shop', shop: makeShop(data, shop) };
+    park(shop, 'shop').node = {
+      nodeId: '1-0',
+      picks: [],
+      kind: 'shop',
+      shop: makeShop(data, shop),
+    };
     expect(load(shop)).not.toBeNull();
     shop.scrap = 500;
     expect(startRemoval(data, shop)).toBe(true);
@@ -349,7 +373,7 @@ describe('save shape and position checks', () => {
     ['Act II event in Act I', open({ kind: 'event', eventId: 'dreadMirror' })],
     ['Act II encounter in Act I', open({ kind: 'fight', encounter: 'moteDrift' })],
     ['boss encounter on a fight', open({ kind: 'fight', encounter: 'vaultWarden' })],
-    ['boss fight off the boss node', open({ kind: 'boss', encounter: data.tables.boss })],
+    ['boss fight off the boss node', open({ kind: 'boss', encounter: data.tables.boss }, 'fight')],
     ['event id on a shrine', open({ kind: 'shrine', eventId: 'sealedBerth' })],
     ['encounter on a shrine', open({ kind: 'shrine', encounter: 'swarmPack' })],
     ['premature interlude', open({ kind: 'interlude', interlude })],
@@ -420,6 +444,110 @@ describe('save shape and position checks', () => {
     j.node = node;
     expect(load(j)).toBeNull();
     expect(advanceToAct2(data, j)).toBe(false);
+  });
+});
+
+describe('a save must match the tile it stands on', () => {
+  const parked = (type: NodeType, node: object): Journey => {
+    const j = park(newJourney(data, 'tile', 3, { maxAct: 2 }), type);
+    return Object.assign(j, { node: { nodeId: '1-0', picks: [], ...node } });
+  };
+  const shrine = { kind: 'shrine' };
+
+  it('rejects a screen for another node or tile', () => {
+    expect(load(parked('shrine', shrine))).not.toBeNull();
+    expect(load(parked('shrine', { ...shrine, nodeId: 'nope' }))).toBeNull();
+    for (const tile of ['fight', 'elite', 'event', 'shop', 'boss'] as const)
+      expect(load(parked(tile, shrine)), tile).toBeNull();
+    const skipped = parked('shrine', shrine);
+    skipped.visited = [];
+    expect(load(skipped)).toBeNull();
+  });
+
+  it('ties an event fight to the choice that starts it', () => {
+    const fight = { kind: 'fight', eventId: 'sealedBerth', chosen: 'open' };
+    const event = data.events.find((e) => e.id === 'sealedBerth');
+    const effects = event?.choices.find((c) => c.id === 'open')?.effects ?? [];
+    const start = effects.find((e) => e.kind === 'fight');
+    const encounter = start?.kind === 'fight' ? start.encounter : '';
+    expect(load(parked('event', { ...fight, encounter }))).not.toBeNull();
+    expect(load(parked('event', { ...fight, encounter, chosen: undefined }))).toBeNull();
+    const other = data.tables.fight.early.find((w) => w.id !== encounter)?.id;
+    expect(load(parked('event', { ...fight, encounter: other }))).toBeNull();
+    const unfought = { kind: 'event', eventId: 'sealedBerth', chosen: 'open' };
+    expect(load(parked('event', unfought))).toBeNull();
+  });
+
+  it('refuses an interlude the route has not earned, on load and on the way out', () => {
+    const j = newJourney(data, 'early', 3, { maxAct: 2 });
+    enterNode(data, j, '1-0');
+    j.totalFloorsCleared = 1;
+    j.node = {
+      nodeId: '1-0',
+      kind: 'interlude',
+      picks: [],
+      interlude: { relicChoices: [], healedPct: 40, dreadReduced: 0 },
+    };
+    expect(load(j)).toBeNull();
+    expect(advanceToAct2(data, j)).toBe(false);
+
+    const unfought = newJourney(data, 'unfought', 3, { maxAct: 2 });
+    enterBoss(unfought);
+    fightToWin(unfought);
+    unfought.run.fights = 0;
+    expect(load(unfought)).toBeNull();
+    expect(advanceToAct2(data, unfought)).toBe(false);
+  });
+});
+
+describe('queued picks in older saves', () => {
+  const purge = (cards: number, picks: number): Journey => {
+    const j = park(newJourney(data, 'queue'), 'shrine');
+    j.run.deck = j.run.deck.slice(0, cards);
+    const queued = Array.from({ length: picks }, () => ({ kind: 'remove' as const }));
+    j.node = { nodeId: '1-0', kind: 'shrine', chosen: 'purge', picks: queued };
+    return j;
+  };
+
+  it('drops the removals that could never be resolved', () => {
+    const two = reload(purge(2, 2));
+    expect(two.node?.picks).toHaveLength(1);
+    expect(resolvePick(data, two, { iid: two.run.deck[0].iid })).toBe(true);
+    expect(leaveNode(two)).toBe(true);
+
+    const v1: Record<string, unknown> = { ...purge(1, 1), version: 1 };
+    for (const k of ['act', 'maxAct', 'totalFloorsCleared', 'actFloorCount']) delete v1[k];
+    const back = load(v1);
+    expect(back?.node?.picks).toEqual([]);
+    expect(back?.run.deck).toHaveLength(1);
+  });
+
+  it('drops an upgrade whose only card an earlier removal took', () => {
+    const j = park(newJourney(data, 'mixed'), 'shrine');
+    const card = upgradableCards(data, j)[0];
+    const rest = j.run.deck.find((c) => c !== card)!;
+    rest.cardId = data.upgrades[rest.cardId] ?? rest.cardId;
+    j.run.deck = [card, rest];
+    j.node = {
+      nodeId: '1-0',
+      kind: 'shrine',
+      chosen: 'purge',
+      picks: [{ kind: 'remove' }, { kind: 'upgrade' }],
+    };
+    expect(resolvePick(data, j, { iid: card.iid })).toBe(true);
+    expect(j.node.picks).toEqual([]);
+  });
+});
+
+describe('requested route lengths', () => {
+  it('saves and resumes a route longer than the generator picks', () => {
+    const j = newJourney(data, 'long', 16, { maxAct: 2 });
+    expect(reload(j).map.floors).toHaveLength(16);
+    enterBoss(j);
+    fightToWin(j);
+    const back = reload(j);
+    expect(advanceToAct2(data, back)).toBe(true);
+    expect(reload(back).map.floors).toHaveLength(16);
   });
 });
 

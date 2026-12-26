@@ -14,9 +14,9 @@ export const FIRST_ELITE_FLOOR_ACT2 = 3;
 /** The shortest map that can be built: an opening fight and the boss. */
 export const MIN_ROUTE_FLOORS = 2;
 
-/** A map length this game can build (short test routes included). */
+/** A map length this game can build: short test routes and longer requested ones included. */
 export const isFloorCount = (n: unknown): boolean =>
-  Number.isSafeInteger(n) && (n as number) >= MIN_ROUTE_FLOORS && (n as number) <= MAX_FLOORS;
+  Number.isSafeInteger(n) && (n as number) >= MIN_ROUTE_FLOORS;
 
 export interface MapNode {
   id: string;

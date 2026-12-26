@@ -5,7 +5,7 @@
 import type { ActDef, GameData } from '../data';
 import { isFloorCount, type MapNode, type NodeType } from '../engine/map';
 import { isCount } from './daily';
-import { upgradableCards } from './effects';
+import { bossBeaten, routeTaken } from './route';
 import type { Journey, NodeState, PendingPick } from './types';
 
 type Rec = Record<string, unknown>;
@@ -75,35 +75,49 @@ function validActs(j: Journey): boolean {
   if (j.act !== 1 && j.act !== 2) return false;
   if ((j.maxAct !== 1 && j.maxAct !== 2) || j.act > j.maxAct) return false;
   if (!isCount(j.totalFloorsCleared) || !optional(j.actFloorCount, isFloorCount)) return false;
+  // The requested length built the Act I map; Act II may override it on the way in.
+  if (j.act === 1 && !optional(j.actFloorCount, (n) => n === j.map.floors.length)) return false;
   if (j.node?.kind === 'interlude') return true; // checked with the interlude itself
   return j.act === 1 ? j.totalFloorsCleared === 0 : j.totalFloorsCleared > 0;
 }
 
-function onBossNode(j: Journey): boolean {
-  const boss = j.map.floors[j.map.floors.length - 1][0];
-  return boss.type === 'boss' && j.at === boss.id && j.node?.nodeId === boss.id;
+/** A fight an event choice started: that choice, on this tile, names this encounter. */
+function startsFight(act: ActDefLike, node: NodeState): boolean {
+  const event = act.events.find((e) => e.id === node.eventId);
+  const choice = event?.choices.find((c) => c.id === node.chosen);
+  return !!choice?.effects.some((f) => f.kind === 'fight' && f.encounter === node.encounter);
+}
+
+const startsAnyFight = (c: { effects?: { kind: string }[] }): boolean =>
+  !!c.effects?.some((f) => f.kind === 'fight');
+
+/** The screens a map tile can have open. */
+function fitsTile(tile: NodeType, node: NodeState): boolean {
+  switch (node.kind) {
+    case 'fight':
+      return tile === (node.eventId === undefined ? 'fight' : 'event');
+    case 'reward':
+      return tile === 'fight' || tile === 'elite' || tile === 'event';
+    case 'interlude':
+      return tile === 'boss';
+    default:
+      return tile === node.kind;
+  }
 }
 
 function validEncounter(data: GameData, act: ActDefLike, node: NodeState): boolean {
   const id = node.encounter;
   if (typeof id !== 'string' || !Object.hasOwn(data.encounters, id)) return false;
-  const { tables, events } = act;
   const inTable = (t: ActDef['tables']['fight']): boolean =>
     Object.values(t).some((band) => band.some((w) => w.id === id));
-  if (node.kind === 'boss') return id === tables.boss;
-  if (node.kind === 'elite') return inTable(tables.elite);
-  // A plain fight comes from the map or from an event choice.
-  return (
-    inTable(tables.fight) ||
-    events.some((e) =>
-      e.choices.some((c) => c.effects.some((f) => f.kind === 'fight' && f.encounter === id)),
-    )
-  );
+  if (node.kind === 'boss') return id === act.tables.boss;
+  if (node.kind === 'elite') return inTable(act.tables.elite);
+  return node.eventId === undefined ? inTable(act.tables.fight) : startsFight(act, node);
 }
 
 type ActDefLike = Pick<ActDef, 'tables' | 'events'>;
 
-function validPick(data: GameData, j: Journey, node: NodeState, pick: PendingPick): boolean {
+function validPick(data: GameData, node: NodeState, pick: PendingPick): boolean {
   if (!isRec(pick)) return false;
   const picking = (node.kind === 'event' || node.kind === 'shrine') && node.chosen !== undefined;
   switch (pick.kind) {
@@ -114,8 +128,6 @@ function validPick(data: GameData, j: Journey, node: NodeState, pick: PendingPic
         pick.cards.length > 0
       );
     case 'remove':
-      // The last card can never go, so such a pick could not be resolved.
-      if (j.run.deck.length <= 1 && !pick.cancellable) return false;
       if (node.kind === 'shop') return isCount(pick.price) && pick.cancellable === true;
       return picking && pick.price === undefined && pick.cancellable === undefined;
     case 'upgrade':
@@ -147,12 +159,10 @@ function validShop(data: GameData, shop: NodeState['shop']): boolean {
 function validInterlude(data: GameData, j: Journey, it: NodeState['interlude']): boolean {
   if (!isRec(it) || !Array.isArray(it.relicChoices)) return false;
   const { relicChoices: choices, pickedRelic: picked } = it;
-  const floors = new Set(j.visited.map((id) => id.split('-')[0])).size;
   return (
     j.act === 1 &&
     j.maxAct === 2 &&
-    onBossNode(j) &&
-    j.totalFloorsCleared === floors &&
+    bossBeaten(j) &&
     new Set(choices).size === choices.length &&
     choices.length <= 3 &&
     choices.every((r) => isRelic(data, r) && (r === picked || !j.relics.includes(r))) &&
@@ -166,7 +176,9 @@ function validInterlude(data: GameData, j: Journey, it: NodeState['interlude']):
 function validNode(data: GameData, j: Journey): boolean {
   const node = j.node;
   if (node === null) return true;
-  if (!isRec(node) || !isText(node.nodeId) || !Array.isArray(node.picks)) return false;
+  if (!isRec(node) || !Array.isArray(node.picks)) return false;
+  const tile = routeTaken(j)?.at(-1);
+  if (!tile || node.nodeId !== tile.id || !fitsTile(tile.type, node)) return false;
   const { kind } = node;
   const fight = kind === 'fight' || kind === 'elite' || kind === 'boss';
   const act = j.act === 2 ? data.act2 : data;
@@ -185,9 +197,8 @@ function validNode(data: GameData, j: Journey): boolean {
   const choices = kind === 'shrine' ? data.shrine : (event?.choices ?? []);
   if (!optional(node.chosen, (c) => choices.some((x) => x.id === c))) return false;
   if (!optional(node.result, isText)) return false;
-  if (!node.picks.every((p) => validPick(data, j, node, p))) return false;
-  const upgrades = node.picks.filter((p) => p.kind === 'upgrade').length;
-  if (upgrades > upgradableCards(data, j).length) return false;
+  // Picks with no card left to act on are pruned after loading, not rejected.
+  if (!node.picks.every((p) => validPick(data, node, p))) return false;
 
   switch (kind) {
     case 'fight':
@@ -195,14 +206,14 @@ function validNode(data: GameData, j: Journey): boolean {
     case 'boss':
       return (
         validEncounter(data, act, node) &&
-        (kind !== 'boss' || onBossNode(j)) &&
         optional(node.bonusOffers, isBonus) &&
         optional(node.bonusOfferSpecs, (specs) =>
           list(specs, (s) => isRec(s) && RARITIES.includes(s.rarity) && isBonus(s.offered)),
         )
       );
     case 'event':
-      return event !== undefined;
+      // A fight choice turns the screen into that fight at once.
+      return !!event && !choices.some((c) => c.id === node.chosen && startsAnyFight(c));
     case 'shop':
       return validShop(data, node.shop);
     case 'shrine':

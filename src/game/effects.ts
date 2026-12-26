@@ -54,6 +54,21 @@ export function canApply(data: GameData, j: Journey, effects: RunEffect[]): bool
   });
 }
 
+/**
+ * Drop mandatory picks that have no card left to act on, counting the queue in order. Such a pick
+ * can be neither resolved nor skipped (older saves queued them).
+ */
+export function pruneStuckPicks(data: GameData, j: Journey): void {
+  if (!j.node) return;
+  let removable = removableCount(j);
+  let upgradable = upgradableCards(data, j).length;
+  j.node.picks = j.node.picks.filter((p) => {
+    if (p.kind === 'upgrade') return upgradable-- > 0;
+    if (p.kind === 'remove' && !p.cancellable) return removable-- > 0;
+    return true;
+  });
+}
+
 export function removeCard(j: Journey, iid: number): boolean {
   const at = j.run.deck.findIndex((c) => c.iid === iid);
   if (at < 0 || !removableCount(j)) return false;

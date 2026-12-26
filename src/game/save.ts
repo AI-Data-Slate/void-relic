@@ -1,5 +1,6 @@
 import type { GameData } from '../data';
 import { isCount, isDateKey } from './daily';
+import { pruneStuckPicks } from './effects';
 import { validJourney } from './save-check';
 import { DEFAULT_MAX_ACT, type Journey } from './types';
 
@@ -66,6 +67,7 @@ export function loadJourney(data: GameData, s: Storage | null = store()): Journe
     if (ok && !j.run.stats) {
       j.run.stats = { damageDealt: 0, damageTaken: 0 };
     }
+    if (ok) pruneStuckPicks(data, j);
     return ok ? j : null;
   } catch {
     return null;

@@ -131,10 +131,12 @@ test('relic icons show in the run bar, the shop and a reward', async ({ page }) 
   j.at = nodeId;
   j.visited = [nodeId];
   j.scrap = 999;
+  j.map.floors[0][0].type = 'shop';
   j.node = { nodeId, picks: [], kind: 'shop', shop: makeShop(data, j) };
   await resume(page, JSON.stringify(j));
   await expect(page.locator('.relic-item svg.relic-icon').first()).toBeVisible();
 
+  j.map.floors[0][0].type = 'fight';
   j.node = { nodeId, picks: [], kind: 'reward', reward: { scrap: 10, relic: 'cinderTally' } };
   await resume(page, JSON.stringify(j));
   await expect(page.locator('.relic-found svg.relic-icon')).toBeVisible();

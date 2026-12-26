@@ -9,11 +9,13 @@ import {
   applyEffects,
   canApply,
   changeDread,
+  pruneStuckPicks,
   relicMod,
   removeCard,
   upgradeCard,
 } from './effects';
 import { makeReward } from './rewards';
+import { bossBeaten } from './route';
 import { finishRemoval, makeShop } from './shop';
 import { DEFAULT_MAX_ACT, STARTING_SCRAP, type FightTier, type Journey } from './types';
 
@@ -180,7 +182,7 @@ export function pickInterludeRelic(data: GameData, j: Journey, relicId: string):
 /** Leave the interlude for the foot of the Act II map. */
 export function advanceToAct2(data: GameData, j: Journey, floorCount?: number): boolean {
   if (j.status !== 'active' || j.node?.kind !== 'interlude' || !data.act2) return false;
-  if (j.act !== 1 || j.act >= j.maxAct) return false;
+  if (j.act !== 1 || j.act >= j.maxAct || !bossBeaten(j)) return false;
   const floors = floorCount ?? j.actFloorCount;
   if (floors !== undefined && !isFloorCount(floors)) return false;
   j.map = generateMap(j.seed, floors, 2);
@@ -242,6 +244,10 @@ export function resolvePick(data: GameData, j: Journey, arg: PickArg): boolean {
   } else if (pick.kind === 'upgrade' && arg.iid !== undefined) {
     ok = upgradeCard(data, j, arg.iid);
   }
-  if (ok) j.node.picks.shift();
+  if (ok) {
+    j.node.picks.shift();
+    // A removal can take the card a later pick needed.
+    pruneStuckPicks(data, j);
+  }
   return ok;
 }
