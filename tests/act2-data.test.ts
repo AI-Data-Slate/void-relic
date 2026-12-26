@@ -7,20 +7,26 @@ import {
   allNodes,
   generateMap,
   pathAvoiding,
+  reachableNodes,
   type RunMap,
 } from '../src/engine/map';
+import { rngInt, seedRng } from '../src/engine/rng';
+import { upgradableCards } from '../src/game/effects';
 import {
   advanceToAct2,
   chooseEvent,
+  chooseShrine,
   clearedFloors,
   enterNode,
   leaveNode,
   newJourney,
   pickInterludeRelic,
+  resolvePick,
   winFight,
 } from '../src/game/journey';
 import { relicSetup } from '../src/game/relics';
 import { SAVE_KEY, loadJourney } from '../src/game/save';
+import { buyCard, buyRelic, makeShop, startRemoval } from '../src/game/shop';
 import { DEFAULT_MAX_ACT, type Journey } from '../src/game/types';
 import { CombatController } from '../src/ui/combat/controller';
 import { opLines } from '../src/ui/combat/hud-info';
@@ -61,9 +67,9 @@ function enterBoss(j: Journey): void {
   expect(enterNode(data, j, j.map.floors[j.map.floors.length - 1][0].id)).toBe(true);
 }
 
-/** Compact map fingerprint: node type initial (second letter) plus exits. */
+/** Map fingerprint: full node type plus exits. */
 const print = (map: RunMap): string =>
-  map.floors.map((r) => r.map((n) => `${n.type[1]}${n.next.join('')}`).join(' ')).join('|');
+  map.floors.map((r) => r.map((n) => `${n.type}${n.next.join('')}`).join(' ')).join('|');
 
 describe('Act II map', () => {
   it('is deterministic and differs from the Act I map of the same seed', () => {
@@ -73,10 +79,10 @@ describe('Act II map', () => {
 
   it('leaves Act I seeds exactly as they were', () => {
     expect(print(generateMap('golden-act1-a'))).toBe(
-      'i0 i1 i12|v01 i01 i12|h0 v12 i2|v1 h0 i2|v01 i2 h1|h01 v01 v12|i01 h12 h12|i01 v2 i1|i1 i01 h12|v0 i12 h1|l01 i12 v12|i01 i02 i2|v0 v0 i12|h1 h1 h1|o',
+      'fight0 fight1 fight12|event01 fight01 fight12|shop0 event12 fight2|event1 shop0 fight2|event01 fight2 shop1|shop01 event01 event12|fight01 shop12 shrine12|fight01 event2 fight1|fight1 fight01 shop12|event0 fight12 shrine1|elite01 fight12 event12|fight01 fight02 fight2|event0 event0 fight12|shrine1 shrine1 shrine1|boss',
     );
     expect(print(generateMap('golden-act1-b'))).toBe(
-      'i01 i1 i12|i01 v02 i12|i01 v0 h12|i0 i02 v12|i01 v12 h12|h01 v2 l2|h01 i2 l2|h1 i01 i12|i01 i01 v2|l01 i12 i2|h01 v12 i2|i01 h2 v12|v1 h0 h12|h1 h1 h1|o',
+      'fight01 fight1 fight12|fight01 event02 fight12|fight01 event0 shop12|fight0 fight02 event12|fight01 event12 shrine12|shop01 event2 elite2|shop01 fight2 elite2|shrine1 fight01 fight12|fight01 fight01 event2|elite01 fight12 fight2|shop01 event12 fight2|fight01 shop2 event12|event1 shop0 shop12|shrine1 shrine1 shrine1|boss',
     );
   });
 
@@ -212,6 +218,7 @@ describe('two-act journey', () => {
   it('pays an event fight its own extra offer, across a reload', () => {
     let j = newJourney(data, 'bell', undefined, { maxAct: 2 });
     j.act = 2;
+    j.totalFloorsCleared = 12;
     j.node = { nodeId: '1-0', kind: 'event', eventId: 'choirBell', picks: [] };
     expect(chooseEvent(data, j, 'strike')).toBe(true);
     expect(j.node).toMatchObject({ kind: 'fight', encounter: 'moteDrift', bonusOffers: 1 });
@@ -228,6 +235,7 @@ describe('two-act journey', () => {
   it('opens, resolves and reloads an Act II event', () => {
     const j = newJourney(data, 'a2-event', undefined, { maxAct: 2 });
     j.act = 2;
+    j.totalFloorsCleared = 12;
     j.map = generateMap(j.seed, undefined, 2);
     const node = j.map.floors[0][0];
     node.type = 'event';
@@ -237,6 +245,181 @@ describe('two-act journey', () => {
     const choice = findEvent(data, id)?.choices.at(-1);
     expect(chooseEvent(data, j, choice?.id ?? '')).toBe(true);
     expect(reload(j).node).toMatchObject({ eventId: id, chosen: choice?.id });
+  });
+});
+
+describe('card picks never strand a run', () => {
+  const at = (eventId: string): Journey => {
+    const j = newJourney(data, 'picks', undefined, { maxAct: 2 });
+    j.node = { nodeId: '1-0', kind: 'event', eventId, picks: [] };
+    return j;
+  };
+  const upgradable = (j: Journey) => j.run.deck.filter((c) => data.upgrades[c.cardId]);
+
+  it('queues only as many upgrades as there are cards for', () => {
+    const j = at('dreadMirror');
+    j.run.deck = [upgradable(j)[0]];
+    expect(chooseEvent(data, j, 'gaze')).toBe(true);
+    expect(j.node?.picks).toEqual([{ kind: 'upgrade' }]);
+    expect(resolvePick(data, j, { iid: j.run.deck[0].iid })).toBe(true);
+    expect(leaveNode(j)).toBe(true);
+  });
+
+  it.each([
+    ['dreadMirror', 'gaze'],
+    ['maintenanceCradle', 'tune'],
+  ])('refuses %s/%s with nothing to upgrade', (event, choice) => {
+    const j = at(event);
+    for (const c of j.run.deck) c.cardId = data.upgrades[c.cardId] ?? c.cardId;
+    expect(chooseEvent(data, j, choice)).toBe(false);
+    expect(j.node?.chosen).toBeUndefined();
+    expect(j.run.dread).toBe(0);
+  });
+
+  it.each([
+    ['choirBell', 'mute'],
+    ['maintenanceCradle', 'strip'],
+  ])('refuses %s/%s on the last card', (event, choice) => {
+    const j = at(event);
+    j.run.deck = j.run.deck.slice(0, 1);
+    expect(chooseEvent(data, j, choice)).toBe(false);
+  });
+
+  it('keeps the last card at the shrine and in an already open pick', () => {
+    const j = newJourney(data, 'purge');
+    j.run.deck = j.run.deck.slice(0, 1);
+    j.node = { nodeId: '1-0', kind: 'shrine', picks: [] };
+    expect(chooseShrine(data, j, 'purge')).toBe(false);
+    j.node.picks.push({ kind: 'remove' });
+    expect(resolvePick(data, j, { iid: j.run.deck[0].iid })).toBe(false);
+    expect(j.run.deck).toHaveLength(1);
+  });
+});
+
+describe('save shape and position checks', () => {
+  /** A journey saved on its first fight: a real, loadable base to corrupt. */
+  const base = (): Journey => {
+    const j = newJourney(data, 'shape', 3, { maxAct: 2 });
+    enterNode(data, j, '1-0');
+    return j;
+  };
+  const corrupt = (patch: (j: Journey) => unknown): Journey | null => {
+    const j = base();
+    patch(j);
+    return load(j);
+  };
+  const open = (node: object) => (j: Journey) =>
+    Object.assign(j, { node: { nodeId: '1-0', picks: [], ...node } });
+  const markup = '<img src=x onerror=alert(1)>';
+  const interlude = { relicChoices: [], healedPct: 40, dreadReduced: 0 };
+
+  it('loads the untouched base and every node the game opens', () => {
+    expect(load(base())).not.toBeNull();
+    const shop = newJourney(data, 'shape-shop');
+    shop.node = { nodeId: '1-0', picks: [], kind: 'shop', shop: makeShop(data, shop) };
+    expect(load(shop)).not.toBeNull();
+    shop.scrap = 500;
+    expect(startRemoval(data, shop)).toBe(true);
+    expect(load(shop)).not.toBeNull();
+    const reward = base();
+    fightToWin(reward);
+    expect(reward.node?.kind).toBe('reward');
+    expect(load(reward)).not.toBeNull();
+    const event = base();
+    open({ kind: 'event', eventId: 'dreadMirror' })(event);
+    event.act = 2;
+    event.totalFloorsCleared = 3;
+    expect(chooseEvent(data, event, 'gaze')).toBe(true);
+    expect(load(event)).not.toBeNull();
+  });
+
+  it.each<[string, (j: Journey) => unknown]>([
+    ['missing shop', open({ kind: 'shop' })],
+    ['missing reward', open({ kind: 'reward' })],
+    ['markup reward scrap', open({ kind: 'reward', reward: { scrap: markup } })],
+    ['unknown reward relic', open({ kind: 'reward', reward: { scrap: 1, relic: 'ghost' } })],
+    [
+      'unknown offer card',
+      open({ kind: 'reward', reward: { scrap: 1 }, picks: [{ kind: 'offer', cards: ['ghost'] }] }),
+    ],
+    ['unknown pick', open({ kind: 'reward', reward: { scrap: 1 }, picks: [{ kind: 'ghost' }] })],
+    ['pick on a fight', (j) => j.node?.picks.push({ kind: 'upgrade' })],
+    ['pick before a choice', open({ kind: 'shrine', picks: [{ kind: 'upgrade' }] })],
+    ['unknown shop card', open({ kind: 'shop', shop: { line: '', relics: [], cards: [{}] } })],
+    ['Act II event in Act I', open({ kind: 'event', eventId: 'dreadMirror' })],
+    ['Act II encounter in Act I', open({ kind: 'fight', encounter: 'moteDrift' })],
+    ['boss encounter on a fight', open({ kind: 'fight', encounter: 'vaultWarden' })],
+    ['boss fight off the boss node', open({ kind: 'boss', encounter: data.tables.boss })],
+    ['event id on a shrine', open({ kind: 'shrine', eventId: 'sealedBerth' })],
+    ['encounter on a shrine', open({ kind: 'shrine', encounter: 'swarmPack' })],
+    ['premature interlude', open({ kind: 'interlude', interlude })],
+    ['one-floor route', (j) => Object.assign(j, { actFloorCount: 1 })],
+    ['oversized route', (j) => Object.assign(j, { actFloorCount: 1e9 })],
+    ['banked floors in Act I', (j) => Object.assign(j, { totalFloorsCleared: 4 })],
+    ['markup scrap', (j) => Object.assign(j, { scrap: markup })],
+    ['markup dread', (j) => Object.assign(j.run, { dread: markup })],
+    ['markup hero hp', (j) => Object.assign(j.run.heroes[0], { hp: markup })],
+    ['empty deck', (j) => (j.run.deck = [])],
+    ['position off the map', (j) => (j.at = '9-9')],
+    ['broken map', (j) => Object.assign(j.map.floors[0][0], { type: 'ghost' })],
+  ])('rejects %s', (_name, patch) => {
+    expect(corrupt(patch)).toBeNull();
+  });
+
+  it('loads every state random two-act runs pass through', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const j = newJourney(data, `walk-${i}`, undefined, { maxAct: 2 });
+      const rng = seedRng(`walk-${i}`);
+      const any = <T>(items: T[]): T => items[rngInt(rng, items.length)];
+      for (let step = 0; step < 300 && j.status === 'active'; step++) {
+        const node = j.node;
+        j.scrap += 20; // afford shop and event choices often
+        expect(load(j), `seed ${i}: ${JSON.stringify(node)}`).not.toBeNull();
+        seen.add(`${j.act}:${node?.kind ?? 'map'}:${node?.picks[0]?.kind ?? '-'}`);
+        const pick = node?.picks[0];
+        if (!node) enterNode(data, j, any(reachableNodes(j.map, j.at)).id);
+        else if (pick) {
+          if (pick.kind === 'offer') resolvePick(data, j, { cardId: any(pick.cards) });
+          else {
+            const cards = pick.kind === 'upgrade' ? upgradableCards(data, j) : (j.run.deck ?? []);
+            resolvePick(data, j, { iid: any(cards).iid });
+          }
+        } else if (node.kind === 'fight' || node.kind === 'elite' || node.kind === 'boss')
+          fightToWin(j);
+        else if (node.kind === 'interlude') {
+          pickInterludeRelic(data, j, any(node.interlude?.relicChoices ?? []));
+          expect(load(j)).not.toBeNull();
+          advanceToAct2(data, j);
+        } else if (node.kind === 'shop') {
+          if (rngInt(rng, 2)) buyCard(data, j, rngInt(rng, 5));
+          if (rngInt(rng, 2)) buyRelic(j, rngInt(rng, 2));
+          if (rngInt(rng, 3) === 0) startRemoval(data, j);
+          if (!j.node?.picks.length) leaveNode(j);
+        } else if (node.kind === 'shrine' && !node.chosen)
+          chooseShrine(data, j, any(data.shrine).id);
+        else if (node.kind === 'event' && !node.chosen)
+          chooseEvent(data, j, any(findEvent(data, node.eventId!)!.choices).id);
+        else leaveNode(j);
+      }
+      expect(j.status, `seed ${i}`).toBe('won');
+    }
+    for (const state of ['1:interlude:-', '2:reward:offer', '2:event:upgrade', '2:shop:remove'])
+      expect([...seen]).toContain(state);
+  });
+
+  it('allows one interlude only', () => {
+    const j = newJourney(data, 'once', 3, { maxAct: 2 });
+    enterBoss(j);
+    fightToWin(j);
+    const node = structuredClone(j.node);
+    expect(load(j)).not.toBeNull();
+    expect(advanceToAct2(data, j, 1)).toBe(false);
+    expect(j.act).toBe(1);
+    expect(advanceToAct2(data, j)).toBe(true);
+    j.node = node;
+    expect(load(j)).toBeNull();
+    expect(advanceToAct2(data, j)).toBe(false);
   });
 });
 

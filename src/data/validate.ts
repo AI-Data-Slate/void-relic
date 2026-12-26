@@ -190,12 +190,14 @@ function validateTables(
     if (tier === 'normal' && (has('elite') || has('boss')))
       problems.push(`${where}: '${id}' holds an elite/boss`);
     if (tier === 'elite' && !has('elite')) problems.push(`${where}: '${id}' has no elite enemy`);
+    if (tier === 'elite' && has('boss')) problems.push(`${where}: '${id}' holds a boss`);
     if (tier === 'boss' && !has('boss')) problems.push(`${where}: '${id}' has no boss enemy`);
   }
   // the act boss fights in two phases
   const phased = encounters[tables.boss]?.slots.some((s) => {
-    const next = content.enemies[s.enemy]?.nextPhase;
-    return next && content.enemies[next.enemy]?.tier === 'boss';
+    const first = content.enemies[s.enemy];
+    const next = first?.nextPhase;
+    return first?.tier === 'boss' && next && content.enemies[next.enemy]?.tier === 'boss';
   });
   if (!phased) problems.push(`${prefix}tables.boss: '${tables.boss}' needs a second boss phase`);
   for (const band of ['early', 'mid', 'late'] as const) {
@@ -210,6 +212,8 @@ function validateTables(
 /** Bands cover the floors below the boss contiguously. */
 function validateBands(bands: FloorBandDef[], rules: ActRules, problems: string[]): void {
   const { prefix, firstEliteFloor, minLastFloor } = rules;
+  if (bands.map((b) => b.band).join() !== 'early,mid,late')
+    problems.push(`${prefix}floor bands must be early, mid, late in that order`);
   let next = 1;
   for (const b of bands) {
     if (b.from !== next || b.to < b.from)

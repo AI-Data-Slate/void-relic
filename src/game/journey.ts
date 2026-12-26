@@ -1,12 +1,13 @@
 import { findEvent, type ActDef, type FloorBand, type GameData } from '../data';
 import { createRun, finishCombat } from '../engine/combat';
-import { generateMap, reachableNodes } from '../engine/map';
+import { generateMap, isFloorCount, reachableNodes } from '../engine/map';
 import { rngInt, rngNext } from '../engine/rng';
 import type { CombatState, RunState } from '../engine/types';
 import {
   addCard,
   addRelic,
   applyEffects,
+  canApply,
   changeDread,
   relicMod,
   removeCard,
@@ -179,7 +180,10 @@ export function pickInterludeRelic(data: GameData, j: Journey, relicId: string):
 /** Leave the interlude for the foot of the Act II map. */
 export function advanceToAct2(data: GameData, j: Journey, floorCount?: number): boolean {
   if (j.status !== 'active' || j.node?.kind !== 'interlude' || !data.act2) return false;
-  j.map = generateMap(j.seed, floorCount ?? j.actFloorCount, 2);
+  if (j.act !== 1 || j.act >= j.maxAct) return false;
+  const floors = floorCount ?? j.actFloorCount;
+  if (floors !== undefined && !isFloorCount(floors)) return false;
+  j.map = generateMap(j.seed, floors, 2);
   j.act = 2;
   j.at = null;
   j.visited = [];
@@ -198,6 +202,7 @@ export function chooseEvent(data: GameData, j: Journey, choiceId: string): boole
   const event = node?.eventId ? findEvent(data, node.eventId) : undefined;
   const choice = event?.choices.find((c) => c.id === choiceId);
   if (!node || !choice || node.chosen || j.scrap < (choice.minScrap ?? 0)) return false;
+  if (!canApply(data, j, choice.effects)) return false;
   node.chosen = choice.id;
   node.result = choice.result;
   applyEffects(data, j, node, choice.effects);
@@ -207,7 +212,7 @@ export function chooseEvent(data: GameData, j: Journey, choiceId: string): boole
 export function chooseShrine(data: GameData, j: Journey, optionId: string): boolean {
   const node = j.node;
   const option = data.shrine.find((o) => o.id === optionId);
-  if (!node || !option || node.chosen) return false;
+  if (!node || !option || node.chosen || !canApply(data, j, option.effects)) return false;
   node.chosen = option.id;
   node.result = option.text;
   applyEffects(data, j, node, option.effects);

@@ -1,4 +1,5 @@
 import { findEvent, type GameData } from '../../data';
+import { canApply } from '../../game/effects';
 import { chooseEvent } from '../../game/journey';
 import type { Journey } from '../../game/types';
 import { button, esc, h } from '../dom';
@@ -20,8 +21,9 @@ export function eventScreen(j: Journey, data: GameData, act: Act): HTMLElement {
         if (chooseEvent(data, j, c.id)) act.commit();
       });
       b.dataset.choice = c.id;
-      b.disabled = poor;
+      b.disabled = poor || !canApply(data, j, c.effects);
       if (poor) b.title = `Needs ${c.minScrap} scrap`;
+      else if (b.disabled) b.title = 'No card in the deck can take this';
       list.append(b);
     }
     panel.append(list);
