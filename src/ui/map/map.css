@@ -256,3 +256,35 @@
     scroll-behavior: auto;
   }
 }
+
+.map-act {
+  display: inline-block;
+  margin-right: 0.6rem;
+  padding: 0 0.45rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  border: 0.1rem solid var(--brass);
+  border-radius: 0.2rem;
+}
+
+/* Act II: verdigris accents over the same deck schematic. */
+.map-screen[data-act='2'] {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(91 194 184 / 16%), transparent 60%),
+    repeating-linear-gradient(118deg, #0d1413 0 3px, #0b100f 3px 6px);
+}
+
+.map-screen[data-act='2'] .map-act {
+  color: #5bc2b8;
+  border-color: #5bc2b8;
+  box-shadow: 0 0 0.6rem rgb(91 194 184 / 40%);
+}
+
+.map-screen[data-act='2'] .map-ship .hull {
+  stroke: #5bc2b8;
+}
+
+.map-screen[data-act='2'] .map-node.type-boss {
+  color: #9be3da;
+  box-shadow: 0 0 1rem rgb(91 194 184 / 45%);
+}

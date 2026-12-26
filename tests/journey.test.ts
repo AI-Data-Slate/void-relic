@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA as data } from '../src/data';
+import { TURN_LIMIT, endTurn } from '../src/engine/combat';
 import { reachableNodes } from '../src/engine/map';
 import { upgradableCards } from '../src/game/effects';
 import {
@@ -75,7 +76,7 @@ describe('journey', () => {
     expect(j.at).toBeNull();
     expect(j.run.deck).toHaveLength(14);
     expect(j.scrap).toBe(50);
-    expect(j).toMatchObject({ version: 2, act: 1, maxAct: 1, totalFloorsCleared: 0 });
+    expect(j).toMatchObject({ version: 2, act: 1, maxAct: 2, totalFloorsCleared: 0 });
     expect(j.run.heroes.map((h) => h.hp)).toEqual([72, 48, 30]);
     expect(enterNode(data, j, '5-1')).toBe(false);
     expect(enterNode(data, j, j.map.floors[0][0].id)).toBe(true);
@@ -114,6 +115,26 @@ describe('journey', () => {
     loseFight(j);
     expect(j.status).toBe('lost');
     expect(enterNode(data, j, j.map.floors[0][1].id)).toBe(false);
+  });
+
+  it('a turn-limit defeat is told apart from a party wipe', () => {
+    const lose = (reason?: string): Journey => {
+      const j = newJourney(data, 'lose');
+      enterNode(data, j, j.map.floors[0][0].id);
+      const ctl = new CombatController(
+        data.content,
+        data.encounters[j.node!.encounter!],
+        structuredClone(j.run),
+      );
+      if (reason) ctl.st.turn = TURN_LIMIT;
+      else for (const u of ctl.st.units) if (u.side === 'hero') u.downed = true;
+      endTurn(ctl.st);
+      expect(ctl.st.phase).toBe('lost');
+      loseFight(j, ctl.run, ctl.st);
+      return j;
+    };
+    expect(lose('turnLimit').timedOut).toBe(true);
+    expect(lose().timedOut).toBeUndefined();
   });
 
   it('events: choices need scrap, apply effects and queue pickers', () => {
@@ -263,6 +284,30 @@ describe('save / continue', () => {
     const back = loadFrom(j);
     expect(back).toEqual(j);
     expect(back.node?.shop).toEqual(j.node?.shop);
+  });
+
+  it.each([
+    { version: 1, floors: 2, maxAct: 1, fixture: 'short' },
+    { version: 2, floors: 2, maxAct: 1, fixture: 'short' },
+    { version: 2, floors: 2, maxAct: 2, fixture: 'short-act2' },
+    { version: 2, floors: 3, maxAct: 2, fixture: 'act2' },
+  ] as const)(
+    'marks an unmarked $fixture save (version $version) as that fixture',
+    ({ version, floors, maxAct, fixture }) => {
+      const store = new MemStore();
+      const j = newJourney(data, 'legacy', floors, { maxAct });
+      for (const h of j.run.heroes) h.maxHp = h.hp + 250;
+      const saved: Record<string, unknown> = { ...j, version };
+      if (version === 1) for (const k of ['act', 'maxAct', 'totalFloorsCleared']) delete saved[k];
+      store.setItem(SAVE_KEY, JSON.stringify(saved));
+      expect(loadJourney(data, store)).toMatchObject({ fixture, maxAct });
+    },
+  );
+
+  it('does not take a normal save for a fixture', () => {
+    const j = newJourney(data, 'normal', 2);
+    for (const h of j.run.heroes) h.maxHp = h.hp + 40;
+    expect(loadFrom(j).fixture).toBeUndefined();
   });
 
   it('drops finished, corrupt, stale and unknown-content saves', () => {

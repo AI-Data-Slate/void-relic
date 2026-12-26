@@ -22,7 +22,7 @@
 }
 
 .herald-frame {
-  width: min(30rem, 88vw);
+  width: min(30rem, 100%);
   margin: 0 auto;
 }
 

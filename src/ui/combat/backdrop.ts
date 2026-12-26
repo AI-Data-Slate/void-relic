@@ -1,5 +1,5 @@
 /**
- * Derelict ship bay, one static layered SVG (viewBox 1600×700, `xMidYMid slice`, so narrow
+ * Combat backdrops, one per act. Act I is the derelict ship bay, one static layered SVG (viewBox 1600×700, `xMidYMid slice`, so narrow
  * screens always keep the centre arch and wide ones keep both lineups).
  *
  * Reading order, back to front: far wall → recessed arch framing the central gap → curved ship
@@ -38,7 +38,11 @@ function torch(side: 'left' | 'right', cx: number): string {
     <path d="M${cx} 112 q-12 16 0 34 q12 -18 0 -34 Z" fill="#f4c46a"/></g>`;
 }
 
-export function backdropSvg(): string {
+export function backdropSvg(act: 1 | 2 = 1): string {
+  return act === 2 ? reliquaryCore() : derelictBay();
+}
+
+function derelictBay(): string {
   const ribs = [rib('l', 270, 0), rib('l', 420, 40), rib('r', 270, 0), rib('r', 420, 40)].join('');
   const archFar = `M650 ${HORIZON} V240 C650 150 740 100 800 70 C860 100 950 150 950 240 V${HORIZON} Z`;
   const archMid = `M610 ${HORIZON} V225 C610 125 720 70 800 34 C880 70 990 125 990 225 V${HORIZON} Z`;
@@ -84,5 +88,84 @@ export function backdropSvg(): string {
   <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd-pool)"/>
   <g fill="#7e211c" opacity="0.4"><path d="M300 560 q20 -16 46 -2 q-10 26 -40 18 Z"/><path d="M1180 620 q22 -12 40 4 q-6 20 -34 14 Z"/></g>
   <rect y="380" width="1600" height="320" fill="url(#bd-fog)"/>
+</svg>`;
+}
+
+/** A gothic rib snapped part-way up: two lengths of dark stone with a cold inner edge. */
+function brokenRib(side: 'l' | 'r', from: number, lift: number): string {
+  const x = (v: number): number => (side === 'l' ? v : 1600 - v);
+  const inner = side === 'l' ? 11 : -11;
+  const lower = `M${x(from)} ${HORIZON} C${x(from + 20)} 310 ${x(from + 45)} 250 ${x(from + 80)} 200`;
+  const upper = `M${x(from + 112)} 162 C${x(from + 160)} 105 ${x(from + 220 + lift)} 45 ${x(from + 290 + lift)} -10`;
+  return [lower, upper]
+    .map(
+      (d) =>
+        `<path d="${d}" fill="none" stroke="#060d0d" stroke-width="30"/><path d="${d}" fill="none" stroke="#5bc2b8" stroke-width="2" opacity="0.22" transform="translate(${inner} 0)"/>`,
+    )
+    .join('');
+}
+
+/** A containment ring hung from the vault roof, with its two chains. */
+function ring(cx: number, cy: number, rx: number, ry: number): string {
+  return `<path d="M${cx - rx * 0.7} 0 V${cy - ry * 0.7} M${cx + rx * 0.7} 0 V${cy - ry * 0.7}" stroke="#1d3a38" stroke-width="3" stroke-dasharray="10 5"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#060d0d" stroke-width="16"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#5bc2b8" stroke-width="2.5" opacity="0.5"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#295a55" stroke-width="10" stroke-dasharray="3 26"/>`;
+}
+
+/** A vertical conduit: dark sleeve, lit core. */
+function conduit(x: number): string {
+  return `<rect x="${x - 9}" width="18" height="${HORIZON}" fill="#081312"/>
+    <rect x="${x - 2}" width="4" height="${HORIZON}" fill="#5bc2b8" opacity="0.3"/>
+    <path d="M${x - 13} 96 h26 M${x - 13} 250 h26" stroke="#295a55" stroke-width="7"/>`;
+}
+
+/** The Reliquary Core: containment rings and broken ribs around a sealed verdigris gate. */
+function reliquaryCore(): string {
+  const ribs = [
+    brokenRib('l', 260, 0),
+    brokenRib('l', 410, 40),
+    brokenRib('r', 260, 0),
+    brokenRib('r', 410, 40),
+  ].join('');
+  const seams = [HORIZON + 40, HORIZON + 90, HORIZON + 160, HORIZON + 250]
+    .map((y) => `<path d="M0 ${y} H1600" stroke="#020606" stroke-width="3" opacity="0.6"/>`)
+    .join('');
+  const spokes = [400, 1200, 800, -100, 1700]
+    .map((x) => `<path d="M800 ${HORIZON} L${x} 700"/>`)
+    .join('');
+  return `<svg class="backdrop-svg" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bd2-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050b0c"/><stop offset="0.55" stop-color="#0e2221"/><stop offset="1" stop-color="#163230"/>
+    </linearGradient>
+    <linearGradient id="bd2-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#19322f"/><stop offset="0.3" stop-color="#0b1817"/><stop offset="1" stop-color="#030707"/>
+    </linearGradient>
+    <radialGradient id="bd2-core" cx="50%" cy="60%" r="60%">
+      <stop offset="0" stop-color="#5bc2b8" stop-opacity="0.75"/><stop offset="0.5" stop-color="#295a55"/><stop offset="1" stop-color="#0a1a19"/>
+    </radialGradient>
+    <radialGradient id="bd2-field"><stop offset="0" stop-color="#5f8f88" stop-opacity="0.8"/><stop offset="0.65" stop-color="#345f5a" stop-opacity="0.55"/><stop offset="1" stop-color="#345f5a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bd2-pool"><stop offset="0" stop-color="#5bc2b8" stop-opacity="0.34"/><stop offset="1" stop-color="#5bc2b8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="700" fill="url(#bd2-wall)"/>
+  ${[90, 210, 1390, 1510].map(conduit).join('')}
+  <g class="bd-arch">
+    <circle cx="800" cy="205" r="205" fill="#060f0f" stroke="#295a55" stroke-width="5"/>
+    <circle cx="800" cy="205" r="160" fill="url(#bd2-core)" stroke="#5bc2b8" stroke-width="2" opacity="0.9"/>
+    <path d="M800 45 V${HORIZON} M662 125 L938 285 M938 125 L662 285" stroke="#081514" stroke-width="12"/>
+    <circle cx="800" cy="205" r="52" fill="#081514" stroke="#5bc2b8" stroke-width="3"/>
+    <path d="M800 162 L823 205 L800 248 L777 205 Z" fill="#5bc2b8" opacity="0.7"/>
+  </g>
+  <g class="bd-rings">${ring(800, 96, 290, 42)}${ring(330, 92, 130, 30)}${ring(1270, 92, 130, 30)}</g>
+  <g class="bd-ribs">${ribs}</g>
+  <ellipse class="bd-field" cx="480" cy="330" rx="360" ry="185" fill="url(#bd2-field)"/>
+  <ellipse class="bd-field" cx="1220" cy="330" rx="320" ry="185" fill="url(#bd2-field)"/>
+  <path d="M0 ${HORIZON} H1600 V700 H0 Z" fill="url(#bd2-floor)"/>
+  <path d="M0 ${HORIZON} H1600" stroke="#5bc2b8" stroke-width="2" opacity="0.4"/>
+  <g class="bd-seams">${seams}<g stroke="#020606" stroke-width="2" opacity="0.35">${spokes}</g></g>
+  <ellipse cx="480" cy="${HORIZON + 22}" rx="330" ry="40" fill="url(#bd2-pool)"/>
+  <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd2-pool)"/>
+  <path d="M800 ${HORIZON} L770 430 L815 470 L780 560 L830 700" fill="none" stroke="#5bc2b8" stroke-width="3" opacity="0.35"/>
 </svg>`;
 }

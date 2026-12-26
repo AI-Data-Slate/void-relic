@@ -127,12 +127,23 @@ describe('save migration and validation', () => {
   };
 
   it('migrates v1 to v2 in Act I', () => {
+    expect(DEFAULT_MAX_ACT).toBe(2);
     expect(load(v1())).toMatchObject({
       version: 2,
       act: 1,
-      maxAct: DEFAULT_MAX_ACT,
+      maxAct: 2,
       totalFloorsCleared: 0,
     });
+  });
+
+  it('takes a migrated v1 run into the interlude after the Act I boss', () => {
+    const back = load(v1());
+    if (!back) throw new Error('v1 save did not load');
+    enterBoss(back);
+    fightToWin(back);
+    expect(back.status).toBe('active');
+    expect(back.node?.kind).toBe('interlude');
+    expect(reload(back).node?.kind).toBe('interlude');
   });
 
   it('rejects impossible act fields', () => {
@@ -180,7 +191,7 @@ describe('save migration and validation', () => {
 
 describe('two-act journey', () => {
   it('stops after Act I unless the run allows Act II', () => {
-    const j = newJourney(data, 'one-act', 3);
+    const j = newJourney(data, 'one-act', 3, { maxAct: 1 });
     enterBoss(j);
     fightToWin(j);
     expect(j.status).toBe('won');

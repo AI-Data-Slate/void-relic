@@ -231,3 +231,94 @@
   justify-self: center;
   padding: 0.5rem 2rem;
 }
+
+/* Vault Breach: the interlude between acts. */
+.interlude-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.interlude-recovery li {
+  padding: 0.35rem 0.8rem;
+  border: 0.12rem solid var(--rust);
+  border-radius: var(--frame-radius);
+}
+
+.interlude-relics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.8rem;
+}
+
+.interlude-relic {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--bone);
+  background: rgb(26 22 19);
+  border: 0.14rem solid var(--brass);
+  border-radius: var(--frame-radius);
+  cursor: pointer;
+}
+
+.interlude-relic .relic-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: #5bc2b8;
+}
+
+.interlude-relic b {
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.interlude-relic i {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+.interlude-relic:disabled {
+  cursor: default;
+}
+
+.interlude-relic:disabled[aria-pressed='false'] {
+  opacity: 0.45;
+}
+
+.interlude-relic[aria-pressed='true'] {
+  border-color: #5bc2b8;
+  box-shadow: 0 0 1rem rgb(91 194 184 / 55%);
+}
+
+.interlude-relic:hover:not(:disabled),
+.interlude-relic:focus-visible {
+  outline: 0.2rem solid var(--torch);
+  outline-offset: 0.15rem;
+}
+
+.interlude-screen .continue {
+  min-height: 44px;
+}
+
+.interlude-screen .continue:disabled {
+  filter: saturate(0.2) brightness(0.7);
+  cursor: not-allowed;
+}
+
+@media (max-width: 40rem) {
+  .interlude-screen .continue {
+    justify-self: stretch;
+    text-align: center;
+  }
+}

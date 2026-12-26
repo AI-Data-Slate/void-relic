@@ -1,5 +1,6 @@
 import { GAME_DATA, type GameData } from '../data';
 import type { CombatState } from '../engine';
+import { generateMap } from '../engine/map';
 import { dailyDateKey, dailySeed, recordDailyRun } from '../game/daily';
 import { chooseRandomSeed } from '../game/seed';
 import {
@@ -12,12 +13,13 @@ import {
 } from '../game/journey';
 import { relicSetup } from '../game/relics';
 import { loadJourney, saveJourney } from '../game/save';
-import type { Journey } from '../game/types';
+import type { Fixture, Journey } from '../game/types';
 import { CombatController } from './combat/controller';
 import { mountCombat, type CombatScreen } from './combat/screen';
 import { mapScreen } from './map/map';
 import { eventScreen } from './nodes/event';
 import type { Act } from './nodes/frame';
+import { interludeScreen } from './nodes/interlude';
 import { rewardScreen } from './nodes/reward';
 import { shopScreen } from './nodes/shop';
 import { shrineScreen } from './nodes/shrine';
@@ -29,21 +31,32 @@ import { endingScreen, summaryScreen, type EndingStep } from './endings';
 export function startApp(
   mount: HTMLElement,
   data: GameData = GAME_DATA,
-  opts: { short?: boolean } = {},
+  opts: { route?: Fixture } = {},
 ): void {
   let j: Journey | null = null;
   let combat: CombatScreen | undefined;
   let endStep: EndingStep = 'reveal';
-  const floorCount = opts.short ? 2 : undefined;
+  const { route } = opts;
 
   /**
-   * Debug route: short map and a boosted loadout so a seeded fight-to-boss run fits an e2e test.
+   * Debug routes: short maps and a boosted loadout so a seeded fight-to-boss run fits an e2e test.
    * A Daily Voyage always plays by the normal rules, so the URL cannot change its challenge.
    */
   function makeJourney(seed: string, mode?: Pick<Journey, 'mode' | 'dailyDate'>): Journey {
-    const fixture = opts.short && mode?.mode !== 'daily';
-    const run = newJourney(data, seed, fixture ? floorCount : undefined, mode);
+    const fixture = mode?.mode === 'daily' ? undefined : route;
+    const floors = fixture === 'act2' ? 3 : 2;
+    const run = fixture
+      ? newJourney(data, seed, floors, { ...mode, maxAct: fixture === 'short' ? 1 : 2 })
+      : newJourney(data, seed, undefined, mode);
+    if (fixture === 'act2') {
+      run.act = 2;
+      run.totalFloorsCleared = floors;
+      run.map = generateMap(seed, floors, 2);
+      // An Act II event is always on the way to the boss.
+      for (const node of run.map.floors[1]) node.type = 'event';
+    }
     if (fixture) {
+      run.fixture = fixture;
       run.relics = [
         'emberLantern',
         'crackedOptic',
@@ -126,8 +139,8 @@ export function startApp(
     // The fight works on a copy: reloading mid-fight replays it from the saved pre-fight state.
     const setup = (st: CombatState): void => {
       relicSetup(data, run)(st);
-      // Debug route only: a strong opening loadout keeps the shortened run winnable.
-      if (opts.short && run.mode !== 'daily') {
+      // Fixtures only: a strong opening loadout keeps the shortened run winnable.
+      if (run.fixture) {
         for (const u of st.units) {
           if (u.side === 'hero') u.statuses.strength = (u.statuses.strength ?? 0) + 12;
         }
@@ -138,6 +151,7 @@ export function startApp(
       combat?.destroy();
       combat = mountCombat(mount, ctl, () => undefined, {
         continueLabel: 'Continue',
+        act: run.act,
         relics: run.relics.flatMap((id) => data.relics.find((r) => r.id === id) ?? []),
         onFinish: (won) => {
           if (won) winFight(data, run, ctl.run, ctl.st);
@@ -197,6 +211,8 @@ export function startApp(
         return show(shrineScreen(j, data, act));
       case 'reward':
         return show(rewardScreen(j, data, act));
+      case 'interlude':
+        return show(interludeScreen(j, data, act));
     }
   }
 

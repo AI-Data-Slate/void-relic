@@ -539,6 +539,11 @@ function handleBleed(st: CombatState): void {
 
 // ---- status lifecycle -----------------------------------------------------
 
+/** The fight was lost to the turn limit, not to a party wipe. */
+export function timedOut(st: CombatState): boolean {
+  return st.log.some((e) => e.type === 'lose' && e.reason === 'turnLimit');
+}
+
 /** Strength/Vulnerable/Weak/Corrode lose one stack at the end of each full round (after enemies act). */
 const ROUND_STATUSES: StatusId[] = ['strength', 'vulnerable', 'weak', 'corrode'];
 
