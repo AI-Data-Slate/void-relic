@@ -4,8 +4,9 @@ import {
   cardCost,
   evalValue,
   heroFor,
+  playEncounterCard,
   playFailure,
-  type CardDef,
+  seedRng,
   type CardInstance,
   type CombatState,
   type Op,
@@ -127,32 +128,72 @@ function damageValue(op: Extract<Op, { op: 'damage' }>, c: Ctx): number {
     let v = dealt;
     if (hp <= 0) {
       v += 4 + foeThreatValue(t) * 0.5;
-      if (foes(c.st).length > 1) v += relicValue(c, 'onEnemyDeath');
     }
     total += v * share;
   }
   return total;
 }
 
-type RelicKind = NonNullable<CombatState['relics']>[number]['trigger'];
+/**
+ * The board after playing `card`, on a copy. The copy's RNG is re-seeded so the bot cannot
+ * peek at the real random targets or draws.
+ */
+function probe(
+  st: CombatState,
+  card: CardInstance,
+  targetId: string | undefined,
+  relics: CombatState['relics'],
+): CombatState {
+  const { content, ...rest } = st;
+  const copy: CombatState = {
+    ...structuredClone({ ...rest, log: [], relics }),
+    content,
+    rng: seedRng('bot-probe'),
+  };
+  playEncounterCard(copy, card, targetId);
+  return copy;
+}
 
-/** What the party's relics would pay out if this play set off `kind` now. */
-function relicValue(c: Ctx, kind: RelicKind, card?: { def: CardDef; cost: number }): number {
-  let v = 0;
-  for (const r of c.st.relics ?? []) {
-    if (r.trigger !== kind) continue;
-    if (r.owner && r.owner !== c.actor.defId) continue;
-    if (r.cardRange && r.cardRange !== card?.def.range) continue;
-    if (r.minCost !== undefined && (card?.cost ?? 0) < r.minCost) continue;
-    const state = c.st.relicState?.[r.id];
-    if (r.perTurn !== undefined && (state?.turnFires ?? 0) >= r.perTurn) continue;
-    if (((state?.turnMatches ?? 0) + 1) % (r.every ?? 1) !== 0) continue;
-    for (const op of r.ops) {
-      // A kill payoff that itself kills is not chased: relics never set off other relics.
-      if (kind === 'onEnemyDeath' && op.op === 'damage') continue;
-      const spread = 'target' in op && op.target === 'randomFoe' ? foes(c.st).length || 1 : 1;
-      v += opValue(op, { ...c, target: undefined }) / spread;
+/**
+ * What the party's relics pay out for this play: the engine plays the card with and without
+ * them and the difference is scored. Trigger order, per-turn counters, nested-relic and
+ * fight-over suppression and boss phase changes are therefore exactly the engine's.
+ */
+function relicValue(c: Ctx, card: CardInstance): number {
+  const { st, target } = c;
+  if (!st.relics?.length) return 0;
+  const on = probe(st, card, target?.id, st.relics);
+  if (!on.log.some((e) => e.type === 'relic')) return 0;
+  const off = probe(st, card, target?.id, []);
+  const energyLeft = off.energy;
+
+  let v = (on.energy - off.energy) * 3.5;
+  v += (on.hand.length - off.hand.length) * (energyLeft >= 1 ? 3.2 : 0.8);
+  v += (off.dread - on.dread) * (st.dread >= 25 ? 0.25 : 0.05);
+
+  for (const before of st.units) {
+    const a = on.units.find((u) => u.id === before.id);
+    const b = off.units.find((u) => u.id === before.id);
+    if (!a || !b) continue;
+    if (before.side === 'enemy') {
+      // A boss that changed phase was felled: its new HP bar is not damage undone.
+      const gone = (u: Unit) => u.dead || u.defId !== before.defId;
+      v += (gone(b) ? 0 : b.hp) - (gone(a) ? 0 : a.hp);
+      if (gone(a)) {
+        if (!gone(b)) v += 4 + foeThreatValue(before) * 0.5;
+        continue;
+      }
+      v += (b.block - a.block) * 0.25;
+      v += Math.max(0, (a.statuses.vulnerable ?? 0) - (b.statuses.vulnerable ?? 0)) * 3.5;
+      continue;
     }
+    const block = a.block - b.block;
+    const useful = Math.min(block, Math.max(0, (c.threat[before.id] ?? 0) - b.block));
+    v += block > 0 ? useful + (block - useful) * 0.05 : 0;
+    const healed = a.hp - b.hp;
+    v += healed > 0 ? healed * (0.7 + 0.9 * (1 - b.hp / b.maxHp)) : healed;
+    const strength = (a.statuses.strength ?? 0) - (b.statuses.strength ?? 0);
+    v += strength * (Math.min(c.attackers[before.defId] ?? 0, 2) * 1.5 + 1.0);
   }
   return v * RELIC_WEIGHT;
 }
@@ -220,7 +261,7 @@ function opValue(op: Op, c: Ctx): number {
       const add = evalValue(actor, c.x, op.amount);
       const t = unitsFor(op.target, c)[0] ?? actor;
       let pen = add * 2 * (1 + t.heat / OVERHEAT_LIMIT);
-      if (t.heat + add >= OVERHEAT_LIMIT) pen += 22 - relicValue(c, 'onOverheat');
+      if (t.heat + add >= OVERHEAT_LIMIT) pen += 22;
       return -pen;
     }
     case 'clearHeat':
@@ -271,10 +312,8 @@ export function scoreOption(
     const t3 = def.power.ops.reduce((s, op) => s + opValue(op, { ...c, target: undefined }), 0);
     v += t3 * (def.power.trigger === 'turnStart' ? 3 : 1.5);
   }
-  if (def.exhaust) v += relicValue(c, 'onExhaust') - 1.5;
-  v += relicValue(c, 'onCardPlay', { def, cost });
-  if (def.ops.some((o) => o.op === 'dread' && o.amount > 0)) v += relicValue(c, 'onDreadGain');
-  return v;
+  if (def.exhaust) v -= 1.5;
+  return v + relicValue(c, card);
 }
 
 export interface Pick {

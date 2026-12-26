@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { SAVE_KEY } from '../src/game/save';
+import { backdropSvg } from '../src/ui/combat/backdrop';
 import { result } from './combat-helpers';
 
 /**
@@ -63,18 +65,47 @@ async function enter(page: Page, type: 'fight' | 'boss' | 'event'): Promise<void
   await expect(page.locator(type === 'event' ? '[data-node="event"]' : '.combat')).toBeVisible();
 }
 
-/** Every unit on stage wears its shipped puppet, not the generated silhouette. */
+/** The repository's copy of a shipped puppet: what the deployed file and the DOM must match. */
+function artSource(id: string): string {
+  return readFileSync(`public/art/${id}.svg`, 'utf8');
+}
+
+const ART_SOURCES = Object.fromEntries(ART.map((id) => [id, artSource(id)]));
+
+/**
+ * Every unit on stage wears the puppet of its own definition. Both sides go through the same
+ * HTML parser, so the comparison is of markup identity, not of "some SVG is there".
+ */
 async function expectShippedArt(page: Page): Promise<void> {
-  const units = page.locator('.stage .unit:not(.dead)');
   await expect
     .poll(async () =>
-      units.evaluateAll((els) =>
-        els
-          .filter((el) => !el.querySelector('.puppet svg:not(.placeholder)'))
-          .map((el) => (el as HTMLElement).dataset.def),
-      ),
+      page.locator('.stage .unit:not(.dead)').evaluateAll((els, sources) => {
+        const parse = (html: string) => {
+          const box = document.createElement('div');
+          box.innerHTML = html;
+          return box.innerHTML;
+        };
+        return els
+          .filter((el) => {
+            const source = sources[(el as HTMLElement).dataset.def ?? ''];
+            return !source || el.querySelector('.puppet')?.innerHTML !== parse(source);
+          })
+          .map((el) => (el as HTMLElement).dataset.def);
+      }, ART_SOURCES),
     )
     .toEqual([]);
+}
+
+/** The backdrop on stage is the Reliquary Core's, not merely some backdrop. */
+async function expectReliquaryBackdrop(page: Page): Promise<void> {
+  const backdrop = page.locator('.combat .backdrop');
+  await expect(backdrop.locator('svg')).toBeVisible();
+  const matches = await backdrop.evaluate((el, source) => {
+    const box = document.createElement('div');
+    box.innerHTML = source;
+    return el.innerHTML === box.innerHTML;
+  }, backdropSvg(2));
+  expect(matches, 'Act II backdrop').toBe(true);
 }
 
 /** Play the open fight to the result card. `beforeStep` sees the board before each action. */
@@ -151,7 +182,7 @@ for (const vp of [
 
     await enter(page, 'fight');
     await expect(page.locator('.combat')).toHaveAttribute('data-act', '2');
-    await expect(page.locator('.combat .backdrop svg')).toBeVisible();
+    await expectReliquaryBackdrop(page);
     await expectShippedArt(page);
     // Pass turns until an enemy telegraphs Dread; the boosted fixture party can afford it.
     const dread = page.locator('.unit.enemy .chip', { hasText: DREAD_CHIP });
@@ -167,6 +198,7 @@ for (const vp of [
     await enter(page, 'boss');
     const boss = page.locator('.unit.enemy[data-def="archivistChoir"]');
     await expect(boss).toBeVisible();
+    await expectReliquaryBackdrop(page);
     await expectShippedArt(page);
     const uid = await boss.getAttribute('data-uid');
     let transformed = false;
@@ -245,12 +277,16 @@ test('all 21 SVG puppets are served under the base path', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Void Relic' })).toBeVisible();
   expect(new Set(ART).size).toBe(21);
+  expect(new Set(Object.values(ART_SOURCES)).size, 'no two units share art').toBe(21);
   for (const id of ART) {
     const url = new URL(`art/${id}.svg`, page.url()).toString();
     const res = await page.request.get(url);
     expect(res.status(), url).toBe(200);
-    // A static host may answer a missing file with the index page, so the body has to be SVG.
-    expect(await res.text(), url).toMatch(/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i);
+    // A static host may answer a missing file with the index page, so the body has to be SVG,
+    // and this unit's SVG rather than a sibling's.
+    const body = await res.text();
+    expect(body, url).toMatch(/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i);
+    expect(body, url).toBe(artSource(id));
   }
   expect(errors).toEqual([]);
 });
