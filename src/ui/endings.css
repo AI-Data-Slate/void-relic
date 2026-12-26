@@ -101,8 +101,119 @@
 }
 
 .summary-deck .card-tile {
+  position: relative;
   width: 6.4rem;
   font-size: 0.68rem;
+}
+
+/* Sits on the corner above the tile, clear of the card name; the deck gap makes room for it. */
+.summary-card .summary-deck {
+  gap: 0.9rem 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.deck-count {
+  position: absolute;
+  bottom: calc(100% - 0.3rem);
+  right: -0.3rem;
+  padding: 0.05rem 0.35rem;
+  border: 0.1rem solid var(--brass);
+  border-radius: var(--frame-radius);
+  background: var(--ink);
+  color: var(--bone);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.summary-mode {
+  justify-self: center;
+  margin: 0;
+  padding: 0.15rem 0.8rem;
+  border: 0.12rem solid var(--rust);
+  border-radius: var(--frame-radius);
+  font-weight: 700;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.summary-actions .begin-button {
+  min-height: 2.9rem;
+  padding: 0.5rem 1.1rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* `.end-card` centres its children; these need the full width to lay out in columns. */
+.summary-card .summary-stats,
+.summary-card .summary-relics {
+  justify-self: stretch;
+}
+
+.summary-card .summary-stats dd {
+  color: var(--ink);
+}
+
+.summary-stats dd[data-testid='summary-seed'] {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.summary-relics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.summary-relics li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 0.1rem solid rgb(138 69 43 / 60%);
+}
+
+.summary-relics .relic-icon {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+.summary-relics b,
+.summary-relics small {
+  display: block;
+}
+
+.summary-none {
+  margin: 0;
+}
+
+.summary-curve {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 3.5rem));
+  justify-content: center;
+  align-items: end;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-curve li {
+  display: grid;
+  justify-items: center;
+}
+
+.curve-bar {
+  width: 100%;
+  background: var(--rust);
 }
 
 @media (prefers-reduced-motion: reduce) {

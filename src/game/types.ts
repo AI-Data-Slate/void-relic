@@ -47,6 +47,12 @@ export interface Journey {
   /** The node screen in progress; null = the party is on the map. */
   node: NodeState | null;
   status: 'active' | 'won' | 'lost';
+  /** Absent means a standard run. */
+  mode?: 'standard' | 'daily';
+  /** UTC `YYYY-MM-DD` of the Daily Voyage this run belongs to. */
+  dailyDate?: string;
+  /** Floors cleared in earlier acts. */
+  totalFloorsCleared?: number;
 }
 
 export const STARTING_SCRAP = 50;

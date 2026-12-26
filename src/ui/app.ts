@@ -1,7 +1,15 @@
 import { GAME_DATA, type GameData } from '../data';
 import type { CombatState } from '../engine';
+import { dailyDateKey, dailySeed, recordDailyRun } from '../game/daily';
 import { chooseRandomSeed } from '../game/seed';
-import { enterNode, leaveNode, loseFight, newJourney, winFight } from '../game/journey';
+import {
+  clearedFloors,
+  enterNode,
+  leaveNode,
+  loseFight,
+  newJourney,
+  winFight,
+} from '../game/journey';
 import { relicSetup } from '../game/relics';
 import { clearSave, loadJourney, saveJourney } from '../game/save';
 import type { Journey } from '../game/types';
@@ -29,8 +37,8 @@ export function startApp(
   const floorCount = opts.short ? 2 : undefined;
 
   /** Debug route: short map and a boosted loadout so a seeded fight-to-boss run fits an e2e test. */
-  function makeJourney(seed: string): Journey {
-    const run = newJourney(data, seed, floorCount);
+  function makeJourney(seed: string, mode?: Pick<Journey, 'mode' | 'dailyDate'>): Journey {
+    const run = newJourney(data, seed, floorCount, mode);
     if (opts.short) {
       run.relics = [
         'emberLantern',
@@ -58,6 +66,17 @@ export function startApp(
     },
   };
 
+  function begin(seed: string, mode?: Pick<Journey, 'mode' | 'dailyDate'>): void {
+    j = makeJourney(seed, mode);
+    endStep = 'reveal';
+    act.commit();
+  }
+
+  function beginDaily(): void {
+    const now = new Date();
+    begin(dailySeed(now), { mode: 'daily', dailyDate: dailyDateKey(now) });
+  }
+
   function show(el: HTMLElement): void {
     combat?.destroy();
     combat = undefined;
@@ -71,10 +90,8 @@ export function startApp(
     show(
       titleScreen({
         hasSave: loadJourney(data) !== null,
-        onNew: (seed) => {
-          j = makeJourney(seed || chooseRandomSeed());
-          act.commit();
-        },
+        onNew: (seed) => begin(seed || chooseRandomSeed()),
+        onDaily: beginDaily,
         onContinue: () => {
           j = loadJourney(data);
           if (j) render();
@@ -119,6 +136,16 @@ export function startApp(
 
   function ending(run: Journey): void {
     clearSave();
+    // Idempotent: the reveal and the summary both pass through here.
+    if (run.mode === 'daily' && run.dailyDate) {
+      recordDailyRun(run.dailyDate, {
+        outcome: run.status === 'won' ? 'won' : 'lost',
+        act: 1,
+        floors: clearedFloors(run),
+        damageDealt: run.run.stats.damageDealt,
+        seed: run.seed,
+      });
+    }
     const opts = {
       data,
       journey: run,
@@ -127,11 +154,10 @@ export function startApp(
         endStep = 'summary';
         ending(run);
       },
-      onNewRun: (seed: string) => {
-        j = makeJourney(seed);
-        endStep = 'reveal';
-        act.commit();
-      },
+      // Replaying a daily seed stays that day's Daily Voyage.
+      onNewRun: (seed: string) => begin(seed, { mode: run.mode, dailyDate: run.dailyDate }),
+      onNewRandom: () => begin(chooseRandomSeed()),
+      onDaily: beginDaily,
     };
     show(endStep === 'summary' ? summaryScreen(opts) : endingScreen(opts));
   }

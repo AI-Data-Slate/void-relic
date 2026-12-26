@@ -1,3 +1,4 @@
+import { dailyDateKey, todayDailyRecord } from '../game/daily';
 import { gritDefs } from './theme/defs';
 import { STRINGS } from '../data/strings';
 import { soundToggle } from './audio/toggle';
@@ -8,6 +9,19 @@ export interface TitleOpts {
   /** Start a new run; `seed` is empty when the player left the field blank. */
   onNew(seed: string): void;
   onContinue(): void;
+  /** Start today's (UTC) Daily Voyage. */
+  onDaily(): void;
+}
+
+function dailyButton(): string {
+  const today = new Date();
+  const outcome = todayDailyRecord(today)?.outcome;
+  const status = outcome === 'won' ? 'Cleared' : outcome === 'lost' ? 'Fallen' : 'Unplayed';
+  return `<button class="begin-button daily-button" type="button">
+          <span class="daily-name">Daily Voyage</span>
+          <span class="daily-date">${dailyDateKey(today)}</span>
+          <span class="daily-status" data-status="${status.toLowerCase()}">${status}</span>
+        </button>`;
 }
 
 export function titleScreen(opts: TitleOpts): HTMLElement {
@@ -33,6 +47,7 @@ export function titleScreen(opts: TitleOpts): HTMLElement {
       <div class="title-actions">
         ${opts.hasSave ? '<button class="begin-button continue-button" type="button">Continue</button>' : ''}
         <button class="begin-button new-button" type="button">${STRINGS.beginRun}</button>
+        ${dailyButton()}
         <label class="seed-field">Seed
           <input class="seed-input" name="seed" type="text" autocomplete="off" spellcheck="false" placeholder="random" maxlength="40" />
         </label>
@@ -47,6 +62,7 @@ export function titleScreen(opts: TitleOpts): HTMLElement {
   const start = (): void => opts.onNew(input?.value.trim() ?? '');
   root.querySelector('.new-button')?.addEventListener('click', start);
   root.querySelector('.continue-button')?.addEventListener('click', opts.onContinue);
+  root.querySelector('.daily-button')?.addEventListener('click', opts.onDaily);
   input?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     // Swallow the keypress so it cannot also activate the node focused by the next screen.

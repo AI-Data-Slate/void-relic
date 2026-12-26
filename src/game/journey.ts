@@ -8,8 +8,21 @@ import { makeReward } from './rewards';
 import { finishRemoval, makeShop } from './shop';
 import { STARTING_SCRAP, type FightTier, type Journey } from './types';
 
-export function newJourney(data: GameData, seed: string, floorCount?: number): Journey {
+/** Floors the party has stood on, across acts. The summary and the daily ledger both use this. */
+export function clearedFloors(j: Journey): number {
+  return (
+    (j.totalFloorsCleared ?? 0) + new Set(j.visited.map((id) => Number(id.split('-')[0]))).size
+  );
+}
+
+export function newJourney(
+  data: GameData,
+  seed: string,
+  floorCount?: number,
+  opts: Pick<Journey, 'mode' | 'dailyDate'> = {},
+): Journey {
   return {
+    ...opts,
     version: 1,
     seed,
     map: generateMap(seed, floorCount),
