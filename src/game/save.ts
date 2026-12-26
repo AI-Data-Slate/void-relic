@@ -39,6 +39,17 @@ function migrate(j: Journey): void {
   j.totalFloorsCleared = 0;
 }
 
+/**
+ * Fixture saves written before the marker existed. Only a fixture adds 250 max HP to every hero, so
+ * the save identifies itself, and its map and last act say which fixture it was.
+ */
+function markLegacyFixture(j: Journey, version: number): void {
+  if (j.fixture || j.mode === 'daily' || !j.run.heroes.every((h) => (h.maxHp ?? 0) > 250)) return;
+  // Version 1 had only `short`, which stays a single act.
+  if (version === 1) j.maxAct = 1;
+  j.fixture = j.maxAct === 1 ? 'short' : j.map.floors.length === 3 ? 'act2' : 'short-act2';
+}
+
 /** Write the whole journey (map, run, deck, relics, open node screen). Called after every step. */
 export function saveJourney(j: Journey, s: Storage | null = store()): void {
   if (j.status !== 'active') return clearSave(s);
@@ -63,8 +74,10 @@ export function loadJourney(data: GameData, s: Storage | null = store()): Journe
     const raw = s?.getItem(SAVE_KEY);
     if (!raw) return null;
     const j = JSON.parse(raw) as Journey;
+    const version = j.version as number;
     migrate(j);
     const ok = j.version === 2 && j.status === 'active' && recordable(j) && validJourney(data, j);
+    if (ok) markLegacyFixture(j, version);
     if (ok && !j.run.stats) {
       j.run.stats = { damageDealt: 0, damageTaken: 0 };
     }

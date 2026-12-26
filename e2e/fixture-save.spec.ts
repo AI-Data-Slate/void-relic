@@ -33,6 +33,24 @@ for (const route of ['short', 'short-act2']) {
   });
 }
 
+for (const route of ['short', 'short-act2', 'act2']) {
+  test(`an unmarked ${route} save keeps its boost when continued`, async ({ page }) => {
+    await page.goto(`/?route=${route}`);
+    await page.locator('.seed-input').fill('combat-map-2');
+    await page.locator('.new-button').click();
+    await expect(page.locator('.map-screen')).toBeVisible();
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('void-relic.save.v1') ?? '{}');
+      delete save.fixture;
+      localStorage.setItem('void-relic.save.v1', JSON.stringify(save));
+    });
+    await page.goto(`/?route=${route}`);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.locator('.map-screen')).toBeVisible();
+    expect(await boosted(page)).toBe(true);
+  });
+}
+
 test('the act2 fixture and a normal save do not swap rules either', async ({ page }) => {
   await startThenContinueAt(page, '/', '/?route=act2');
   expect(await boosted(page)).toBe(false);
