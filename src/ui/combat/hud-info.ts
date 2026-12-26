@@ -110,6 +110,9 @@ export function opLines(st: CombatState, unit: Unit, intent: Intent): string[] {
         lines.push(`Summons ${name} in rank ${op.rank ?? 1}${op.ambush ? ' (ambush)' : ''}.`);
         break;
       }
+      case 'dread':
+        lines.push(`Raises Dread by ${op.amount}.`);
+        break;
       default:
         break;
     }

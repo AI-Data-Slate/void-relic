@@ -1,6 +1,6 @@
 import type { GameData } from '../../data';
 import { chooseShrine } from '../../game/journey';
-import { upgradableCards } from '../../game/effects';
+import { canApply } from '../../game/effects';
 import type { Journey } from '../../game/types';
 import { button, esc, h } from '../dom';
 import { nodeFrame, type Act } from './frame';
@@ -23,7 +23,7 @@ export function shrineScreen(j: Journey, data: GameData, act: Act): HTMLElement 
       const b = h('button', 'choice', `<b>${esc(o.label)}</b> <span>${esc(o.text)}</span>`);
       b.type = 'button';
       b.dataset.option = o.id;
-      b.disabled = o.id === 'tune' && !upgradableCards(data, j).length;
+      b.disabled = !canApply(data, j, o.effects);
       b.addEventListener('click', () => {
         if (chooseShrine(data, j, o.id)) act.commit();
       });

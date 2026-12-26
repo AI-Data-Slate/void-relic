@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Conduit Wraith">
+  <title>Conduit Wraith</title>
+  <desc>Original hand-authored art for Void Relic. A hovering shroud of torn cable sheathing around a bare conduit spine, with a hooded lens head and a sparking siphon probe, right-facing.</desc>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M34 62 Q56 56 66 70 L70 112 L60 104 L58 144 L48 116 L36 150 L34 114 L20 130 Q24 88 34 62 Z" fill="#2c3a3a"/>
+    <path d="M34 62 Q44 60 46 62 Q32 90 32 112 L20 130 Q24 88 34 62 Z" fill="#46605c" stroke="none"/>
+    <path d="M50 66 Q42 86 52 100 Q60 114 50 130" stroke="#6fa89d" stroke-width="3" fill="none"/>
+    <path d="M40 80 L58 78 M38 94 L60 94 M42 108 L58 110" stroke="#a98347" stroke-width="2" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M36 70 L14 84 L6 108 L12 104 L20 90 L38 82 Z" fill="#3a3e45"/>
+    <path d="M62 72 L80 84 L84 96 L76 94 L60 82 Z" fill="#3a3e45"/>
+    <path d="M6 108 L0 118 M6 108 L8 120 M6 108 L14 116" stroke="#6fa89d" stroke-width="2" fill="none"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M76 90 L98 86 L100 96 L78 100 Z" fill="#23262b"/>
+    <path d="M98 89 L109 91 L99 93 Z" fill="#6fa89d"/>
+    <path d="M102 80 L106 86 L103 87 L108 80 M102 102 L108 100" stroke="#bfe3d8" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M32 62 Q30 30 54 28 Q74 34 72 56 L66 66 Q48 58 32 62 Z" fill="#2c3a3a"/>
+    <path d="M32 62 Q30 30 54 28 Q40 38 40 61 Z" fill="#46605c" stroke="none"/>
+    <path d="M52 40 Q66 40 68 56 Q56 52 48 56 Z" fill="#14110e"/>
+    <circle cx="60" cy="49" r="4" fill="#bfe3d8" stroke="none"/>
+  </g>
+</svg>

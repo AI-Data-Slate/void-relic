@@ -7,8 +7,8 @@ const ids = [...Object.keys(data.content.heroes), ...Object.keys(data.content.en
 const read = (id: string): string => readFileSync(`public/art/${id}.svg`, 'utf8');
 
 describe('puppet art files', () => {
-  it('ships exactly one case-exact SVG for each of the 14 definitions', () => {
-    expect(ids).toHaveLength(14);
+  it('ships exactly one case-exact SVG for each of the 21 definitions', () => {
+    expect(ids).toHaveLength(21);
     expect(readdirSync('public/art').sort()).toEqual(ids.map((id) => `${id}.svg`).sort());
   });
 
@@ -26,6 +26,27 @@ describe('puppet art files', () => {
     expect(svg).not.toMatch(/\burl\(/i);
     expect(svg).not.toMatch(/\bid="(?!(head|arms|weapon|torso|legs)")/);
     expect(svg).not.toMatch(/<rect\b/i);
+  });
+
+  it.each(Object.keys(data.content.enemies))('%s is labelled with its name', (id) => {
+    const { name } = data.content.enemies[id];
+    expect(read(id)).toContain(`aria-label="${name}"`);
+    expect(read(id)).toContain(`<title>${name}</title>`);
+  });
+
+  it('the Choir and the unsealed Chorus share the containment frame, only one glows', () => {
+    const choir = read('archivistChoir');
+    const chorus = read('unsealedChorus');
+    expect(choir).not.toEqual(chorus);
+    expect(data.content.enemies.archivistChoir.nextPhase?.enemy).toBe('unsealedChorus');
+    for (const frameInk of ['#3a3e45', '#2c2f35', '#6fa89d']) {
+      expect(choir).toContain(frameInk);
+      expect(chorus).toContain(frameInk);
+    }
+    for (const coreInk of ['#5bc2b8', '#8a4044']) {
+      expect(chorus).toContain(coreInk);
+      expect(choir).not.toContain(coreInk);
+    }
   });
 
   it('the two boss phases are distinct art that share the same shell palette', () => {

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="Censor Mote">
+  <title>Censor Mote</title>
+  <desc>Original hand-authored art for Void Relic. A small hovering censer-lantern with a single shuttered lens, a redaction bar and two thin clamp arms, right-facing.</desc>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M32 78 Q50 66 68 78 L72 104 Q50 126 28 104 Z" fill="#3a3e45"/>
+    <path d="M32 78 Q40 72 44 72 Q34 92 40 116 L28 104 Z" fill="#555a63" stroke="none"/>
+    <path d="M32 78 Q50 66 68 78 L72 104 Q50 126 28 104 Z" fill="none"/>
+    <path d="M31 92 Q50 100 70 92" stroke="#a98347" stroke-width="3" fill="none"/>
+    <path d="M44 120 L50 140 L56 120 Z" fill="#2c2f35"/>
+    <circle cx="50" cy="146" r="3" fill="#6fa89d"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M30 92 L12 100 L8 114 L14 112 L18 104 L32 100 Z" fill="#a98347"/>
+    <path d="M70 92 L84 100 L86 112 L80 110 L78 104 L68 100 Z" fill="#a98347"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M72 80 L104 76 L106 86 L72 90 Z" fill="#23262b"/>
+    <path d="M78 83 L100 81" stroke="#6fa89d" stroke-width="2" fill="none"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M36 72 Q36 46 52 44 Q68 46 68 72 Q52 66 36 72 Z" fill="#2c2f35"/>
+    <path d="M50 44 L52 30 L56 44" fill="#a98347"/>
+    <circle cx="57" cy="58" r="8" fill="#14110e"/>
+    <circle cx="59" cy="58" r="4" fill="#6fa89d" stroke="none"/>
+    <path d="M46 52 L70 52" stroke="#14110e" stroke-width="4" fill="none"/>
+  </g>
+</svg>

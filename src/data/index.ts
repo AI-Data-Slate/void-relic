@@ -6,8 +6,15 @@ import { NINE_CARDS } from './cards.nine';
 import { AFFLICTIONS, HEROES } from './heroes';
 import { BROOD_ENEMIES } from './enemies.brood';
 import { DEFENSE_ENEMIES } from './enemies.defense';
-import { ENCOUNTERS, ENCOUNTER_TABLES, FLOOR_BANDS } from './encounters';
-import { EVENTS } from './events';
+import { RELIQUARY_ENEMIES } from './enemies.reliquary';
+import {
+  ACT2_ENCOUNTER_TABLES,
+  ACT2_FLOOR_BANDS,
+  ENCOUNTERS,
+  ENCOUNTER_TABLES,
+  FLOOR_BANDS,
+} from './encounters';
+import { ACT2_EVENTS, EVENTS } from './events';
 import { RELICS } from './relics';
 import { SHOP, SHRINE } from './shop';
 import { UPGRADE_PATCHES, upgradeCard } from './upgrades';
@@ -17,6 +24,7 @@ export * from './types';
 export { STRINGS } from './strings';
 export { describeCard } from './describe';
 export { BOSS_FLOOR, FLOOR_BANDS } from './encounters';
+export { findEvent } from './events';
 
 export const BASE_CARDS: CardDef[] = [...FERRUM_CARDS, ...BASTION_CARDS, ...NINE_CARDS];
 
@@ -54,7 +62,7 @@ function buildPools(cards: Record<string, CardDef>): CardPools {
 export function buildGameData(): GameData {
   const { cards, upgrades } = buildCards();
   const enemies: Record<string, EnemyDef> = {};
-  for (const e of [...BROOD_ENEMIES, ...DEFENSE_ENEMIES]) enemies[e.id] = e;
+  for (const e of [...BROOD_ENEMIES, ...DEFENSE_ENEMIES, ...RELIQUARY_ENEMIES]) enemies[e.id] = e;
   const content: Content = {
     heroes: HEROES,
     cards,
@@ -69,6 +77,13 @@ export function buildGameData(): GameData {
     tables: ENCOUNTER_TABLES,
     bands: FLOOR_BANDS,
     events: EVENTS,
+    act2: {
+      id: 2,
+      name: 'The Reliquary Core',
+      tables: ACT2_ENCOUNTER_TABLES,
+      bands: ACT2_FLOOR_BANDS,
+      events: ACT2_EVENTS,
+    },
     relics: RELICS,
     shop: SHOP,
     shrine: SHRINE,

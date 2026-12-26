@@ -84,7 +84,7 @@ export function startApp(
     if (run.mode !== 'daily' || !run.dailyDate) return;
     recordDailyRun(run.dailyDate, {
       outcome: run.status === 'won' ? 'won' : 'lost',
-      act: 1,
+      act: run.act,
       floors: clearedFloors(run),
       damageDealt: run.run.stats.damageDealt,
       seed: run.seed,

@@ -1,6 +1,8 @@
 import type { GameData } from '../data';
 import { isCount, isDateKey } from './daily';
-import type { Journey } from './types';
+import { pruneStuckPicks } from './effects';
+import { validJourney } from './save-check';
+import { DEFAULT_MAX_ACT, type Journey } from './types';
 
 export const SAVE_KEY = 'void-relic.save.v1';
 
@@ -21,11 +23,19 @@ function recordable(j: Journey): boolean {
     j.visited.every((id) => typeof id === 'string') &&
     isCount(j.run?.fights) &&
     (!stats || (isCount(stats.damageDealt) && isCount(stats.damageTaken))) &&
-    (j.totalFloorsCleared === undefined || isCount(j.totalFloorsCleared)) &&
     (j.mode === undefined ||
       j.mode === 'standard' ||
       (j.mode === 'daily' && isDateKey(j.dailyDate) && j.seed === `daily-${j.dailyDate}`))
   );
+}
+
+/** Version 1 predates acts: it is always an Act I run. Changes `j` in memory only. */
+function migrate(j: Journey): void {
+  if ((j.version as number) !== 1) return;
+  j.version = 2;
+  j.act = 1;
+  j.maxAct = DEFAULT_MAX_ACT;
+  j.totalFloorsCleared = 0;
 }
 
 /** Write the whole journey (map, run, deck, relics, open node screen). Called after every step. */
@@ -52,17 +62,12 @@ export function loadJourney(data: GameData, s: Storage | null = store()): Journe
     const raw = s?.getItem(SAVE_KEY);
     if (!raw) return null;
     const j = JSON.parse(raw) as Journey;
-    const known = (id: string): boolean => id in data.content.cards;
-    const ok =
-      j.version === 1 &&
-      j.status === 'active' &&
-      recordable(j) &&
-      Array.isArray(j.map?.floors) &&
-      j.run?.deck?.every((c) => known(c.cardId)) &&
-      j.relics.every((r) => data.relics.some((x) => x.id === r));
+    migrate(j);
+    const ok = j.version === 2 && j.status === 'active' && recordable(j) && validJourney(data, j);
     if (ok && !j.run.stats) {
       j.run.stats = { damageDealt: 0, damageTaken: 0 };
     }
+    if (ok) pruneStuckPicks(data, j);
     return ok ? j : null;
   } catch {
     return null;

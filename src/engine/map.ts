@@ -8,6 +8,15 @@ export const MIN_FLOORS = 12;
 export const MAX_FLOORS = 15;
 /** No elite before this floor (1-based). */
 export const FIRST_ELITE_FLOOR = 4;
+export const ACT2_MIN_FLOORS = 10;
+export const ACT2_MAX_FLOORS = 12;
+export const FIRST_ELITE_FLOOR_ACT2 = 3;
+/** The shortest map that can be built: an opening fight and the boss. */
+export const MIN_ROUTE_FLOORS = 2;
+
+/** A map length this game can build: short test routes and longer requested ones included. */
+export const isFloorCount = (n: unknown): boolean =>
+  Number.isSafeInteger(n) && (n as number) >= MIN_ROUTE_FLOORS;
 
 export interface MapNode {
   id: string;
@@ -48,12 +57,12 @@ export function reachableNodes(map: RunMap, currentId: string | null): MapNode[]
     .filter((n): n is MapNode => Boolean(n));
 }
 
-function pickType(rng: RngState, floor: number, last: number): NodeType {
+function pickType(rng: RngState, floor: number, last: number, firstElite: number): NodeType {
   const w: [NodeType, number][] = [
     ['fight', floor === 2 ? 60 : 46],
     ['event', floor === 2 ? 40 : 22],
   ];
-  if (floor >= FIRST_ELITE_FLOOR) w.push(['elite', 12]);
+  if (floor >= firstElite) w.push(['elite', 12]);
   if (floor >= 3) w.push(['shop', 8]);
   if (floor >= 4 && floor <= last - 3) w.push(['shrine', 10]);
   let roll = rngNext(rng) * w.reduce((s, [, n]) => s + n, 0);
@@ -121,9 +130,13 @@ function guarantee(rng: RngState, map: RunMap, type: NodeType, lo: number, hi: n
   }
 }
 
-export function generateMap(seed: string | number, floorCount?: number): RunMap {
-  const rng = seedRng(`map:${seed}`);
-  const total = floorCount ?? MIN_FLOORS + rngInt(rng, MAX_FLOORS - MIN_FLOORS + 1);
+export function generateMap(seed: string | number, floorCount?: number, act: 1 | 2 = 1): RunMap {
+  const rng = seedRng(act === 2 ? `map:${seed}:act2` : `map:${seed}`);
+  const [min, max, firstElite] =
+    act === 2
+      ? [ACT2_MIN_FLOORS, ACT2_MAX_FLOORS, FIRST_ELITE_FLOOR_ACT2]
+      : [MIN_FLOORS, MAX_FLOORS, FIRST_ELITE_FLOOR];
+  const total = floorCount ?? min + rngInt(rng, max - min + 1);
   const map: RunMap = { floors: [] };
   for (let f = 1; f <= total; f++) {
     const lanes = f === total ? [1] : [0, 1, 2];
@@ -140,7 +153,7 @@ export function generateMap(seed: string | number, floorCount?: number): RunMap 
               ? 'boss'
               : f === total - 1
                 ? 'shrine' // a camp before the vault
-                : pickType(rng, f, total),
+                : pickType(rng, f, total, firstElite),
       })),
     );
   }

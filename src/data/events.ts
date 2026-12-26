@@ -1,4 +1,4 @@
-import type { EventDef } from './types';
+import type { EventDef, GameData } from './types';
 
 /** Six events. The Scum Master (not a party member) appears in two. */
 export const EVENTS: EventDef[] = [
@@ -176,3 +176,132 @@ export const EVENTS: EventDef[] = [
     ],
   },
 ];
+
+/** Act II events. The Scum Master appears once. */
+export const ACT2_EVENTS: EventDef[] = [
+  {
+    id: 'scumMasterCore',
+    title: 'The Scum Master, Deeper Stock',
+    speaker: 'scumMaster',
+    text:
+      'He has set up shop between two humming containment rings, sweating through his best coat. ' +
+      '"Premium merchandise, friends. Premium location. Please buy something so I can leave."',
+    choices: [
+      {
+        id: 'buy',
+        label: 'Pay 90 scrap for the premium stock (choose a rare card)',
+        minScrap: 90,
+        result: 'He opens a lead-lined case and looks away while you choose.',
+        effects: [
+          { kind: 'scrap', amount: -90 },
+          { kind: 'cardChoice', rarity: 'rare', offered: 3 },
+        ],
+      },
+      {
+        id: 'trade',
+        label: 'Trade him a bad memory (upgrade a card, +40 scrap, Dread +12)',
+        result: 'He takes something you will not miss until tonight. Then he pays well for it.',
+        effects: [
+          { kind: 'dread', amount: 12 },
+          { kind: 'upgradeCard', count: 1 },
+          { kind: 'scrap', amount: 40 },
+        ],
+      },
+      {
+        id: 'pass',
+        label: 'Pass, and point him to the exit',
+        result: 'He thanks you twice and runs. It is oddly comforting.',
+        effects: [{ kind: 'dread', amount: -6 }],
+      },
+    ],
+  },
+  {
+    id: 'crackedReliquary',
+    title: 'The Cracked Reliquary',
+    text:
+      'A containment casket has split along one seam. Cold green light leaks out, ' +
+      'and with it the sound of someone turning pages.',
+    choices: [
+      {
+        id: 'reach',
+        label: 'Reach inside (choose a rare card, +55 scrap, Dread +15)',
+        result: 'Your hand comes back full. You count your fingers, then count them again.',
+        effects: [
+          { kind: 'dread', amount: 15 },
+          { kind: 'cardChoice', rarity: 'rare', offered: 3 },
+          { kind: 'scrap', amount: 55 },
+        ],
+      },
+      {
+        id: 'seal',
+        label: 'Seal the seam (Dread -12, heal 15% of everyone)',
+        result: 'The page turning stops. The quiet is the best medicine on this deck.',
+        effects: [
+          { kind: 'dread', amount: -12 },
+          { kind: 'hpPct', hero: 'all', pct: 15 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'choirBell',
+    title: 'The Choir Bell',
+    text:
+      'A bronze bell hangs from a cable thicker than your arm. Small lights drift around it, ' +
+      'waiting for a reason.',
+    choices: [
+      {
+        id: 'strike',
+        label: 'Strike the bell (fight; +45 scrap and an extra uncommon card reward)',
+        result: 'The note goes on far too long. The lights turn to face you.',
+        effects: [
+          { kind: 'fight', encounter: 'moteDrift' },
+          { kind: 'cardChoice', rarity: 'uncommon', offered: 3 },
+          { kind: 'scrap', amount: 45 },
+        ],
+      },
+      {
+        id: 'mute',
+        label: 'Muffle the clapper (Dread -18, remove a card)',
+        result: 'Ferrum wraps it in cable sheathing. You leave one old habit behind with it.',
+        effects: [
+          { kind: 'dread', amount: -18 },
+          { kind: 'removeCard', count: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'dreadMirror',
+    title: 'The Dread Mirror',
+    text:
+      'A polished panel shows the party a few seconds from now. In it, you are all much better at this, ' +
+      'and much less happy.',
+    choices: [
+      {
+        id: 'gaze',
+        label: 'Study your reflections (upgrade two cards, Dread +14)',
+        result: 'You learn their tricks. One of them notices and nods.',
+        effects: [
+          { kind: 'dread', amount: 14 },
+          { kind: 'upgradeCard', count: 2 },
+        ],
+      },
+      {
+        id: 'shatter',
+        label: 'Shatter it (everyone loses 6, Dread -25, +35 scrap)',
+        result: 'Glass everywhere. The frame was worth something, and the silence is worth more.',
+        effects: [
+          { kind: 'hpFlat', hero: 'all', amount: -6 },
+          { kind: 'dread', amount: -25 },
+          { kind: 'scrap', amount: 35 },
+        ],
+      },
+    ],
+  },
+];
+
+/** Look an event up in any act. */
+export function findEvent(data: GameData, id: string): EventDef | undefined {
+  return [...data.events, ...data.act2.events].find((e) => e.id === id);
+}

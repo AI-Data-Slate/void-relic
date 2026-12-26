@@ -1,3 +1,4 @@
+import type { Rarity } from '../data';
 import type { RunMap } from '../engine/map';
 import type { RunState } from '../engine/types';
 
@@ -16,24 +17,42 @@ export interface ShopItem {
 
 export type FightTier = 'fight' | 'elite' | 'boss';
 
+/** The last act a new run plays. Act II stays off until its screens ship. */
+export const DEFAULT_MAX_ACT: 1 | 2 = 1;
+
+/** An extra card offer an event fight adds to its reward. */
+export interface BonusOfferSpec {
+  rarity: Rarity;
+  offered: number;
+}
+
 export interface NodeState {
   nodeId: string;
-  kind: FightTier | 'event' | 'shop' | 'shrine' | 'reward';
+  kind: FightTier | 'event' | 'shop' | 'shrine' | 'reward' | 'interlude';
   /** Fight nodes: the encounter being fought. */
   encounter?: string;
   /** Fight nodes started by an event: extra card offers after the win. */
   bonusOffers?: number;
+  /** The rarity and size of each of those offers. */
+  bonusOfferSpecs?: BonusOfferSpec[];
   eventId?: string;
   /** Event / shrine: the result text once a choice is made. */
   result?: string;
   chosen?: string;
   shop?: { cards: ShopItem[]; relics: ShopItem[]; line: string };
   reward?: { scrap: number; relic?: string };
+  /** Between acts: what the party recovered and the relics on offer. */
+  interlude?: {
+    relicChoices: string[];
+    healedPct: number;
+    dreadReduced: number;
+    pickedRelic?: string;
+  };
   picks: PendingPick[];
 }
 
 export interface Journey {
-  version: 1;
+  version: 2;
   seed: string;
   map: RunMap;
   /** Id of the map node the party stands on (null = before floor 1). */
@@ -51,8 +70,12 @@ export interface Journey {
   mode?: 'standard' | 'daily';
   /** UTC `YYYY-MM-DD` of the Daily Voyage this run belongs to. */
   dailyDate?: string;
+  act: 1 | 2;
+  maxAct: 1 | 2;
   /** Floors cleared in earlier acts. */
-  totalFloorsCleared?: number;
+  totalFloorsCleared: number;
+  /** Map length requested at the start (test routes); absent means the act's normal range. */
+  actFloorCount?: number;
 }
 
 export const STARTING_SCRAP = 50;

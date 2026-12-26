@@ -13,5 +13,6 @@ const base = Object.values(c.cards).filter((card) => !card.upgradeOf).length;
 console.log(
   `Data gate: clean (${base} cards + ${Object.keys(GAME_DATA.upgrades).length} upgrades, ` +
     `${Object.keys(c.enemies).length} enemies, ${Object.keys(GAME_DATA.encounters).length} encounters, ` +
-    `${GAME_DATA.events.length} events, ${GAME_DATA.relics.length} relics)`,
+    `${GAME_DATA.events.length} Act I events, ${GAME_DATA.act2.events.length} Act II events, ` +
+    `${GAME_DATA.relics.length} relics)`,
 );

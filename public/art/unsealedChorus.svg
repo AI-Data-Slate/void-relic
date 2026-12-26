@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="puppet-svg" viewBox="-10 10 120 150" role="img" aria-label="The Unsealed Chorus">
+  <title>The Unsealed Chorus</title>
+  <desc>Original hand-authored art for Void Relic. The containment frame split apart around an exposed glowing core of many singing mouths, with lashing tendrils, right-facing.</desc>
+  <g id="legs" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M10 138 L42 136 L40 154 L4 154 Z M62 136 L90 140 L96 154 L60 154 Z" fill="#2c2f35"/>
+    <path d="M8 147 L38 146 M64 146 L92 147" stroke="#6fa89d" stroke-width="2" fill="none"/>
+  </g>
+  <g id="arms" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M16 56 L-2 50 L-8 122 L14 136 L20 122 L8 112 L10 70 L22 72 Z" fill="#3a3e45"/>
+    <path d="M78 54 L94 48 L104 62 L90 76 L76 72 Z" fill="#3a3e45"/>
+    <path d="M-2 50 L-8 122 M94 48 L104 62" stroke="#6fa89d" stroke-width="2" fill="none"/>
+  </g>
+  <g id="torso" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M26 66 Q50 40 72 62 Q86 96 68 138 Q50 148 32 138 Q14 102 26 66 Z" fill="#8a4044"/>
+    <path d="M26 66 Q36 54 46 52 Q28 90 36 132 Q14 102 26 66 Z" fill="#a85a5c" stroke="none"/>
+    <path d="M50 68 Q68 90 50 122 Q32 92 50 68 Z" fill="#5bc2b8"/>
+    <path d="M50 80 Q58 94 50 108 Q42 94 50 80 Z" fill="#d6f5ee" stroke="none"/>
+    <ellipse cx="33" cy="82" rx="6" ry="4" fill="#14110e"/>
+    <ellipse cx="68" cy="104" rx="6" ry="5" fill="#14110e"/>
+    <ellipse cx="38" cy="122" rx="5" ry="4" fill="#14110e"/>
+    <path d="M14 60 L22 140 M84 62 L78 140" stroke="#2c2f35" stroke-width="5" fill="none"/>
+  </g>
+  <g id="weapon" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M70 86 Q96 70 108 90 Q110 104 98 108 Q104 90 92 88 Q82 90 74 100 Z" fill="#8a4044"/>
+    <path d="M70 112 Q94 112 100 134 L108 144 Q92 144 90 132 Q86 122 68 124 Z" fill="#8a4044"/>
+    <path d="M98 108 L94 118 L103 108 M108 144 L108 154 L100 142" fill="#e9dcb4"/>
+  </g>
+  <g id="head" stroke="#14110e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M34 56 Q30 26 52 20 Q74 28 66 56 Q50 46 34 56 Z" fill="#8a4044"/>
+    <path d="M42 32 Q47 28 50 34 Q46 40 42 32 Z M56 32 Q62 28 64 35 Q59 40 56 32 Z" fill="#14110e"/>
+    <ellipse cx="54" cy="46" rx="7" ry="5" fill="#14110e"/>
+    <path d="M28 30 L18 16 L34 24 M62 22 L72 14 L70 28" fill="#3a3e45"/>
+    <path d="M24 34 Q50 4 76 34" stroke="#6fa89d" stroke-width="2.5" stroke-dasharray="12 8" fill="none"/>
+  </g>
+</svg>

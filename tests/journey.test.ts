@@ -75,6 +75,7 @@ describe('journey', () => {
     expect(j.at).toBeNull();
     expect(j.run.deck).toHaveLength(14);
     expect(j.scrap).toBe(50);
+    expect(j).toMatchObject({ version: 2, act: 1, maxAct: 1, totalFloorsCleared: 0 });
     expect(j.run.heroes.map((h) => h.hp)).toEqual([72, 48, 30]);
     expect(enterNode(data, j, '5-1')).toBe(false);
     expect(enterNode(data, j, j.map.floors[0][0].id)).toBe(true);
@@ -136,6 +137,7 @@ describe('journey', () => {
     expect(j.node?.kind).toBe('fight');
     expect(j.node?.encounter).toBe('swarmPack');
     expect(j.node?.bonusOffers).toBe(1);
+    expect(j.node?.bonusOfferSpecs).toEqual([{ rarity: 'uncommon', offered: 3 }]);
   });
 
   it('event maxHp and healing effects', () => {

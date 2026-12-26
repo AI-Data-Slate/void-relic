@@ -1,7 +1,7 @@
 import type { GameData } from '../data';
 import { rngInt, rngNext } from '../engine/rng';
 import { offerCards, relicMod } from './effects';
-import type { FightTier, Journey, NodeState } from './types';
+import type { BonusOfferSpec, FightTier, Journey, NodeState } from './types';
 
 const SCRAP: Record<FightTier, [number, number]> = {
   fight: [15, 10],
@@ -20,6 +20,7 @@ export function makeReward(
   j: Journey,
   tier: FightTier,
   bonusOffers = 0,
+  bonusSpecs?: BonusOfferSpec[],
 ): NodeState {
   const [base, spread] = SCRAP[tier];
   const raw = base + rngInt(j.run.rng, spread);
@@ -32,8 +33,18 @@ export function makeReward(
       ? free[rngInt(j.run.rng, free.length)].id
       : undefined;
   const picks: NodeState['picks'] = [];
-  for (let i = 0; i < 1 + bonusOffers; i++) {
+  const offer = (): void => {
     picks.push({ kind: 'offer', cards: offerCards(data, j, ODDS[tier]) });
+  };
+  offer();
+  if (bonusSpecs) {
+    for (const s of bonusSpecs) {
+      const cards = offerCards(data, j, { rare: 0, uncommon: 0 }, s.offered, s.rarity);
+      picks.push({ kind: 'offer', cards });
+    }
+  } else {
+    // Saves written before `bonusOfferSpecs` only counted the extra offers.
+    for (let i = 0; i < bonusOffers; i++) offer();
   }
   j.scrap += scrap;
   if (relic) j.relics.push(relic);

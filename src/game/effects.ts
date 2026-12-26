@@ -42,9 +42,36 @@ export function upgradeCard(data: GameData, j: Journey, iid: number): boolean {
   return true;
 }
 
+/** How many cards can still be removed: the deck never drops below one. */
+const removableCount = (j: Journey): number => Math.max(0, j.run.deck.length - 1);
+
+/** False when a card pick the effects ask for has no card to act on at all. */
+export function canApply(data: GameData, j: Journey, effects: RunEffect[]): boolean {
+  return effects.every((e) => {
+    if (e.kind === 'upgradeCard') return upgradableCards(data, j).length > 0;
+    if (e.kind === 'removeCard') return removableCount(j) > 0;
+    return true;
+  });
+}
+
+/**
+ * Drop mandatory picks that have no card left to act on, counting the queue in order. Such a pick
+ * can be neither resolved nor skipped (older saves queued them).
+ */
+export function pruneStuckPicks(data: GameData, j: Journey): void {
+  if (!j.node) return;
+  let removable = removableCount(j);
+  let upgradable = upgradableCards(data, j).length;
+  j.node.picks = j.node.picks.filter((p) => {
+    if (p.kind === 'upgrade') return upgradable-- > 0;
+    if (p.kind === 'remove' && !p.cancellable) return removable-- > 0;
+    return true;
+  });
+}
+
 export function removeCard(j: Journey, iid: number): boolean {
   const at = j.run.deck.findIndex((c) => c.iid === iid);
-  if (at < 0) return false;
+  if (at < 0 || !removableCount(j)) return false;
   j.run.deck.splice(at, 1);
   return true;
 }
@@ -123,14 +150,18 @@ export function applyEffects(
         addCard(data, j, e.card);
         break;
       case 'cardChoice':
-        if (fight) node.bonusOffers = (node.bonusOffers ?? 0) + 1;
-        else node.picks.push(offerPick(data, j, e.rarity, e.offered));
+        if (fight) {
+          node.bonusOffers = (node.bonusOffers ?? 0) + 1;
+          (node.bonusOfferSpecs ??= []).push({ rarity: e.rarity, offered: e.offered });
+        } else node.picks.push(offerPick(data, j, e.rarity, e.offered));
         break;
+      // Never queue more picks than there are cards to act on: a pick cannot be skipped.
       case 'removeCard':
-        for (let i = 0; i < e.count; i++) node.picks.push({ kind: 'remove' });
+        for (let i = 0; i < Math.min(e.count, removableCount(j)); i++)
+          node.picks.push({ kind: 'remove' });
         break;
       case 'upgradeCard':
-        for (let i = 0; i < e.count && upgradableCards(data, j).length; i++)
+        for (let i = 0; i < Math.min(e.count, upgradableCards(data, j).length); i++)
           node.picks.push({ kind: 'upgrade' });
         break;
       case 'fight':
