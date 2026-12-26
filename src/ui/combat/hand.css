@@ -224,6 +224,14 @@
   display: flex;
 }
 
+/* Narrow cards: give the longest rules text the padding, so no card is cut off. */
+@media (max-width: 1100px), (max-height: 520px) {
+  .hand .card {
+    gap: 0.05rem;
+    padding-top: 0.3rem;
+  }
+}
+
 /* Phones (portrait) and short landscape: swipe hand, cards at a fixed readable size. */
 @media (max-width: 640px), (max-height: 520px) {
   .hand {
@@ -245,11 +253,11 @@
 
   .card-text {
     font-size: 0.78rem;
-    line-height: 1.18;
+    line-height: 1.15;
   }
 
   .card-name {
-    font-size: 0.86rem;
+    font-size: 0.8rem;
   }
 
   .card-owner,
@@ -293,12 +301,14 @@
 
   .card {
     height: 8.4rem;
-    flex-basis: 7.2rem;
-    min-width: 7.2rem;
+    flex-basis: 7rem; /* six cards clear End Turn at 844px */
+    min-width: 7rem;
     padding-bottom: 0.3rem;
   }
 
-  .card-owner {
+  /* The rules text already states melee ranks, targets and Exhaust. */
+  .card-owner,
+  .card .card-type {
     display: none;
   }
 
