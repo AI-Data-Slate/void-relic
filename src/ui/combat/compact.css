@@ -1,7 +1,7 @@
 /* Phone-portrait and short-landscape combat layout. Loaded after combat.css so it overrides the desktop rules. */
 
 /* Phones (portrait): enemy row above party row, each row a full-width strip. */
-@media (max-width: 640px) {
+@media (max-width: 640px) and (min-height: 521px) {
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -44,11 +44,11 @@
   }
 
   .bar-text {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .badge {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
   }
 
   .intent {
@@ -70,7 +70,7 @@
     top: 0;
     right: 0;
     padding: 0 0.3rem;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink);
@@ -87,7 +87,7 @@
   }
 
   .puppet {
-    height: clamp(2.6rem, 13vh, 5rem);
+    height: clamp(2.2rem, 10.5vh, 5rem);
   }
 
   .unit {
@@ -111,7 +111,7 @@
   }
 
   .intent-rule {
-    font-size: 0.64rem;
+    font-size: 0.75rem;
   }
 
   .hud-detail {
@@ -142,6 +142,14 @@
 
   .badges {
     min-height: 0.9rem;
+  }
+
+  .bar {
+    height: 0.95rem;
+  }
+
+  .unit-name {
+    font-size: 0.75rem;
   }
 }
 
@@ -234,7 +242,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px) and (min-height: 521px) {
   .hud {
     flex-direction: column;
     align-items: stretch;
@@ -255,7 +263,7 @@
   }
 
   .dread-note {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .dread-num {
@@ -313,6 +321,12 @@
     padding: 0.2rem 0.8rem;
   }
 
+  /* Width saved here goes to the hand. */
+  .end-turn {
+    min-width: 5.6rem;
+    padding: 0.4rem 0.6rem;
+  }
+
   .enc-name {
     font-size: 1rem;
   }
@@ -339,7 +353,7 @@
 
   .left-console {
     gap: 0.15rem;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .energy-orb {
@@ -350,5 +364,365 @@
 
   .energy-orb b {
     font-size: 1.2rem;
+  }
+}
+
+/* Short phones: the rows give up art and padding so every plate and intent stays whole. */
+@media (max-width: 640px) and (min-height: 521px) and (max-height: 700px) {
+  /* The words stay in the detail panel. */
+  .dread-note {
+    display: none;
+  }
+
+  /* Enemies carry intents, so their row takes what it needs and the party gets the rest. */
+  .stage {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .puppet {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 640px) and (min-height: 521px) and (max-height: 600px) {
+  .intent-name,
+  .ground-shadow {
+    display: none;
+  }
+}
+
+@media (max-height: 360px), (max-width: 640px) and (max-height: 620px) {
+  .plate {
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .badges {
+    min-height: 0;
+  }
+}
+
+@media (max-height: 360px) {
+  .puppet,
+  .ground-shadow {
+    display: none;
+  }
+}
+
+/*
+ * Every screen: plates and intents are never pushed off the battlefield or over each other.
+ * The art is the one part of a unit that gives way; text wraps inside its own column.
+ */
+.side {
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.unit {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: clamp(6rem, 11vw, 9.5rem);
+  min-height: 0;
+  max-height: 100%;
+}
+
+.puppet {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.intent,
+.plate {
+  flex: none;
+}
+
+.intent {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.intent-btn {
+  max-width: 100%;
+  min-width: min(2.75rem, 100%);
+  padding-inline: 0.1rem;
+}
+
+.intent-btn,
+.plate {
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  padding-inline: 0.2rem;
+}
+
+@media (max-width: 640px) and (min-height: 521px) {
+  /* Each row gets at least its text; spare height is split for the art. */
+  .stage {
+    grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  }
+
+  .side {
+    gap: 0.2rem;
+    overflow: visible;
+  }
+
+  .unit {
+    max-width: 8.5rem;
+  }
+
+  .puppet {
+    flex: 1 1 0;
+  }
+
+  .unit {
+    align-self: stretch;
+  }
+}
+
+/* Short screens: the move's name and empty rows yield; amounts and targets stay. */
+@media (max-height: 700px) {
+  .intent-name {
+    display: none;
+  }
+
+  .intent {
+    min-height: 0;
+    margin-bottom: 0;
+  }
+
+  .plate {
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .badges {
+    gap: 0.1rem;
+    min-height: 0;
+  }
+
+  .badge {
+    padding: 0 0.1rem;
+    letter-spacing: 0;
+  }
+}
+
+/* Phones: cards start shorter and grow only as far as their text needs. */
+@media (max-width: 640px) and (min-height: 521px) and (max-height: 700px) {
+  .hand {
+    min-height: 0;
+  }
+
+  .hand .card {
+    min-height: 8.5rem;
+  }
+
+  .rank-tag {
+    display: none;
+  }
+}
+
+/* Narrow portrait screens too short for the phone rules above still stack the two rows. */
+@media (max-width: 480px) and (max-height: 520px) and (orientation: portrait) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(min-content, 1fr));
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+  }
+
+  .side.enemies {
+    order: -1;
+  }
+
+  .side.heroes,
+  .side.enemies {
+    flex: none;
+    justify-content: center;
+    gap: 0.2rem;
+  }
+
+  .puppet {
+    flex: 1 1 0;
+  }
+}
+
+/* Where the hand scrolls anyway, wider cards are shorter cards, and the battlefield gets the rest. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .hand .card {
+    flex: 0 0 9.5rem;
+    max-width: none;
+  }
+
+  .hud {
+    gap: 0.1rem;
+    padding-block: 0.15rem;
+  }
+
+  .status-line {
+    min-height: 0;
+  }
+
+  .console {
+    padding-block: 0 0.25rem;
+  }
+
+  .hand {
+    padding-block: 0.9rem 0.2rem;
+  }
+
+  .unit-name {
+    line-height: 1;
+  }
+
+  .ground-shadow {
+    display: none;
+  }
+}
+
+@media (max-height: 360px) {
+  .hud {
+    padding-block: 0;
+  }
+
+  .hud-title {
+    white-space: nowrap;
+  }
+
+  .hand {
+    padding-block: 0.7rem 0.1rem;
+  }
+
+  .console {
+    padding-block: 0 0.1rem;
+  }
+
+  .intent-btn {
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .intent-rule {
+    line-height: 1;
+  }
+
+  .bar {
+    height: 0.85rem;
+  }
+
+  .unit-name {
+    line-height: 1;
+  }
+}
+
+/* Small screens: smaller chips stay on one line, and the sides share width by need. */
+@media (max-width: 640px) and (max-height: 700px), (max-height: 360px) {
+  .stage {
+    column-gap: 0.25rem;
+    row-gap: 0.1rem;
+    padding-inline: 0.25rem;
+  }
+
+  .side {
+    gap: 0.15rem;
+  }
+
+  .chips {
+    gap: 0.1rem;
+  }
+
+  .chip,
+  .chip .num {
+    font-size: 0.75rem;
+  }
+
+  .chip {
+    gap: 0.1rem;
+    padding: 0 0.1rem;
+    border-width: 0.08rem;
+  }
+
+  .badges .badge {
+    border-width: 0;
+  }
+}
+
+@media (max-height: 360px) {
+  .side.heroes:has(~ .enemies > .unit:nth-child(4)) {
+    flex-basis: 36%;
+  }
+
+  .side.enemies:has(> .unit:nth-child(4)) {
+    flex-basis: 63%;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 700px), (max-height: 360px) {
+  .plate {
+    margin-top: 0;
+  }
+}
+
+/* A narrow short landscape header is one row: title, Dread, relics. */
+@media (max-height: 360px) and (max-width: 640px) {
+  .hud {
+    gap: 0.4rem;
+    padding-inline: 0.4rem;
+  }
+
+  .hud .hud-title {
+    flex: none;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.3rem;
+    letter-spacing: 0;
+  }
+
+  .enc-name {
+    font-size: 0.75rem;
+  }
+
+  .hud .dread {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    min-width: 0;
+    letter-spacing: 0;
+  }
+
+  .hud .combat-relics {
+    flex: 0 1 7rem;
+  }
+}
+
+/* Short phones: Dread and relics share a header row. */
+@media (max-width: 640px) and (min-height: 521px) and (max-height: 600px) {
+  .hud {
+    flex-flow: row wrap;
+    gap: 0.1rem 0.4rem;
+  }
+
+  .hud .hud-title {
+    flex: 1 0 100%;
+  }
+
+  .hud .dread {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hud .combat-relics {
+    flex: 0 1 8rem;
+  }
+}
+
+/* Tall phones have the room, so the art keeps a floor there. */
+@media (max-width: 640px) and (min-height: 701px) {
+  .puppet {
+    min-height: 2rem;
   }
 }

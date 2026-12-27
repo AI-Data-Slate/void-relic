@@ -201,3 +201,69 @@
   text-align: center;
   font-family: var(--font-display);
 }
+
+/* Every title control stays on the first screen: tighter on short phones, no art in short landscape. */
+@media (max-height: 760px) {
+  .title-screen {
+    padding: 1rem;
+  }
+
+  .title-inner {
+    gap: 0.75rem;
+  }
+
+  .title-card {
+    gap: 0.3rem;
+    padding: 0.8rem 1.2rem;
+  }
+
+  .title-sigil {
+    width: 4.2rem;
+    height: 4.2rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .title-screen {
+    padding: 0.5rem 1rem;
+  }
+
+  .title-inner {
+    gap: 0.45rem;
+    max-width: 46rem;
+  }
+
+  .frame-banner,
+  .title-card {
+    display: none;
+  }
+
+  .title-name {
+    font-size: clamp(2.2rem, 14vh, 3rem);
+    line-height: 1.1;
+  }
+}
+
+@media (max-width: 400px) and (max-height: 620px) {
+  .title-card {
+    display: none;
+  }
+}
+
+@media (max-height: 360px) {
+  .title-tagline {
+    display: none;
+  }
+
+  .title-inner {
+    gap: 0.3rem;
+  }
+
+  .title-actions {
+    gap: 0.4rem 0.8rem;
+  }
+
+  .title-name {
+    font-size: 2rem;
+  }
+}

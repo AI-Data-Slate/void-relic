@@ -30,7 +30,7 @@ export function cardTile(data: GameData, cardId: string, opts: TileOpts = {}): H
     <span class="card-cost" aria-hidden="true">${String(def.cost)}</span>
     <span class="card-name">${esc(def.name)}</span>
     <span class="card-owner"><span class="card-seal" aria-hidden="true"></span>${esc(owner)}</span>
-    <span class="card-type">${RANGE_LABEL[def.range]} \u00B7 ${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}${def.rarity ? ` \u00B7 ${def.rarity}` : ''}</span>
+    <span class="card-type"><span class="card-range">${RANGE_LABEL[def.range]} \u00B7 </span>${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}${def.rarity ? ` \u00B7 ${def.rarity}` : ''}</span>
     ${cardArt(def.id)}
     <span class="card-text">${esc(def.text ?? '')}</span>
     ${opts.price !== undefined ? `<span class="tile-price">${opts.price} scrap</span>` : ''}

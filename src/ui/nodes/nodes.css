@@ -88,6 +88,7 @@
 
 .deck-button {
   margin-left: auto;
+  min-height: 44px;
   padding: 0.3rem 0.8rem;
 }
 
@@ -95,6 +96,7 @@
   width: min(60rem, 94vw);
   margin: 1.5rem auto;
   display: grid;
+  align-self: start;
   align-content: start;
   gap: 0.8rem;
   font-family: var(--font-display);
@@ -141,6 +143,7 @@
 .continue,
 .skip-pick,
 .remove-card {
+  min-height: 44px;
   padding: 0.6rem 1rem;
   text-align: left;
   font-size: 1rem;
@@ -176,7 +179,43 @@
 .card-tile {
   flex: none;
   width: 9.6rem;
-  height: 12.6rem;
+  min-height: 12.6rem;
+}
+
+/* A choice of cards is the point of the screen: bigger tiles, centred. */
+@media (min-width: 641px) and (min-height: 521px) {
+  .picker .tile-row {
+    justify-content: center;
+    gap: 1.4rem;
+  }
+
+  .picker .card-tile {
+    width: 12.5rem;
+    min-height: 16rem;
+    padding: 0.8rem 0.8rem 0.6rem;
+  }
+
+  .picker .card-tile .card-name {
+    font-size: 1.1rem;
+  }
+
+  .picker .card-tile .card-text {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+}
+
+/* Short landscape: the whole choice, with Skip, fits above the fold or one short scroll. */
+@media (max-height: 520px) {
+  .node-panel {
+    margin: 0.5rem auto;
+    gap: 0.4rem;
+  }
+
+  .card-tile {
+    width: 10.4rem;
+    min-height: 8.6rem;
+  }
 }
 
 .tile-price,
