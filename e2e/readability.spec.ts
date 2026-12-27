@@ -159,6 +159,100 @@ for (const [width, height] of [
   });
 }
 
+/**
+ * Mount every encounter and report plates and intents that are off the battlefield, under
+ * something else, or overlapping each other.
+ */
+async function covered(page: Page, stress: boolean): Promise<string[]> {
+  await page.addScriptTag({ content: renderers });
+  return page.evaluate((stress) => {
+    const api = (
+      window as unknown as {
+        readabilityRenderers: {
+          encounterIds(): string[];
+          mountFight(id: string, stress: boolean): void;
+        };
+      }
+    ).readabilityRenderers;
+    const out: string[] = [];
+    for (const id of api.encounterIds()) {
+      api.mountFight(id, stress);
+      const stage = document.querySelector('.stage')!.getBoundingClientRect();
+      const boxes = [...document.querySelectorAll<HTMLElement>('.unit > .plate, .intent-btn')].map(
+        (el) => ({
+          el,
+          r: el.getBoundingClientRect(),
+          tag: `${el.closest<HTMLElement>('.unit')!.dataset.def} ${el.className}`,
+        }),
+      );
+      // Art gives way only on screens with no room: with room, no puppet collapses.
+      if (window.innerHeight >= 660)
+        for (const art of document.querySelectorAll<HTMLElement>('.unit .puppet'))
+          if (art.getBoundingClientRect().height < 24)
+            out.push(`${id}: ${art.closest<HTMLElement>('.unit')!.dataset.def} art collapsed`);
+      boxes.forEach(({ el, r, tag }, i) => {
+        if (
+          r.left < -1 ||
+          r.right > window.innerWidth + 1 ||
+          r.top < stage.top - 1 ||
+          r.bottom > stage.bottom + 1
+        )
+          out.push(
+            `${id}: ${tag} off the battlefield x${Math.round(r.left)}-${Math.round(r.right)} y${Math.round(r.top)}-${Math.round(r.bottom)} stage y${Math.round(stage.top)}-${Math.round(stage.bottom)} unit ${JSON.stringify(el.closest('.unit')!.getBoundingClientRect())} side ${JSON.stringify(el.closest('.side')!.getBoundingClientRect())}`,
+          );
+        else if (
+          [0.15, 0.5, 0.85].some((fx) =>
+            [0.2, 0.5, 0.8].some(
+              (fy) =>
+                !el.contains(
+                  document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy),
+                ),
+            ),
+          )
+        )
+          out.push(`${id}: ${tag} covered`);
+        for (const other of boxes.slice(i + 1))
+          if (
+            r.left < other.r.right - 1 &&
+            other.r.left < r.right - 1 &&
+            r.top < other.r.bottom - 1 &&
+            other.r.top < r.bottom - 1
+          )
+            out.push(`${id}: ${tag} overlaps ${other.tag}`);
+      });
+    }
+    return out;
+  }, stress);
+}
+
+for (const [width, height] of [
+  [1366, 768],
+  [1280, 720],
+  [1101, 545],
+  [1024, 768],
+  [844, 390],
+  [750, 342],
+  [667, 375],
+  [568, 320],
+  [390, 844],
+  [390, 664],
+  [360, 640],
+  [320, 568],
+  [320, 520],
+] as const) {
+  for (const stress of [false, true]) {
+    test(`every fight keeps plates and intents clear at ${width}x${height}${stress ? ', busy' : ''}`, async ({
+      browser,
+    }) => {
+      const page = await browser.newPage({ viewport: { width, height } });
+      await page.goto('./');
+      await page.evaluate(() => document.fonts.ready);
+      expect(await covered(page, stress)).toEqual([]);
+      await page.close();
+    });
+  }
+}
+
 test('six cards in short landscape: all of the last one is on screen', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await openFight(page);
