@@ -79,7 +79,7 @@ but its strong attacks hurt it and build Heat.
 - Taunt Beacon (1) — all enemies target Bastion this turn; 6 block.
 - Self-Destruct Override (X) — 10×X to all; Recoil 8×X (rare, emergency).
 
-### Os Capitis Nine ("Bonehead") — skull-drone buffer/medic (HP 30, rank 3, hovers: immune to melee-only intents)
+### Os Capitis Nine ("Bonehead") — skull-drone buffer/medic (HP 30, rank 3, hovers: immune to melee-only intents while anyone stands; melee reaches him if he is the last hero standing)
 Assets: existing Nine/skull art. Primary role **buff**, secondary heal, weak ranged.
 Voice: hot-headed, impulsive, swears now and then; card flavour text in his voice.
 - S Hype Burst (1) — an ally gains 3 Strength this turn (buff anchor).

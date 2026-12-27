@@ -3,6 +3,7 @@ import {
   OVERHEAT_DAMAGE,
   OVERHEAT_LIMIT,
   evalValue,
+  meleeTargets,
   type CardDef,
   type CombatState,
   type Intent,
@@ -57,6 +58,9 @@ export function ruleLong(intent: Intent): string {
   }
 }
 
+/** True when every standing hero hovers: melee has no ground target left. */
+const hoveredOnly = (heroes: Unit[]): boolean => heroes.length > 0 && heroes.every((u) => u.hovers);
+
 /** Constraints that change who or what can be hit, read from the current board. */
 export function constraints(st: CombatState, intent: Intent): string[] {
   const out: string[] = [];
@@ -64,10 +68,16 @@ export function constraints(st: CombatState, intent: Intent): string[] {
   const heroes = st.units.filter((u) => u.side === 'hero' && !u.downed);
   const hovering = heroes.filter((u) => u.hovers);
   if (intent.melee && hovering.length) {
-    out.push(`Melee: ${hovering.map((u) => u.name).join(', ')} hovers and cannot be hit.`);
+    const names = hovering.map((u) => u.name).join(', ');
+    out.push(
+      hoveredOnly(heroes)
+        ? `Melee: ${names} hovers, but with nobody on the ground this attack can reach ${names}.`
+        : `Melee: ${names} hovers and cannot be hit while anyone stands.`,
+    );
   }
   if (intent.mode !== 'all') {
-    const taunter = heroes.find((u) => (u.statuses.taunt ?? 0) > 0 && !(intent.melee && u.hovers));
+    const pool = intent.melee ? meleeTargets(heroes) : heroes;
+    const taunter = pool.find((u) => (u.statuses.taunt ?? 0) > 0);
     if (taunter) out.push(`Taunt: ${taunter.name} draws this attack.`);
   }
   const guard = heroes.find((u) => (u.statuses.guard ?? 0) > 0);

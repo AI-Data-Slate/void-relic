@@ -618,6 +618,15 @@ function runEnemyTurn(st: CombatState): void {
   }
 }
 
+/**
+ * Heroes a melee intent can reach. Hovering heroes are out of reach while anyone
+ * stands on the ground; if every living hero hovers, melee reaches them after all.
+ */
+export function meleeTargets(heroes: Unit[]): Unit[] {
+  const pool = heroes.filter((u) => !u.hovers);
+  return pool.length ? pool : heroes;
+}
+
 function pickIntentTargets(
   st: CombatState,
   actor: Unit,
@@ -636,8 +645,8 @@ function pickIntentTargets(
     targets.chosen = allies.length ? rngPick(st.rng, allies) : actor;
     return targets;
   }
-  // Hovering heroes are immune to melee-only intents, even when taunting.
-  const pool = heroes.filter((u) => !(intent.melee && u.hovers));
+  // Hovering heroes are out of reach of melee only while someone still stands.
+  const pool = intent.melee ? meleeTargets(heroes) : heroes;
   if (pool.length === 0) {
     log(st, { type: 'immune', id: actor.id, intent: intent.name });
     return targets;

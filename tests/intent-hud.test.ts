@@ -68,7 +68,9 @@ describe('target rules per Intent.mode', () => {
   it('states constraints from the board: melee vs hover, taunt, guard, crit', () => {
     const ctl = fight();
     const bite = pattern('skitterling', 'Bite');
-    expect(constraints(ctl.st, bite).join(' ')).toMatch(/Nine hovers/);
+    expect(constraints(ctl.st, bite).join(' ')).toMatch(
+      /Nine hovers and cannot be hit while anyone stands/,
+    );
     hero(ctl, 'bastion').statuses.taunt = 1;
     expect(constraints(ctl.st, bite).join(' ')).toMatch(/Taunt: Bastion/);
     hero(ctl, 'ferrum').statuses.guard = 1;

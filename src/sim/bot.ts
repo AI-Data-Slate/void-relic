@@ -4,6 +4,7 @@ import {
   cardCost,
   evalValue,
   heroFor,
+  meleeTargets,
   playEncounterCard,
   playFailure,
   seedRng,
@@ -31,7 +32,7 @@ export function threatMap(st: CombatState): Record<string, number> {
         for (const h of heroes) threat[h.id] += dmg;
         continue;
       }
-      const pool = heroes.filter((h) => !(it.melee && h.hovers));
+      const pool = it.melee ? meleeTargets(heroes) : heroes;
       if (pool.length === 0) continue;
       let hit: Unit[];
       if (taunter && pool.includes(taunter)) hit = [taunter];
