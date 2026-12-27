@@ -179,7 +179,7 @@
 .card-tile {
   flex: none;
   width: 9.6rem;
-  height: 12.6rem;
+  min-height: 12.6rem;
 }
 
 /* A choice of cards is the point of the screen: bigger tiles, centred. */
@@ -191,7 +191,7 @@
 
   .picker .card-tile {
     width: 12.5rem;
-    height: 16rem;
+    min-height: 16rem;
     padding: 0.8rem 0.8rem 0.6rem;
   }
 
@@ -214,7 +214,7 @@
 
   .card-tile {
     width: 10.4rem;
-    height: 8.6rem;
+    min-height: 8.6rem;
   }
 }
 

@@ -1,14 +1,36 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { buildCards } from '../src/data';
-import { HEROES } from '../src/data/heroes';
+import { build } from 'vite';
 
 /** What a player must be able to read and reach on each common screen. */
 const VIEWPORTS = [
   { tag: 'desktop', width: 1366, height: 768 },
   { tag: 'phone portrait', width: 390, height: 664 },
   { tag: 'phone landscape', width: 750, height: 342 },
+  { tag: 'small phone portrait', width: 320, height: 568 },
+  { tag: 'small phone landscape', width: 568, height: 320 },
 ] as const;
 const MIN_TEXT_PX = 12;
+
+/** The app's own card renderers, bundled so the fit matrix draws cards exactly as the game does. */
+let renderers = '';
+test.beforeAll(async () => {
+  const result = await build({
+    configFile: false,
+    logLevel: 'silent',
+    build: {
+      write: false,
+      lib: {
+        entry: fileURLToPath(new URL('./readability-renderers.ts', import.meta.url)),
+        formats: ['iife'],
+        name: 'readabilityRenderers',
+      },
+    },
+  });
+  const [bundle] = Array.isArray(result) ? result : [result];
+  if (!('output' in bundle!)) throw new Error('renderer bundle did not build');
+  renderers = bundle.output[0].code;
+});
 
 /** Visible text in `root` smaller than the floor, and card or plate text that is cut off. */
 function audit(page: Page, root: string): Promise<{ small: string[]; clipped: string[] }> {
@@ -16,6 +38,18 @@ function audit(page: Page, root: string): Promise<{ small: string[]; clipped: st
     ([sel, min]) => {
       const small: string[] = [];
       const clipped: string[] = [];
+      /** Is any of `el` outside the screen's sides or an ancestor that hides overflow? */
+      const cut = (el: HTMLElement): boolean => {
+        const r = el.getBoundingClientRect();
+        if (r.left < -1 || r.right > window.innerWidth + 1) return true;
+        for (let a = el.parentElement; a; a = a.parentElement) {
+          const s = getComputedStyle(a);
+          const box = a.getBoundingClientRect();
+          if (s.overflowY === 'hidden' && (r.top < box.top - 1 || r.bottom > box.bottom + 1))
+            return true;
+        }
+        return false;
+      };
       for (const el of document.querySelectorAll<HTMLElement>(`${sel} *`)) {
         const text = el.textContent?.trim();
         if (el.childElementCount || !text || !el.getClientRects().length) continue;
@@ -25,6 +59,8 @@ function audit(page: Page, root: string): Promise<{ small: string[]; clipped: st
           small.push(`${el.className}: ${size}px`);
         if (el.matches('.card-text') && el.scrollHeight > el.clientHeight + 1)
           clipped.push(`${text} (${el.scrollHeight} > ${el.clientHeight})`);
+        if (el.closest('.plate, .intent') && (el.scrollWidth > el.clientWidth + 1 || cut(el)))
+          clipped.push(`unit: ${text}`);
       }
       return { small, clipped };
     },
@@ -32,50 +68,58 @@ function audit(page: Page, root: string): Promise<{ small: string[]; clipped: st
   );
 }
 
-const RANGE = { melee: 'Melee', ranged: 'Ranged', none: 'Skill' } as const;
-const TARGET = { enemy: 'Enemy', ally: 'Ally', self: 'Self', none: 'No target' } as const;
-const heroes = HEROES as unknown as Record<string, { name: string }>;
-const ALL_CARDS = Object.values(buildCards().cards).map((c) => ({
-  id: c.id,
-  name: c.name,
-  owner: heroes[c.owner]!.name,
-  type: `${RANGE[c.range]} \u00B7 ${TARGET[c.target]}${c.exhaust ? ' \u00B7 Exhaust' : ''}`,
-  rarity: c.rarity ? ` \u00B7 ${c.rarity}` : '',
-  text: c.text ?? '',
-  flag: ['recoil', 'heat']
-    .filter((k) => c.ops.some((o) => o.op === k))
-    .map((k) => k.charAt(0).toUpperCase() + k.slice(1))
-    .join(' + '),
-}));
-
-/** Every card and upgrade, one after another in the first card of `sel`: whose text is cut off? */
-function misfits(page: Page, sel: string): Promise<string[]> {
-  return page.evaluate(
-    ([sel, cards]) => {
-      const card = document.querySelector<HTMLElement>(sel)!;
-      const tile = card.classList.contains('card-tile');
-      const part = (name: string): HTMLElement => card.querySelector<HTMLElement>(name)!;
-      card.querySelectorAll('.card-flags, .card-reason, .grief-stamp').forEach((e) => e.remove());
-      const out: string[] = [];
-      for (const c of cards) {
-        part('.card-name').textContent = c.name;
-        part('.card-owner').lastChild!.textContent = c.owner;
-        part('.card-type').textContent = c.type + (tile ? c.rarity : '');
-        const text = part('.card-text');
-        text.textContent = c.text;
-        card.querySelector('.card-flags')?.remove();
-        if (c.flag && !tile)
-          text.insertAdjacentHTML(
-            'afterend',
-            `<span class="card-flags"><span class="card-flag warn">\u26A0 ${c.flag}</span></span>`,
-          );
-        if (text.scrollHeight > text.clientHeight + 1)
-          out.push(`${c.id} (${text.scrollHeight} > ${text.clientHeight})`);
+/** Every card and upgrade through the real renderers, in every state: which ones are cut off? */
+async function misfits(page: Page, place: 'hand' | 'tiles'): Promise<string[]> {
+  await page.addScriptTag({ content: renderers });
+  return page.evaluate((place) => {
+    const api = (
+      window as unknown as {
+        readabilityRenderers: {
+          handStates(): { label: string; el: HTMLElement }[];
+          tileStates(): { label: string; host: string; el: HTMLElement }[];
+        };
+      }
+    ).readabilityRenderers;
+    const out: string[] = [];
+    const check = (label: string, card: HTMLElement): void => {
+      const text = card.querySelector<HTMLElement>('.card-text')!;
+      const box = card.getBoundingClientRect();
+      const spill = [...card.querySelectorAll<HTMLElement>(':scope > span:not(.card-reason)')]
+        .filter((e) => e.getClientRects().length && !e.matches('.card-cost, .deck-count'))
+        .filter((e) => e.getBoundingClientRect().bottom > box.bottom + 1);
+      if (text.scrollHeight > text.clientHeight + 1 || spill.length)
+        out.push(`${label} (${text.scrollHeight} > ${text.clientHeight}, spill ${spill.length})`);
+      if (!card.querySelector('.card-type')!.getClientRects().length)
+        out.push(`${label}: no type line`);
+    };
+    if (place === 'hand') {
+      const hand = document.querySelector<HTMLElement>('.hand')!;
+      for (const { label, el } of api.handStates()) {
+        hand.replaceChildren(el);
+        check(label, el);
+        const console_ = hand.getBoundingClientRect();
+        if (console_.bottom > window.innerHeight + 1) out.push(`${label}: hand below the screen`);
       }
       return out;
-    },
-    [sel, ALL_CARDS] as const,
-  );
+    }
+    const stage = document.createElement('div');
+    stage.innerHTML = `
+      <main class="node-screen"><section class="node-panel">
+        <div class="tile-row shelf" data-host="shelf"></div>
+        <div class="picker"><div class="tile-row" data-host="picker"></div></div>
+        <div class="deck-grid" data-host="deck"></div>
+      </section></main>
+      <section class="end-card summary-card parchment-card">
+        <div class="summary-deck" data-host="summary"></div>
+      </section>`;
+    document.body.replaceChildren(stage);
+    for (const { label, host, el } of api.tileStates()) {
+      const row = stage.querySelector<HTMLElement>(`[data-host="${host}"]`)!;
+      row.replaceChildren(el);
+      check(label, el);
+    }
+    return out;
+  }, place);
 }
 
 async function openFight(page: Page): Promise<void> {
@@ -90,33 +134,47 @@ async function openFight(page: Page): Promise<void> {
 for (const [width, height] of [
   [1366, 768],
   [1280, 720],
+  [1101, 545],
   [1024, 768],
   [844, 390],
   [750, 342],
   [667, 375],
+  [568, 320],
   [390, 844],
   [360, 640],
+  [320, 568],
 ] as const) {
   test(`every card and upgrade fits a hand card at ${width}x${height}`, async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width, height } });
     await openFight(page);
-    expect(ALL_CARDS.length).toBeGreaterThanOrEqual(62);
-    expect(await misfits(page, '.hand .card')).toEqual([]);
+    expect(await misfits(page, 'hand')).toEqual([]);
+    await page.close();
+  });
+
+  test(`every card and upgrade fits a tile at ${width}x${height}`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await openFight(page);
+    expect(await misfits(page, 'tiles')).toEqual([]);
     await page.close();
   });
 }
 
-test('six cards in short landscape: the last one is not under End Turn', async ({ browser }) => {
+test('six cards in short landscape: all of the last one is on screen', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await openFight(page);
-  const clear = await page.evaluate(() => {
+  const seen = await page.evaluate(() => {
     const hand = document.querySelector<HTMLElement>('.hand')!;
     while (hand.children.length < 6) hand.append(hand.children[0]!.cloneNode(true));
     const last = hand.children[5]!;
     const r = last.getBoundingClientRect();
-    return last.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    return {
+      overRight: Math.max(0, Math.round(r.right - hand.getBoundingClientRect().right)),
+      clear: [r.left + 2, r.right - 2].every((x) =>
+        last.contains(document.elementFromPoint(x, r.top + r.height / 2)),
+      ),
+    };
   });
-  expect(clear).toBe(true);
+  expect(seen).toEqual({ overRight: 0, clear: true });
   await page.close();
 });
 
@@ -127,21 +185,23 @@ for (const vp of VIEWPORTS) {
       hasTouch: vp.tag !== 'desktop',
     });
 
-    test('title: every control is on the first screen', async ({ page }) => {
+    test('title: every control is on the first screen, with and without a save', async ({
+      page,
+    }) => {
       await page.goto('./');
-      for (const sel of ['.new-button', '.daily-button', '.seed-input', '.sound-toggle']) {
+      const controls = ['.new-button', '.daily-button', '.seed-input', '.sound-toggle'];
+      for (const sel of controls) await expect(page.locator(sel)).toBeInViewport({ ratio: 1 });
+      await page.locator('.new-button').click();
+      await page.locator('.map-node.reachable').first().waitFor();
+      await page.reload();
+      for (const sel of ['.continue-button', ...controls])
         await expect(page.locator(sel)).toBeInViewport({ ratio: 1 });
-      }
     });
 
     test('fight and reward: text is at least 12px and no card text is cut off', async ({
       page,
     }) => {
-      await page.goto('./');
-      await page.locator('.seed-input').fill('live-mvp-1');
-      await page.locator('.new-button').click();
-      await page.locator('.map-node.reachable[data-type="fight"]').first().click();
-      await page.locator('.combat').waitFor();
+      await openFight(page);
       expect(await audit(page, '.combat')).toEqual({ small: [], clipped: [] });
 
       for (let step = 0; step < 300; step++) {
@@ -158,7 +218,6 @@ for (const vp of VIEWPORTS) {
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.locator('.picker .card-tile').first().waitFor();
       expect(await audit(page, '.node-screen')).toEqual({ small: [], clipped: [] });
-      expect(await misfits(page, '.picker .card-tile')).toEqual([]);
       const deck = await page.locator('.deck-button').boundingBox();
       expect(deck!.height).toBeGreaterThanOrEqual(44);
     });

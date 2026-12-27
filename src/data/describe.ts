@@ -51,6 +51,14 @@ function who(spec: TargetSpec, def?: CardDef, again = false): string {
   }
 }
 
+const isGroup = (spec: TargetSpec): boolean => spec === 'allAllies' || spec === 'otherAllies';
+
+/** Healing only reaches flesh and repair only reaches machines, so a group says which. */
+function mendTarget(op: Op & { op: 'heal' | 'repair' }, def?: CardDef, again = false): string {
+  const kind = op.op === 'heal' ? 'flesh' : 'machine';
+  return who(op.target, def, again).replace(/allies$/, `${kind} allies`);
+}
+
 function sentence(op: Op, def?: CardDef, again = false): string {
   switch (op.op) {
     case 'damage': {
@@ -65,9 +73,9 @@ function sentence(op: Op, def?: CardDef, again = false): string {
         ? `Gain ${fmtValue(op.amount)} Block.`
         : `Give ${who(op.target, def, again)} ${fmtValue(op.amount)} Block.`;
     case 'heal':
-      return `Heal ${fmtValue(op.amount)} on ${who(op.target, def, again)}.`;
+      return `Heal ${fmtValue(op.amount)} on ${mendTarget(op, def, again)}.`;
     case 'repair':
-      return `Repair ${fmtValue(op.amount)} on ${who(op.target, def, again)}.`;
+      return `Repair ${fmtValue(op.amount)} on ${mendTarget(op, def, again)}.`;
     case 'applyStatus': {
       const name = STATUS_NAMES[op.status];
       const n = op.status === 'guard' || op.status === 'taunt' ? '' : `${fmtValue(op.stacks)} `;
@@ -110,19 +118,27 @@ export function describeOps(ops: Op[], def?: CardDef): string {
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i]!;
     const next = ops[i + 1];
-    const sameTarget = next && targetOf(next) === targetOf(op);
-    const end = targetOf(op) ? who(targetOf(op)!, def, named) : '';
+    // Two random picks can land on two different units, so they never share a recipient.
+    const sameTarget = next && targetOf(next) === targetOf(op) && targetOf(op) !== 'randomFoe';
     let same = 1;
     while (JSON.stringify(ops[i + same]) === JSON.stringify(op)) same++;
     if (same > 1) {
-      out.push(sentence(op, def, named).replace(/\.$/, `, ${same} times.`));
+      const once = sentence(op, def, named).replace(/\.$/, '');
+      out.push(
+        targetOf(op) === 'randomFoe'
+          ? `${once.replace(' to a random enemy', '')}, ${same} times, each to a random enemy.`
+          : `${once}, ${same} times.`,
+      );
       i += same - 1;
     } else if (op.op === 'removeStatus' && next?.op === 'removeStatus' && sameTarget) {
       const both = `${STATUS_NAMES[op.status]} and ${STATUS_NAMES[next.status]}`;
-      out.push(named ? `Remove ${both}.` : `Remove ${both} from ${end}.`);
+      out.push(`Remove ${both} from ${who(op.target, def, named)}.`);
       i++;
-    } else if (op.op === 'heal' && next?.op === 'repair' && sameTarget) {
-      out.push(`Heal ${fmtValue(op.amount)} and Repair ${fmtValue(next.amount)} on ${end}.`);
+    } else if (op.op === 'heal' && next?.op === 'repair' && sameTarget && isGroup(op.target)) {
+      const other = op.target === 'otherAllies' ? 'other ' : '';
+      out.push(
+        `Heal ${fmtValue(op.amount)} on ${other}flesh allies and Repair ${fmtValue(next.amount)} on ${other}machine allies.`,
+      );
       i++;
     } else {
       out.push(sentence(op, def, named));

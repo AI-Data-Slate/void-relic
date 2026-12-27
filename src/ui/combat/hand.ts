@@ -52,7 +52,7 @@ export function cardElement(view: CardView, index: number, selected: boolean): H
     <span class="card-key" aria-hidden="true">${key}</span>
     <span class="card-name">${esc(def.name)}</span>
     <span class="card-owner"><span class="card-seal" aria-hidden="true"></span>${esc(owner?.name ?? def.owner)}</span>
-    <span class="card-type">${RANGE_LABEL[def.range]} \u00B7 ${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}</span>
+    <span class="card-type"><span class="card-range">${RANGE_LABEL[def.range]} \u00B7 </span>${TARGET_LABEL[def.target]}${def.exhaust ? ' \u00B7 Exhaust' : ''}</span>
     ${cardArt(def.id)}
     <span class="card-text">${esc(def.text ?? '')}</span>
     ${flagsHtml(view)}

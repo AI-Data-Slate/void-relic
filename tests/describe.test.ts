@@ -1,23 +1,52 @@
 import { describe, expect, it } from 'vitest';
 import { buildCards } from '../src/data';
+import { describeOps } from '../src/data/describe';
 
 const { cards } = buildCards();
 const text = (id: string): string => cards[id]!.text!;
 
 describe('generated card text', () => {
-  it('counts identical ops instead of repeating them', () => {
-    expect(text('volley')).toBe('Deal 4 damage to a random enemy, 3 times.');
-    expect(text('volley+')).toBe('Deal 5 damage to a random enemy, 3 times.');
+  it('counts identical ops, saying each random hit picks its own enemy', () => {
+    expect(text('volley')).toBe('Deal 4 damage, 3 times, each to a random enemy.');
+    expect(text('volley+')).toBe('Deal 5 damage, 3 times, each to a random enemy.');
+  });
+
+  it('says healing is for flesh allies and repair for machines', () => {
+    expect(text('naniteCloud+')).toBe(
+      'Turn start: Heal 5 on flesh allies and Repair 5 on machine allies. Power.',
+    );
+    expect(describeOps([{ op: 'heal', target: 'allAllies', amount: 2 }])).toBe(
+      'Heal 2 on all flesh allies.',
+    );
+  });
+
+  it('always says who is cleansed', () => {
+    const cleanse = (target: 'self' | 'chosen' | 'randomFoe') =>
+      (['bleed', 'corrode'] as const).map((status) => ({
+        op: 'removeStatus' as const,
+        target,
+        status,
+      }));
+    expect(describeOps([{ op: 'block', target: 'chosen', amount: 4 }, ...cleanse('self')])).toBe(
+      'Give an ally 4 Block. Remove Bleed and Corrode from self.',
+    );
+    expect(describeOps(cleanse('randomFoe'))).toBe(
+      'Remove Bleed from a random enemy. Remove Corrode from a random enemy.',
+    );
   });
 
   it('names a chosen target once', () => {
-    expect(text('medikit')).toBe('Heal 10 on a flesh ally. Remove Bleed and Corrode. Exhaust.');
+    expect(text('medikit')).toBe(
+      'Heal 10 on a flesh ally. Remove Bleed and Corrode from them. Exhaust.',
+    );
     expect(text('coolantFlush')).toBe('Clear all Heat on a machine ally. Repair 3 on it.');
     expect(text('cauterise')).toBe('Remove Bleed from an ally. Give them 4 Block.');
   });
 
   it('keeps every number, trigger and limit of the longer cards', () => {
-    expect(text('naniteCloud')).toBe('Turn start: Heal 3 and Repair 3 on all allies. Power.');
+    expect(text('naniteCloud')).toBe(
+      'Turn start: Heal 3 on flesh allies and Repair 3 on machine allies. Power.',
+    );
     expect(text('machineSermon')).toBe('On Recoil: Gain 2 Block. Power.');
     expect(text('thermalVent')).toBe('Deal 4 x Heat damage to all enemies. Lose all Heat.');
     expect(text('selfDestructOverride')).toBe(
