@@ -156,6 +156,9 @@ export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
   return mine.sort((a, b) => sign * (a.rank - b.rank) || units.indexOf(a) - units.indexOf(b));
 }
 
+/** A little over the 0.6s of the burst-in that `.unit.arrives` plays (fx.css). */
+const BURST_IN_MS = 650;
+
 /** Sync the stage DOM with engine units (adds ambushers, drops dead units after their fade). */
 export function syncStage(refs: StageRefs, ctl: CombatController): void {
   const units = ctl.st.units;
@@ -167,8 +170,13 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
     order.forEach((u, i) => {
       let el = have.get(u.id);
       if (!el) {
-        el = unitElement(u);
-        if (u.side === 'enemy' && ctl.st.turn > 1) el.classList.add('arrives');
+        const fresh = unitElement(u);
+        if (u.side === 'enemy' && ctl.st.turn > 1) {
+          // Marks a box that is still moving: floating words are not re-placed while it is there.
+          fresh.classList.add('arrives');
+          window.setTimeout(() => fresh.classList.remove('arrives'), BURST_IN_MS);
+        }
+        el = fresh;
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);
       have.delete(u.id);

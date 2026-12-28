@@ -449,6 +449,43 @@ for (const width of [320, 390]) {
   });
 }
 
+// A unit that arrives bursts in for a beat. Words are not re-placed during that beat, so the beat
+// has to end; frames are not sampled during it either, so a mark that stays would hide everything.
+test('words keep clear of the UI after more enemies have arrived', async ({ page }) => {
+  await startFight(page, 'brood-5'); // a Burrower arrives on turn 2
+  const enemies = (): Promise<string[]> =>
+    page
+      .locator('.side.enemies .unit')
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.uid ?? ''));
+  const first = await enemies();
+  const arrived = async (): Promise<boolean> =>
+    (await enemies()).some((uid) => !first.includes(uid));
+  for (let turn = 0; turn < 3 && !(await arrived()) && !(await isOver(page)); turn++) {
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(900);
+  }
+  expect(await arrived(), 'somebody arrived').toBe(true);
+  await expect(page.locator('.unit.arrives'), 'the burst-in is over').toHaveCount(0);
+  await expect(page.locator('.float')).toHaveCount(0);
+
+  await startSampling(page);
+  for (let turn = 0; turn < 3 && !(await isOver(page)); turn++) {
+    for (let i = 0; i < 6 && !(await isOver(page)); i++) {
+      const card = page.locator('.card[data-playable="true"]').first();
+      if (!(await card.count())) break;
+      await playCard(page, card);
+      await page.waitForTimeout(140);
+    }
+    if (await isOver(page)) break;
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(420);
+  }
+  await page.waitForTimeout(400);
+  const probe = await stopSampling(page);
+  expect(probe.shown.length, 'words floated after the arrival').toBeGreaterThan(5);
+  expectClean(probe.frames, probe, 'after an arrival');
+});
+
 test('the float watcher stops its animation loop when the screen goes quiet', async ({ page }) => {
   await startFight(page);
   // Count frame callbacks the page schedules itself (test-owned sampling is not started).
