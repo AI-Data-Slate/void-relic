@@ -309,23 +309,30 @@ describe('cleanup', () => {
 });
 
 describe('observers', () => {
-  /** Every observer that is watching something right now. */
-  let live: Set<object>;
+  /** Every observer that is watching something right now, with what it does on a change. */
+  let live: Map<object, (records: object[]) => void>;
   const g = globalThis as unknown as Record<string, unknown>;
 
+  class Observer {
+    constructor(private readonly onChange: (records: object[]) => void) {}
+    observe(): void {
+      live.set(this, this.onChange);
+    }
+    disconnect(): void {
+      live.delete(this);
+    }
+  }
+  class Mutations extends Observer {}
+
   beforeEach(() => {
-    live = new Set();
-    g.MutationObserver = g.ResizeObserver = class {
-      observe(): void {
-        live.add(this);
-      }
-      disconnect(): void {
-        live.delete(this);
-      }
-    };
+    live = new Map();
+    g.Element = class {};
+    g.MutationObserver = Mutations;
+    g.ResizeObserver = class extends Observer {};
   });
 
   afterEach(() => {
+    delete g.Element;
     delete g.MutationObserver;
     delete g.ResizeObserver;
   });
@@ -333,6 +340,12 @@ describe('observers', () => {
   const burst = (): void => {
     play([{ type: 'immune', id: 'h1' }]);
     vi.advanceTimersByTime(10);
+  };
+
+  /** What a browser does after a change inside the screen. It needs no animation frame for that. */
+  const changed = (): void => {
+    for (const [observer, onChange] of [...live])
+      if (observer instanceof Mutations && live.has(observer)) onChange([{ target: {} }]);
   };
 
   it('leaves none behind when the screen goes quiet, however often it does', () => {
@@ -362,5 +375,36 @@ describe('observers', () => {
       expect(live.size, how).toBe(0);
       expect(rafQueue.size, how).toBe(0);
     }
+  });
+
+  it('ends all of them without another animation frame, as in a hidden tab', () => {
+    const ends: Record<string, () => void> = {
+      'the last word is gone': () => vi.advanceTimersByTime(FLOAT_LIFE + SLOT_MS),
+      'its unit is gone': () => units.h1.remove(),
+      'the fight is decided': () => (rootEl.dataset.phase = 'lost'),
+      'the screen is gone, and then the last word': () => {
+        rootEl.detached = true;
+        vi.advanceTimersByTime(FLOAT_LIFE + SLOT_MS);
+      },
+    };
+    for (const [how, end] of Object.entries(ends)) {
+      mount(['h1', 'e1']);
+      burst();
+      expect(live.size, how).toBe(3);
+      end();
+      changed();
+      expect(live.size, how).toBe(0);
+      expect(rafQueue.size, `${how}: no frame is asked for any more`).toBe(0);
+    }
+  });
+
+  it('keeps watching while another word is still up', () => {
+    burst();
+    vi.advanceTimersByTime(FLOAT_LIFE / 2);
+    play([{ type: 'immune', id: 'e1' }]);
+    vi.advanceTimersByTime(FLOAT_LIFE / 2 + 10);
+    changed();
+    expect(live.size).toBe(3);
+    expect(rafQueue.size).toBe(1);
   });
 });

@@ -315,7 +315,7 @@ function unwatch(root: HTMLElement): void {
 /**
  * UI moves after a label lands (an intent appears, bars reflow, cards change); re-place every
  * word that ended up on top of something. The loop and its observers live only while labels are
- * alive: they end with the last one, with the fight, or when the screen is detached, and the next
+ * alive: they end with the last one, with the fight, or when the screen goes away, and the next
  * label starts new ones. DOM observers re-place in the same task as a change, so a label never
  * paints on top of a box that moved after the last frame.
  */
@@ -324,12 +324,18 @@ function watchFloats(root: HTMLElement): void {
   const w: Watch = { raf: 0, observers: [] };
   watchers.set(root, w);
   let busy = false;
-  /** False once there is nothing left to watch. */
+  /**
+   * Whoever looks first after the last label is gone ends the watch: a frame, or an observer when no
+   * frame comes (a hidden tab gets none). False from then on.
+   */
   const check = (): boolean => {
     if (busy) return true;
-    if (!root.isConnected || settled(root)) return false;
-    const floats = Array.from(root.querySelectorAll<HTMLElement>('.float'));
-    if (!floats.length) return false;
+    const over = !root.isConnected || settled(root);
+    const floats = over ? [] : Array.from(root.querySelectorAll<HTMLElement>('.float'));
+    if (!floats.length) {
+      unwatch(root);
+      return false;
+    }
     busy = true;
     try {
       checkFloats(root, floats);
@@ -341,7 +347,6 @@ function watchFloats(root: HTMLElement): void {
   const tick = (): void => {
     w.raf = 0;
     if (check()) w.raf = requestAnimationFrame(tick);
-    else unwatch(root);
   };
   if (typeof MutationObserver === 'function') {
     const mo = new MutationObserver((records) => {
