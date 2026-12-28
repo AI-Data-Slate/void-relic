@@ -32,8 +32,8 @@
   position: absolute;
   top: 0.5rem;
   right: 12%;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.62rem;
+  height: 0.62rem;
   opacity: 0.85;
   transform: rotate(45deg);
   background: var(--torch);
@@ -157,9 +157,8 @@
     gap: 0.35rem;
   }
 
-  .unit[data-variant='1'] .puppet,
-  .unit[data-variant='2'] .puppet {
-    height: auto;
+  .side.enemies .unit[data-tier='boss'] {
+    flex-grow: 1.32;
   }
 
   .side.enemies .unit[data-tier='elite'] .puppet {
@@ -168,9 +167,5 @@
 
   .side.enemies .unit[data-tier='boss'] .puppet {
     flex-grow: 1.38;
-  }
-
-  .side.enemies .unit[data-scale='small'] .puppet {
-    flex-grow: 0.88;
   }
 }

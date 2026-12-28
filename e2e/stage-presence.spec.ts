@@ -68,6 +68,7 @@ async function expectTwins(page: Page): Promise<void> {
   if (twins.length > 1) {
     expect(new Set(twins.map((u) => u.variant)).size).toBeGreaterThan(1);
   }
+  await expect(page.locator('.unit.enemy .puppet svg')).toHaveCount(seen.length);
   const styles = await page.locator('.side.enemies .unit').evaluateAll((els: HTMLElement[]) =>
     els.map((el) => {
       const svg = el.querySelector('.puppet svg') as SVGElement | null;
