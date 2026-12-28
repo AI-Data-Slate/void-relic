@@ -31,6 +31,8 @@ type Frame = {
   /** Every float node on the screen, hidden ones included: a hidden label is never allowed. */
   floats: FloatBox[];
   ui: UiBox[];
+  /** Each figure's own box this frame, so a label's travel can be measured against its figure. */
+  units: { uid: string; l: number; t: number }[];
 };
 type Gone = { text: string; unit: string; born: number; at: number };
 type Probe = {
@@ -109,12 +111,17 @@ const HARNESS = `
           if (cs.visibility === 'hidden' || r.width === 0 || r.height === 0) continue;
           ui.push({ ...box(e), kind: e.className });
         }
+        const units = Array.from(document.querySelectorAll('.combat .unit')).map((e) => {
+          const r = e.getBoundingClientRect();
+          return { uid: e.dataset.uid || '', l: r.left, t: r.top };
+        });
         P.frames.push({
           t: Math.round(performance.now()),
           w: innerWidth,
           h: innerHeight,
           floats: f,
           ui,
+          units,
           shake:
             (document.querySelector('.stage')?.classList.contains('shake') ?? false) ||
             document.querySelector('.unit.arrives') !== null,
@@ -251,22 +258,30 @@ function summarize(frames: Frame[]): { issue: string; frames: number }[] {
   );
 }
 
-/** Each label's first on-screen box and its largest displacement over the sampled run. */
+/**
+ * Each label's largest displacement over the sampled run, measured against its own figure: a
+ * label is dealt beside a figure and stays beside it, so a figure shifting a little as a row
+ * reflows does not count as the word travelling. The label must not drift across the board.
+ */
 function travelOf(frames: Frame[]): { label: string; px: number }[] {
   const first = new Map<string, { l: number; t: number }>();
   const worst = new Map<string, number>();
-  for (const f of steady(frames))
+  for (const f of steady(frames)) {
+    const unitAt = new Map(f.units.map((u) => [u.uid, u]));
     for (const x of f.floats) {
       if (x.hidden) continue;
+      const u = unitAt.get(x.unit);
+      if (!u) continue;
       const key = `${x.born}:${x.unit}:${x.text}`;
       const at = first.get(key);
       if (!at) {
-        first.set(key, { l: x.l, t: x.t });
+        first.set(key, { l: x.l - u.l, t: x.t - u.t });
         continue;
       }
-      const px = Math.max(Math.abs(x.l - at.l), Math.abs(x.t - at.t));
+      const px = Math.max(Math.abs(x.l - u.l - at.l), Math.abs(x.t - u.t - at.t));
       if (px > (worst.get(key) ?? 0)) worst.set(key, px);
     }
+  }
   return Array.from(worst, ([label, px]) => ({ label, px })).sort((a, b) => b.px - a.px);
 }
 
