@@ -20,6 +20,15 @@ export function gritDefs(): string {
       <feComposite in="ink" in2="outline" operator="in" result="stroke"/>
       <feMerge><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
+    <filter id="rim-light" x="-25%" y="-25%" width="150%" height="150%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="wide"/>
+      <feFlood flood-color="#dcf8ee" flood-opacity="0.95" result="light"/>
+      <feComposite in="light" in2="wide" operator="in" result="rim"/>
+      <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="outline"/>
+      <feFlood flood-color="#0b0a09" result="ink"/>
+      <feComposite in="ink" in2="outline" operator="in" result="stroke"/>
+      <feMerge><feMergeNode in="rim"/><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
     <radialGradient id="grit-vignette" cx="50%" cy="46%" r="72%">
       <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="0.82"/>

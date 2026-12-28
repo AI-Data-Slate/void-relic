@@ -51,6 +51,12 @@ export function interludeScreen(j: Journey, data: GameData, act: Act): HTMLEleme
   });
   descend.disabled = !picked && interlude.relicChoices.length > 0;
   panel.append(descend);
+  if (descend.disabled) {
+    const note = document.createElement('p');
+    note.className = 'relic-note';
+    note.textContent = 'Choose a relic above to unlock the descent.';
+    panel.append(note);
+  }
   if (picked) queueMicrotask(() => descend.focus());
   return root;
 }

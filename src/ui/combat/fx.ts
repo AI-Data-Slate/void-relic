@@ -15,16 +15,19 @@ function unitEl(root: HTMLElement, id: unknown): HTMLElement | null {
     : null;
 }
 
+/** Floating words live in a rail beside the puppet, clear of name plates, bars and cards. */
+function floatHost(unit: HTMLElement): HTMLElement {
+  return unit.querySelector<HTMLElement>('.float-anchor') ?? unit;
+}
+
 /** Minimum gap between two floats on the same unit, across successive playEvents calls. */
 export const SLOT_MS = 470;
 /** Same, when labels do not rise (reduced motion): LANES labels fill their whole life. */
 export const SLOT_STILL_MS = 520;
-/** How long a rising label keeps its lane before the next one may start there. */
-const LANE_HOLD_MS = 1400;
 /** Once a unit's queue runs this far behind, a like waiting label absorbs the new one. */
 export const MAX_LAG_MS = 1400;
 /** Simultaneous floats on one unit spread over this many side-by-side lanes. */
-export const LANES = 3;
+export const LANES = 5;
 const FLOAT_LIFE_MS = 1500;
 
 interface Pending {
@@ -107,14 +110,11 @@ function float(
     () => {
       s.pending.delete(p);
       if (!root.isConnected || !host.isConnected || settled(root)) return;
-      // First lane no live float still holds: a rising label clears its lane after LANE_HOLD_MS
-      // (a reduced-motion label never moves, so it holds the lane for its whole life).
+      // A label keeps its lane for its whole life; an expired-but-visible label must not be reused.
       const born = performance.now();
-      const hold = reducedMotion() ? FLOAT_LIFE_MS : LANE_HOLD_MS;
-      const live = Array.from(host.querySelectorAll<HTMLElement>(':scope > .float'));
-      const busy = new Set(
-        live.filter((f) => born - Number(f.dataset.born) < hold).map((f) => Number(f.dataset.lane)),
-      );
+      const rail = floatHost(host);
+      const live = Array.from(rail.querySelectorAll<HTMLElement>(':scope > .float'));
+      const busy = new Set(live.map((f) => Number(f.dataset.lane)));
       let lane = Array.from({ length: LANES }, (_, i) => i).find((i) => !busy.has(i));
       // All lanes held (not expected: slots keep <=3 labels per hold): reuse the oldest lane.
       lane ??= Number(
@@ -128,7 +128,7 @@ function float(
       n.style.setProperty('--lane', String(lane));
       n.textContent = p.fmt(p.amount, p.count);
       n.setAttribute('aria-hidden', 'true');
-      host.append(n);
+      rail.append(n);
       window.setTimeout(() => n.remove(), FLOAT_LIFE_MS);
     },
     Math.max(0, at - now),
