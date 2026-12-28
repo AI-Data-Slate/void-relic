@@ -1,6 +1,6 @@
 import type { AfflictionDef, HeroDef } from '../engine/types';
 
-/** Formation: Bastion rank 1 (front), Ferrum rank 2, Nine rank 3 (hovers: immune to melee-only intents while anyone stands; reachable by melee when last hero standing). */
+/** Formation: Bastion rank 1 (front), Ferrum rank 2, Nine rank 3 (hovers: immune to melee-only intents while a grounded hero stands; reachable by melee when last hero standing). */
 export const HEROES: Record<string, HeroDef> = {
   bastion: { id: 'bastion', name: 'Bastion', kind: 'machine', maxHp: 72, rank: 1 },
   ferrum: { id: 'ferrum', name: 'Adept Ferrum Vox', kind: 'flesh', maxHp: 48, rank: 2 },

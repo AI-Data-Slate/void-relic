@@ -72,7 +72,7 @@ export function constraints(st: CombatState, intent: Intent): string[] {
     out.push(
       hoveredOnly(heroes)
         ? `Melee: ${names} hovers, but with nobody on the ground this attack can reach ${names}.`
-        : `Melee: ${names} hovers and cannot be hit while anyone stands.`,
+        : `Melee: ${names} hovers and cannot be hit while a grounded hero stands.`,
     );
   }
   if (intent.mode !== 'all') {

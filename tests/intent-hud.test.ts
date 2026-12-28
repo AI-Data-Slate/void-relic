@@ -69,7 +69,7 @@ describe('target rules per Intent.mode', () => {
     const ctl = fight();
     const bite = pattern('skitterling', 'Bite');
     expect(constraints(ctl.st, bite).join(' ')).toMatch(
-      /Nine hovers and cannot be hit while anyone stands/,
+      /Nine hovers and cannot be hit while a grounded hero stands/,
     );
     hero(ctl, 'bastion').statuses.taunt = 1;
     expect(constraints(ctl.st, bite).join(' ')).toMatch(/Taunt: Bastion/);

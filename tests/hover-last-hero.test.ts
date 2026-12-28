@@ -65,7 +65,7 @@ describe('hovering last hero', () => {
     const os = nine(st);
     const bite = GAME_DATA.content.enemies.reliquaryHound.pattern[0];
     expect(bite.melee).toBe(true);
-    expect(constraints(st, bite).join(' ')).toMatch(/cannot be hit while anyone stands/);
+    expect(constraints(st, bite).join(' ')).toMatch(/cannot be hit while a grounded hero stands/);
     for (const u of st.units) if (u.side === 'hero' && u.id !== os.id) u.downed = true;
     const text = constraints(st, bite).join(' ');
     expect(text).toMatch(/Os Capitis Nine hovers/);
