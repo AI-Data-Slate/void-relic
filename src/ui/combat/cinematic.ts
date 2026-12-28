@@ -39,6 +39,11 @@ function placeBanner(root: HTMLElement, banner: HTMLElement): void {
     banner.style.maxHeight = `${cap}px`;
     banner.style.padding = '0.2rem 0.6rem';
     banner.style.fontSize = 'clamp(0.75rem, 3vw, 1rem)';
+    // Extreme wrap cases can still leave the box taller than the strip: cap to what actually fits.
+    const actual = banner.getBoundingClientRect().bottom - rootRect.top;
+    if (actual > minUnitTop - 4) {
+      banner.style.maxHeight = `${Math.max(1, Math.floor(minUnitTop - 8))}px`;
+    }
   } else {
     banner.style.top = `${Math.round(hudBottom + 4)}px`;
   }
@@ -66,8 +71,21 @@ export function playPhaseCinematic(root: HTMLElement, into: string, spawns = 0):
   banner.classList.add('phase-show');
   const hold = reduced ? 1400 : 2600;
   if (chorus) crackSeal(root, hold);
+
+  // The viewport can change while the banner is still up (rotation, responsive devtools), and
+  // the HUD can wrap when relics change. Keep clearing unit text for the whole visible window.
+  const reposition = (): void => {
+    if (!banner.hidden) placeBanner(root, banner);
+  };
+  const observer = new ResizeObserver(reposition);
+  observer.observe(root);
+  const relics = root.querySelector('.combat-relics');
+  if (relics) observer.observe(relics);
+  window.addEventListener('resize', reposition);
   window.setTimeout(() => {
     banner.hidden = true;
     banner.classList.remove('phase-show');
+    observer.disconnect();
+    window.removeEventListener('resize', reposition);
   }, hold);
 }

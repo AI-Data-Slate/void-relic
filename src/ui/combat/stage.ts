@@ -178,6 +178,24 @@ export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
   return mine.sort((a, b) => sign * (a.rank - b.rank) || units.indexOf(a) - units.indexOf(b));
 }
 
+/**
+ * Pick the lowest free variant slot for a new unit: every engine unit with this def (including
+ * one still fading out) owns a slot, so a replacement twin never copies a surviving twin's mark.
+ * Slots are freed only when the engine unit is gone, and the assignment stays fixed on the DOM
+ * node for the rest of its life.
+ */
+function freeVariant(u: Unit, host: HTMLElement): number {
+  // Every rendered twin owns a slot, including one still fading out: only a removed node frees it.
+  const taken = new Set(
+    [...host.querySelectorAll<HTMLElement>('.unit')]
+      .filter((el) => el.dataset.def === u.defId)
+      .map((el) => el.dataset.variant ?? ''),
+  );
+  for (let slot = 0; slot < 3; slot++) if (!taken.has(String(slot))) return slot;
+  // More than three twins at once: wrap deterministically rather than leaving a mark unassigned.
+  return taken.size % 3;
+}
+
 /** Sync the stage DOM with engine units (adds ambushers, drops dead units after their fade). */
 export function syncStage(refs: StageRefs, ctl: CombatController): void {
   const units = ctl.st.units;
@@ -190,10 +208,7 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
       let el = have.get(u.id);
       if (!el) {
         // Occurrence index among live twins is fixed at creation: re-renders never reshuffle it.
-        const occurrence = [...host.querySelectorAll<HTMLElement>('.unit')].filter(
-          (other) => other.dataset.def === u.defId,
-        ).length;
-        el = unitElement(u, tierOf(u, ctl), occurrence);
+        el = unitElement(u, tierOf(u, ctl), freeVariant(u, host));
         if (u.side === 'enemy' && ctl.st.turn > 1) el.classList.add('arrives');
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);

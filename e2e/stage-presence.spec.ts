@@ -7,6 +7,57 @@ import { openFirstFight, result } from './combat-helpers';
  */
 const SHOTS = 'test-results/vr-world';
 
+/** Rendered figure heights of every live enemy. On phones the SVG is the art box (the puppet is
+ * kept at its compact.css flex size so text geometry never moves), so measure the SVG itself. */
+const liveHeights = (
+  page: Page,
+): Promise<{ def: string; height: number; scale: string; variant: string }[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.side.enemies .unit:not(.dead)')]
+      .map((el) => {
+        const svg = el.querySelector('.puppet svg') ?? el.querySelector<HTMLElement>('.puppet');
+        return svg
+          ? {
+              def: el.dataset.def ?? '',
+              height: svg.getBoundingClientRect().height,
+              scale: el.dataset.scale ?? '',
+              variant: el.dataset.variant ?? '',
+            }
+          : null;
+      })
+      .filter(
+        (row): row is { def: string; height: number; scale: string; variant: string } => !!row,
+      ),
+  );
+
+/** Height of one enemy def; duplicate defs report the smallest rendered puppet. */
+const heightOf = (rows: Awaited<ReturnType<typeof liveHeights>>, def: string): number => {
+  const found = rows.filter((r) => r.def === def);
+  return found.length ? Math.min(...found.map((r) => r.height)) : 0;
+};
+
+/** Effective SVG rotation (degrees) with motion enabled: the lean must survive `breathe`. */
+const svgRotation = (page: Page): Promise<Record<string, number>> =>
+  page.evaluate(() => {
+    const out: Record<string, number> = {};
+    for (const el of document.querySelectorAll<HTMLElement>('.side.enemies .unit')) {
+      const svg = el.querySelector<SVGElement>('.puppet svg');
+      if (!svg) continue;
+      const m = new DOMMatrixReadOnly(getComputedStyle(svg).transform);
+      out[el.dataset.variant ?? ''] = Math.round((Math.atan2(m.b, m.a) * 1800) / Math.PI) / 10;
+    }
+    return out;
+  });
+
+/** Twin variants must occupy distinct slots, including after a summon replaces a death. */
+async function expectDistinctVariants(page: Page, defId: string): Promise<void> {
+  const variants = await page
+    .locator(`.unit.enemy[data-def="${defId}"]:not(.dead)`)
+    .evaluateAll((els: HTMLElement[]) => els.map((el) => el.dataset.variant ?? ''));
+  expect(variants.length, `${defId} twins present`).toBeGreaterThan(1);
+  expect(new Set(variants).size, `${defId} variants are distinct`).toBe(variants.length);
+}
+
 /** Clone a real unit into the enemy row with a chosen tier, so CSS scaling can be compared. */
 async function tierHeights(
   page: Page,
@@ -29,9 +80,11 @@ async function tierHeights(
       made.push(clone);
     }
     const puppet = (el: HTMLElement) => el.querySelector('.puppet') as HTMLElement;
+    const art = (el: HTMLElement) =>
+      el.querySelector('.puppet svg') ?? (el.querySelector('.puppet') as HTMLElement);
     const result = {
       heights: Object.fromEntries(
-        made.map((el) => [el.dataset.tier ?? '', puppet(el).getBoundingClientRect().height]),
+        made.map((el) => [el.dataset.tier ?? '', art(el).getBoundingClientRect().height]),
       ),
       grow: Object.fromEntries(
         made.map((el) => [el.dataset.tier ?? '', Number(getComputedStyle(puppet(el)).flexGrow)]),
@@ -245,10 +298,17 @@ for (const vp of [
         );
         expect(await centreGap(page), 'centre gap stays grounded').toBeLessThanOrEqual(220);
       } else {
-        // Phone rows are flexible-height strips: hierarchy is expressed as flex dominance.
-        expect(sizes.grow.boss).toBeGreaterThan(sizes.grow.elite);
-        expect(sizes.grow.elite).toBeGreaterThan(sizes.grow.normal);
-        expect(sizes.grow.boss / sizes.grow.normal).toBeGreaterThanOrEqual(1.3);
+        // Phone art heights are explicit now (the boss intent is much taller than a minion's),
+        // so compare the rendered tier scales rather than flex-grow metadata.
+        expect(sizes.heights.boss, 'boss taller than elite').toBeGreaterThan(
+          sizes.heights.elite * 1.15,
+        );
+        expect(sizes.heights.elite, 'elite taller than normal').toBeGreaterThan(
+          sizes.heights.normal * 1.15,
+        );
+        expect(sizes.heights.boss / sizes.heights.normal, 'boss dominance').toBeGreaterThanOrEqual(
+          1.3,
+        );
       }
       await expectTwins(page);
       await page.screenshot({ path: `${SHOTS}/stage-act1-${vp.tag}.png` });
@@ -271,24 +331,63 @@ for (const vp of [
           'data-scale',
           'small',
         );
+        const heights = await liveHeights(page);
+        const bossHeight = heightOf(heights, 'vaultNest');
+        expect(heightOf(heights, 'skitterling'), 'phase-II summons present').toBeGreaterThan(0);
+        expect(bossHeight, 'phase-II boss towers over its summons in a live fight').toBeGreaterThan(
+          heightOf(heights, 'skitterling') * (vp.tag === 'phone' ? 1.3 : 1.2),
+        );
+        await expectDistinctVariants(page, 'skitterling');
+        const lean = await svgRotation(page);
+        expect(
+          Object.values(lean).some((deg) => Math.abs(deg) > 0.5),
+          'pose lean is effective',
+        ).toBe(true);
         await expectBannerClear(page);
         await page.screenshot({ path: `${SHOTS}/boss-phase2-${vp.tag}.png` });
+        // A live viewport change while the banner is still up must re-place it, not keep the
+        // desktop offset that would cover the Nest's intent on a phone.
+        if (vp.tag === 'desktop') {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.waitForTimeout(120);
+          await expectBannerClear(page);
+        }
       });
     });
   });
 }
 
-test('phone banner clears unit text with a wrapped six-relic HUD', async ({ page }) => {
+test('phone banner clears unit text with a wrapped six-relic HUD and a live resize', async ({
+  page,
+}) => {
   test.setTimeout(300_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await toActIBoss(page);
-  // Six relic chips, the widest HUD the layout supports, must not push the banner onto a plate.
-  await page.evaluate(() => {
+  // Six relic chips in two rows, the tallest HUD the layout supports. compact.css sets
+  // `flex-wrap: nowrap`, so force wrapping to actually exercise the multi-row case.
+  const rows = await page.evaluate(() => {
     const strip = document.querySelector('.combat-relics') as HTMLElement;
     strip.hidden = false;
+    strip.style.width = '92px';
+    strip.style.flexWrap = 'wrap';
+    // Fixed test fixture markup, no external input: six identical decorative chips.
     strip.innerHTML = Array.from({ length: 6 }, () => '<li class="combat-relic">✦</li>').join('');
+    strip.querySelectorAll('.combat-relic').forEach((el) => {
+      (el as HTMLElement).style.width = '28px';
+      (el as HTMLElement).style.flex = '0 0 28px';
+    });
+    return new Set(
+      [...strip.querySelectorAll('.combat-relic')].map((el) =>
+        Math.round(el.getBoundingClientRect().top),
+      ),
+    ).size;
   });
+  expect(rows, 'six relics wrap into more than one row').toBeGreaterThan(1);
   await winToPhase(page, async () => {
+    await expectBannerClear(page);
+    // Resize while the banner is still visible: the compact placement must be recomputed.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(120);
     await expectBannerClear(page);
     await page.screenshot({ path: `${SHOTS}/boss-phase2-phone-six-relics.png` });
   });
@@ -308,9 +407,15 @@ test('Act II Choir becomes a tiered Chorus with distinct twin motes', async ({ p
     await expect(chorus).toHaveAttribute('data-def', 'unsealedChorus');
     await expect(chorus).toHaveAttribute('data-tier', 'boss');
     const variants = await page
-      .locator('.unit.enemy[data-def="censorMote"]')
+      .locator('.unit.enemy[data-def="censorMote"]:not(.dead)')
       .evaluateAll((els: HTMLElement[]) => els.map((el) => el.dataset.variant));
     expect(variants.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(variants).size, 'mote variants stay distinct').toBe(variants.length);
+    const heights = await liveHeights(page);
+    expect(
+      heightOf(heights, 'unsealedChorus'),
+      'Chorus towers over its motes in a live fight',
+    ).toBeGreaterThan(heightOf(heights, 'censorMote') * 1.3);
     await expectBannerClear(page);
     await page.screenshot({ path: `${SHOTS}/boss-phase2-act2-phone.png` });
   });
