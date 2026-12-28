@@ -174,6 +174,41 @@ async function expectBannerClear(page: Page): Promise<void> {
   expect(overlaps).toEqual([]);
 }
 
+/** The short-viewport cap must leave the banner fully above every unit text row. */
+async function expectBannerAboveUnits(page: Page): Promise<void> {
+  const gap = await page.evaluate(() => {
+    const banner = document.querySelector('.phase-banner') as HTMLElement;
+    const bottom = banner.getBoundingClientRect().bottom;
+    const tops = [...document.querySelectorAll('.unit .plate, .unit .intent')]
+      .filter((el) => el.getClientRects().length)
+      .map((el) => el.getBoundingClientRect().top);
+    return Math.min(...tops) - bottom;
+  });
+  expect(gap, 'banner bottom stays at least 4px above the first unit text').toBeGreaterThanOrEqual(
+    4,
+  );
+}
+
+/** Tier art must stay inside the stage: an enlarged puppet must not paint over the HUD. */
+async function expectArtContained(page: Page): Promise<void> {
+  const offenders = await page.evaluate(() => {
+    const stage = document.querySelector('.stage')!.getBoundingClientRect();
+    const bad: string[] = [];
+    for (const unit of document.querySelectorAll('.side.enemies .unit')) {
+      const svg = unit.querySelector('.puppet svg');
+      if (!svg || !svg.getClientRects().length) continue;
+      const art = svg.getBoundingClientRect();
+      if (art.top < stage.top - 1 || art.bottom > stage.bottom + 1) {
+        bad.push(
+          `${(unit as HTMLElement).dataset.def}: ${Math.round(art.top)}..${Math.round(art.bottom)} vs stage ${Math.round(stage.top)}..${Math.round(stage.bottom)}`,
+        );
+      }
+    }
+    return bad;
+  });
+  expect(offenders).toEqual([]);
+}
+
 /** Win a whole fight through real card clicks; `onPhase` runs while the banner is visible. */
 async function winToPhase(
   page: Page,
@@ -332,6 +367,7 @@ for (const vp of [
           'small',
         );
         const heights = await liveHeights(page);
+
         const bossHeight = heightOf(heights, 'vaultNest');
         expect(heightOf(heights, 'skitterling'), 'phase-II summons present').toBeGreaterThan(0);
         expect(bossHeight, 'phase-II boss towers over its summons in a live fight').toBeGreaterThan(
@@ -344,6 +380,7 @@ for (const vp of [
           'pose lean is effective',
         ).toBe(true);
         await expectBannerClear(page);
+        if (vp.tag === 'phone') await expectArtContained(page);
         await page.screenshot({ path: `${SHOTS}/boss-phase2-${vp.tag}.png` });
         // A live viewport change while the banner is still up must re-place it, not keep the
         // desktop offset that would cover the Nest's intent on a phone.
@@ -385,10 +422,21 @@ test('phone banner clears unit text with a wrapped six-relic HUD and a live resi
   expect(rows, 'six relics wrap into more than one row').toBeGreaterThan(1);
   await winToPhase(page, async () => {
     await expectBannerClear(page);
+    await expectBannerAboveUnits(page);
     // Resize while the banner is still visible: the compact placement must be recomputed.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(120);
+    const phoneRows = await page.evaluate(
+      () =>
+        new Set(
+          [...document.querySelectorAll('.combat-relic')].map((el) =>
+            Math.round(el.getBoundingClientRect().top),
+          ),
+        ).size,
+    );
+    expect(phoneRows, 'the HUD is still wrapped at phone width').toBeGreaterThan(1);
     await expectBannerClear(page);
+    await expectBannerAboveUnits(page);
     await page.screenshot({ path: `${SHOTS}/boss-phase2-phone-six-relics.png` });
   });
 });
@@ -417,6 +465,7 @@ test('Act II Choir becomes a tiered Chorus with distinct twin motes', async ({ p
       'Chorus towers over its motes in a live fight',
     ).toBeGreaterThan(heightOf(heights, 'censorMote') * 1.3);
     await expectBannerClear(page);
+    await expectArtContained(page);
     await page.screenshot({ path: `${SHOTS}/boss-phase2-act2-phone.png` });
   });
 });

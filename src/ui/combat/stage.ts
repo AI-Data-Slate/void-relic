@@ -179,21 +179,20 @@ export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
 }
 
 /**
- * Pick the lowest free variant slot for a new unit: every engine unit with this def (including
- * one still fading out) owns a slot, so a replacement twin never copies a surviving twin's mark.
- * Slots are freed only when the engine unit is gone, and the assignment stays fixed on the DOM
- * node for the rest of its life.
+ * Pick the least-used variant slot for a new twin. Variant slots are fixed at creation, so a
+ * replacement never copies a surviving twin's mark. Fading nodes still count as occupied until
+ * removed, which keeps a summon's mark stable through re-renders.
  */
 function freeVariant(u: Unit, host: HTMLElement): number {
-  // Every rendered twin owns a slot, including one still fading out: only a removed node frees it.
-  const taken = new Set(
-    [...host.querySelectorAll<HTMLElement>('.unit')]
-      .filter((el) => el.dataset.def === u.defId)
-      .map((el) => el.dataset.variant ?? ''),
-  );
-  for (let slot = 0; slot < 3; slot++) if (!taken.has(String(slot))) return slot;
-  // More than three twins at once: wrap deterministically rather than leaving a mark unassigned.
-  return taken.size % 3;
+  const counts = [0, 0, 0];
+  for (const el of host.querySelectorAll<HTMLElement>('.unit')) {
+    if (el.dataset.def !== u.defId) continue;
+    const slot = Number(el.dataset.variant);
+    if (Number.isInteger(slot) && slot >= 0 && slot < 3) counts[slot]++;
+  }
+  // With more than three simultaneous twins the three-slot contract cannot keep every mark
+  // distinct; choose the least-used slot so duplicates are delayed and deterministic.
+  return counts.indexOf(Math.min(...counts));
 }
 
 /** Sync the stage DOM with engine units (adds ambushers, drops dead units after their fade). */

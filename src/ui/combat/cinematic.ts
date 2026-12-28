@@ -33,17 +33,16 @@ function placeBanner(root: HTMLElement, banner: HTMLElement): void {
     );
   const minUnitTop = Math.min(topOf('.unit .intent'), topOf('.unit .plate'));
   if (Number.isFinite(minUnitTop) && minUnitTop - hudBottom < bannerH + 8) {
-    // Short viewport: dock compactly at the top edge and cap the box before the units start.
-    const cap = Math.max(36, Math.floor(minUnitTop - 8));
-    banner.style.top = '4px';
+    // Short viewport: dock compactly at the top edge, reserving 4px for `top` and 4px of air
+    // below the box. Global border-box sizing makes max-height include padding; overflow:hidden
+    // still guards against an unexpectedly tall wrapped line.
+    const top = 4;
+    const cap = Math.max(24, Math.floor(minUnitTop - top - 8));
+    banner.style.top = `${top}px`;
     banner.style.maxHeight = `${cap}px`;
+    banner.style.overflow = 'hidden';
     banner.style.padding = '0.2rem 0.6rem';
     banner.style.fontSize = 'clamp(0.75rem, 3vw, 1rem)';
-    // Extreme wrap cases can still leave the box taller than the strip: cap to what actually fits.
-    const actual = banner.getBoundingClientRect().bottom - rootRect.top;
-    if (actual > minUnitTop - 4) {
-      banner.style.maxHeight = `${Math.max(1, Math.floor(minUnitTop - 8))}px`;
-    }
   } else {
     banner.style.top = `${Math.round(hudBottom + 4)}px`;
   }

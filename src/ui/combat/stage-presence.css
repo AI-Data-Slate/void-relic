@@ -24,18 +24,6 @@
   animation-delay: -1.65s;
 }
 
-/* Redefine the shared breath so the pose lean survives the animation: a static transform on
- * .puppet svg is ignored while `breathe` runs, which left every leaning twin at zero rotation. */
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(var(--flip, 1), 1) rotate(var(--pose-lean, 0deg));
-  }
-  50% {
-    transform: scale(calc(var(--flip, 1) * 1.012), 1.03) rotate(var(--pose-lean, 0deg));
-  }
-}
-
 .twin-accent {
   position: absolute;
   top: 0.5rem;
@@ -162,9 +150,10 @@
   }
 }
 
-/* Portrait phones: keep compact.css's flex strip exactly as-is so text geometry and the stage
- * grid never move. The figure's SVG is absolutely positioned inside its unchanged puppet box,
- * which gives real visual tier heights without changing layout. */
+/* Portrait phones: keep compact.css's flex strip exactly as-is. The figure's SVG is taken out of
+ * flow and anchored to the bottom of its unchanged puppet box, so it grows upward from the plate
+ * without moving any text. Heights are capped with vh so even the boss stays inside the stage
+ * (and away from the HUD) on shorter phones. */
 @media (max-width: 640px) and (min-height: 600px) {
   .stage {
     gap: 0.35rem;
@@ -179,42 +168,42 @@
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 4.6rem;
+    height: min(3.2rem, 11vh);
   }
 
   .stage .side.enemies .unit[data-tier='elite'] .puppet svg {
-    height: calc(4.6rem * 1.2);
+    height: min(4.4rem, 14vh);
   }
 
   .stage .side.enemies .unit[data-tier='boss'] .puppet svg {
-    height: calc(4.6rem * 1.45);
+    height: min(6rem, 17vh);
   }
 
   .stage .side.enemies .unit[data-scale='small'] .puppet svg {
-    height: calc(4.6rem * 0.86);
+    height: min(2.2rem, 8vh);
   }
 
   .stage .side.enemies .unit[data-scale='small'][data-variant='1'] .puppet svg {
-    height: calc(4.6rem * 0.86 * 0.93);
+    height: min(calc(2.2rem * 0.93), 7.5vh);
   }
 
   .stage .side.enemies .unit[data-scale='small'][data-variant='2'] .puppet svg {
-    height: calc(4.6rem * 0.86 * 1.06);
+    height: min(calc(2.2rem * 1.06), 8.5vh);
   }
 
   .stage .side.enemies .unit[data-tier='elite'][data-variant='1'] .puppet svg {
-    height: calc(4.6rem * 1.2 * 0.93);
+    height: min(calc(4.4rem * 0.93), 13vh);
   }
 
   .stage .side.enemies .unit[data-tier='elite'][data-variant='2'] .puppet svg {
-    height: calc(4.6rem * 1.2 * 1.06);
+    height: min(calc(4.4rem * 1.06), 15vh);
   }
 
   .stage .side.enemies .unit[data-tier='boss'][data-variant='1'] .puppet svg {
-    height: calc(4.6rem * 1.45 * 0.93);
+    height: min(calc(6rem * 0.93), 16vh);
   }
 
   .stage .side.enemies .unit[data-tier='boss'][data-variant='2'] .puppet svg {
-    height: calc(4.6rem * 1.45 * 1.06);
+    height: min(calc(6rem * 1.06), 18vh);
   }
 }
