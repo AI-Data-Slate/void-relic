@@ -101,7 +101,7 @@
   }
 
   .side.enemies .unit[data-tier='elite'] .puppet {
-    height: calc(var(--puppet-h) * 1.3);
+    height: calc(var(--puppet-h) * 1.25);
   }
 
   .side.enemies .unit[data-tier='boss'] {
@@ -127,11 +127,11 @@
   }
 
   .side.enemies .unit[data-tier='elite'][data-variant='1'] .puppet {
-    height: calc(var(--puppet-h) * 1.3 * 0.93);
+    height: calc(var(--puppet-h) * 1.25 * 0.93);
   }
 
   .side.enemies .unit[data-tier='elite'][data-variant='2'] .puppet {
-    height: calc(var(--puppet-h) * 1.3 * 1.06);
+    height: calc(var(--puppet-h) * 1.25 * 1.06);
   }
 
   .side.enemies .unit[data-tier='boss'][data-variant='1'] .puppet {

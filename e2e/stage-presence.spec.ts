@@ -20,6 +20,10 @@ async function tierHeights(
       clone.dataset.tier = tier;
       clone.dataset.scale = 'full';
       clone.dataset.variant = '0';
+      // compact.css caps .unit at the side height and lets .puppet shrink to fit.
+      // Lift that clamp on the probe so this compares tier scales, not per-fight slack.
+      clone.style.maxHeight = 'none';
+      (clone.querySelector('.puppet') as HTMLElement).style.flexShrink = '0';
       clone.classList.add('probe-tier');
       host.append(clone);
       made.push(clone);
