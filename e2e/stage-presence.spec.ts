@@ -7,31 +7,45 @@ import { openFirstFight, result } from './combat-helpers';
  */
 const SHOTS = 'test-results/vr-world';
 
+/**
+ * `breathe` scales/rotates each art SVG continuously, so raw getBoundingClientRect() heights
+ * oscillate with the animation phase. Freeze the animation only while taking geometric readings;
+ * pose-lean checks read the live transform separately and must keep animation enabled.
+ */
+async function withStaticArt<T>(page: Page, read: () => Promise<T>): Promise<T> {
+  const style = await page.addStyleTag({ content: '.puppet svg { animation: none !important; }' });
+  try {
+    return await read();
+  } finally {
+    await style.evaluate((el) => (el as HTMLElement).remove());
+  }
+}
+
 /** Rendered figure heights of every live enemy. On phones the SVG is the art box (the puppet is
  * kept at its compact.css flex size so text geometry never moves), so measure the SVG itself. */
-const liveHeights = (
-  page: Page,
-): Promise<{ def: string; height: number; scale: string; variant: string }[]> =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.side.enemies .unit:not(.dead)')]
-      .map((el) => {
-        const svg = el.querySelector('.puppet svg') ?? el.querySelector<HTMLElement>('.puppet');
-        return svg
-          ? {
-              def: el.dataset.def ?? '',
-              height: svg.getBoundingClientRect().height,
-              scale: el.dataset.scale ?? '',
-              variant: el.dataset.variant ?? '',
-            }
-          : null;
-      })
-      .filter(
-        (row): row is { def: string; height: number; scale: string; variant: string } => !!row,
-      ),
+const liveHeights = (page: Page): Promise<HeightRow[]> =>
+  withStaticArt(page, () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.side.enemies .unit:not(.dead)')]
+        .map((el) => {
+          const svg = el.querySelector('.puppet svg') ?? el.querySelector<HTMLElement>('.puppet');
+          return svg
+            ? {
+                def: el.dataset.def ?? '',
+                height: svg.getBoundingClientRect().height,
+                scale: el.dataset.scale ?? '',
+                variant: el.dataset.variant ?? '',
+              }
+            : null;
+        })
+        .filter((row): row is HeightRow => !!row),
+    ),
   );
 
+type HeightRow = { def: string; height: number; scale: string; variant: string };
+
 /** Height of one enemy def; duplicate defs report the smallest rendered puppet. */
-const heightOf = (rows: Awaited<ReturnType<typeof liveHeights>>, def: string): number => {
+const heightOf = (rows: HeightRow[], def: string): number => {
   const found = rows.filter((r) => r.def === def);
   return found.length ? Math.min(...found.map((r) => r.height)) : 0;
 };
@@ -62,37 +76,39 @@ async function expectDistinctVariants(page: Page, defId: string): Promise<void> 
 async function tierHeights(
   page: Page,
 ): Promise<{ heights: Record<string, number>; grow: Record<string, number> }> {
-  return page.evaluate(() => {
-    const host = document.querySelector('.side.enemies') as HTMLElement;
-    const template = host.querySelector('.unit') as HTMLElement;
-    const made: HTMLElement[] = [];
-    for (const tier of ['normal', 'elite', 'boss']) {
-      const clone = template.cloneNode(true) as HTMLElement;
-      clone.dataset.tier = tier;
-      clone.dataset.scale = 'full';
-      clone.dataset.variant = '0';
-      // compact.css caps .unit at the side height and lets .puppet shrink to fit.
-      // Lift that clamp on the probe so this compares tier scales, not per-fight slack.
-      clone.style.maxHeight = 'none';
-      (clone.querySelector('.puppet') as HTMLElement).style.flexShrink = '0';
-      clone.classList.add('probe-tier');
-      host.append(clone);
-      made.push(clone);
-    }
-    const puppet = (el: HTMLElement) => el.querySelector('.puppet') as HTMLElement;
-    const art = (el: HTMLElement) =>
-      el.querySelector('.puppet svg') ?? (el.querySelector('.puppet') as HTMLElement);
-    const result = {
-      heights: Object.fromEntries(
-        made.map((el) => [el.dataset.tier ?? '', art(el).getBoundingClientRect().height]),
-      ),
-      grow: Object.fromEntries(
-        made.map((el) => [el.dataset.tier ?? '', Number(getComputedStyle(puppet(el)).flexGrow)]),
-      ),
-    };
-    made.forEach((el) => el.remove());
-    return result;
-  });
+  return withStaticArt(page, () =>
+    page.evaluate(() => {
+      const host = document.querySelector('.side.enemies') as HTMLElement;
+      const template = host.querySelector('.unit') as HTMLElement;
+      const made: HTMLElement[] = [];
+      for (const tier of ['normal', 'elite', 'boss']) {
+        const clone = template.cloneNode(true) as HTMLElement;
+        clone.dataset.tier = tier;
+        clone.dataset.scale = 'full';
+        clone.dataset.variant = '0';
+        // compact.css caps .unit at the side height and lets .puppet shrink to fit.
+        // Lift that clamp on the probe so this compares tier scales, not per-fight slack.
+        clone.style.maxHeight = 'none';
+        (clone.querySelector('.puppet') as HTMLElement).style.flexShrink = '0';
+        clone.classList.add('probe-tier');
+        host.append(clone);
+        made.push(clone);
+      }
+      const puppet = (el: HTMLElement) => el.querySelector('.puppet') as HTMLElement;
+      const art = (el: HTMLElement) =>
+        el.querySelector('.puppet svg') ?? (el.querySelector('.puppet') as HTMLElement);
+      const result = {
+        heights: Object.fromEntries(
+          made.map((el) => [el.dataset.tier ?? '', art(el).getBoundingClientRect().height]),
+        ),
+        grow: Object.fromEntries(
+          made.map((el) => [el.dataset.tier ?? '', Number(getComputedStyle(puppet(el)).flexGrow)]),
+        ),
+      };
+      made.forEach((el) => el.remove());
+      return result;
+    }),
+  );
 }
 
 /** Horizontal space between the party and the enemy row. */
@@ -191,21 +207,23 @@ async function expectBannerAboveUnits(page: Page): Promise<void> {
 
 /** Tier art must stay inside the stage: an enlarged puppet must not paint over the HUD. */
 async function expectArtContained(page: Page): Promise<void> {
-  const offenders = await page.evaluate(() => {
-    const stage = document.querySelector('.stage')!.getBoundingClientRect();
-    const bad: string[] = [];
-    for (const unit of document.querySelectorAll('.side.enemies .unit')) {
-      const svg = unit.querySelector('.puppet svg');
-      if (!svg || !svg.getClientRects().length) continue;
-      const art = svg.getBoundingClientRect();
-      if (art.top < stage.top - 1 || art.bottom > stage.bottom + 1) {
-        bad.push(
-          `${(unit as HTMLElement).dataset.def}: ${Math.round(art.top)}..${Math.round(art.bottom)} vs stage ${Math.round(stage.top)}..${Math.round(stage.bottom)}`,
-        );
+  const offenders = await withStaticArt(page, () =>
+    page.evaluate(() => {
+      const stage = document.querySelector('.stage')!.getBoundingClientRect();
+      const bad: string[] = [];
+      for (const unit of document.querySelectorAll('.side.enemies .unit')) {
+        const svg = unit.querySelector('.puppet svg');
+        if (!svg || !svg.getClientRects().length) continue;
+        const art = svg.getBoundingClientRect();
+        if (art.top < stage.top - 1 || art.bottom > stage.bottom + 1) {
+          bad.push(
+            `${(unit as HTMLElement).dataset.def}: ${Math.round(art.top)}..${Math.round(art.bottom)} vs stage ${Math.round(stage.top)}..${Math.round(stage.bottom)}`,
+          );
+        }
       }
-    }
-    return bad;
-  });
+      return bad;
+    }),
+  );
   expect(offenders).toEqual([]);
 }
 

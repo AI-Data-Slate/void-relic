@@ -24,6 +24,7 @@ function placeBanner(root: HTMLElement, banner: HTMLElement): void {
   banner.style.removeProperty('max-height');
   banner.style.removeProperty('padding');
   banner.style.removeProperty('font-size');
+  banner.style.removeProperty('overflow');
   const bannerH = banner.getBoundingClientRect().height;
   const topOf = (sel: string): number =>
     Math.min(
