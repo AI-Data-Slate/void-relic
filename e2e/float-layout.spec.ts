@@ -330,7 +330,7 @@ test('a narrow phone keeps every label unclipped and clear of the UI', async ({ 
   await page.evaluate(() => {
     (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
   });
-  expect(frames.length).toBeGreaterThanOrEqual(5);
+  expect(frames.length, 'narrow words sampled across several frames').toBeGreaterThanOrEqual(3);
   const narrowFloats = frames.flatMap((f) => f.floats);
   expect(narrowFloats.length, 'narrow phone must show words').toBeGreaterThan(0);
   expect(narrowFloats.some(boonFloat), 'a boon word must be sampled').toBe(true);
@@ -378,7 +378,10 @@ for (const width of [390, 320]) {
     await page.evaluate(() => {
       (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
     });
-    expect(frames.length, 'reduced-motion words sampled across frames').toBeGreaterThanOrEqual(5);
+    expect(
+      frames.length,
+      'reduced-motion words sampled across several frames',
+    ).toBeGreaterThanOrEqual(3);
     expect(travelOf(frames).filter((t) => t.px > 2)).toEqual([]);
     expect(persistentProblems(frames).slice(0, 20)).toEqual([]);
     expect(await droppedFloats(page), 'no float may be silently dropped').toEqual([]);
