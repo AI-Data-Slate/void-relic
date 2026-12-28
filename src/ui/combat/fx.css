@@ -47,20 +47,21 @@
 
 .float {
   position: absolute;
-  left: 62%;
-  /* Just below the figures' faces, above every name plate and health bar. */
-  top: 12%;
+  left: 0;
+  /* Below the intent chips, above the name plate and health bar. */
+  top: 30%;
   z-index: 4;
-  transform: translateX(-50%);
   /* Floats alive together on one unit stack downwards in vertical lanes (set from fx.ts). */
-  margin-top: calc(var(--lane, 0) * 3rem);
+  margin-top: calc(var(--lane, 0) * 2.4rem);
   /* Fixed box height keeps different-sized words in separate lanes. */
   height: 1.6rem;
+  max-width: 100%;
+  overflow: hidden;
   display: flex;
   align-items: center;
   line-height: 1;
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: clamp(0.72rem, 2.2vw, 0.95rem);
   font-weight: 900;
   white-space: nowrap;
   padding: 0.1rem 0.3rem;
@@ -76,7 +77,14 @@
 }
 
 .enemy .float {
-  left: 38%;
+  left: auto;
+  right: 0;
+  /* Enemies have intent chips at the top; stack boons in the gap above the name plate. */
+  top: 34%;
+  height: 1rem;
+  padding: 0 0.35rem;
+  font-size: 0.68rem;
+  margin-top: calc(var(--lane, 0) * 1rem);
 }
 
 .float.dmg {
@@ -86,6 +94,11 @@
 .float.big {
   font-size: 1.1rem;
   color: #ffb347;
+}
+
+.enemy .float.big,
+.enemy .float.block {
+  font-size: 0.78rem;
 }
 
 .float.self {
@@ -210,15 +223,15 @@
 @keyframes float-up {
   0% {
     opacity: 0;
-    transform: translate(-50%, 0) scale(0.94);
+    transform: translateY(0) scale(0.94);
   }
   15% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -0.2rem) scale(1);
+    transform: translateY(-0.2rem) scale(1);
   }
 }
 

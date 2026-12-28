@@ -26,7 +26,7 @@ export const SLOT_MS = 470;
 export const SLOT_STILL_MS = 520;
 /** Once a unit's queue runs this far behind, a like waiting label absorbs the new one. */
 export const MAX_LAG_MS = 1400;
-/** Simultaneous floats on one unit spread over this many side-by-side lanes. */
+/** Simultaneous floats on one unit spread over this many vertical lanes. */
 export const LANES = 4;
 const FLOAT_LIFE_MS = 1500;
 
@@ -116,7 +116,7 @@ function float(
       const live = Array.from(rail.querySelectorAll<HTMLElement>(':scope > .float'));
       const busy = new Set(live.map((f) => Number(f.dataset.lane)));
       let lane = Array.from({ length: LANES }, (_, i) => i).find((i) => !busy.has(i));
-      // All lanes held (not expected: slots keep <=3 labels per hold): reuse the oldest lane.
+      // All lanes held (up to LANES live labels): reuse the oldest lane.
       lane ??= Number(
         live.reduce((a, b) => (Number(b.dataset.born) < Number(a.dataset.born) ? b : a)).dataset
           .lane,

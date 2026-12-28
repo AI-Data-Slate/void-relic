@@ -1,14 +1,22 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FIGHT_SEED, isOver } from './combat-helpers';
 
 /**
- * Floating combat words on a phone: they must sit beside the figure, never over the
- * puppet, the name plate, the health bar or the cards, and two alive at once must not
- * overlap. Boxes are sampled over real frames while cards are played with taps.
+ * Floating combat words on a phone: they must stay inside their figure's column, never over the
+ * name plate, health bar or cards, two alive at once must not overlap, and a word must not fly
+ * across the figure. Boxes are sampled over real frames while cards are tapped as a player taps.
  */
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-type Box = { l: number; t: number; r: number; b: number; text?: string; unit?: string };
+type Box = { l: number; t: number; r: number; b: number };
+type FloatBox = Box & { text?: string; unit?: string; born?: string; cls?: string };
+type Frame = {
+  floats: FloatBox[];
+  names: Box[];
+  bars: Box[];
+  cards: Box[];
+  units: (Box & { id?: string })[];
+};
 
 const shot = (page: Page, name: string): Promise<Buffer> =>
   page.screenshot({ path: `test-results/float-layout/${name}.png` });
@@ -24,31 +32,28 @@ async function startFight(page: Page): Promise<void> {
 }
 
 /** Record every visible float and all forbidden boxes on one frame. */
-async function sample(
-  page: Page,
-): Promise<{ floats: Box[]; names: Box[]; bars: Box[]; cards: Box[]; puppets: Box[] }> {
+async function sample(page: Page): Promise<Frame> {
   return page.evaluate(() => {
     const box = (e: Element): Box => {
       const r = e.getBoundingClientRect();
       return { l: r.left, t: r.top, r: r.right, b: r.bottom };
     };
     return {
-      floats: Array.from(document.querySelectorAll<HTMLElement>('.combat .float')).map((e) => {
-        const b = box(e);
-        return {
-          ...b,
-          text: e.textContent ?? '',
-          unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
-        };
-      }),
+      floats: Array.from(document.querySelectorAll<HTMLElement>('.combat .float')).map((e) => ({
+        ...box(e),
+        text: e.textContent ?? '',
+        unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
+        born: e.dataset.born,
+        cls: e.className,
+      })),
       names: Array.from(document.querySelectorAll('.combat .unit-name')).map(box),
       bars: Array.from(
-        document.querySelectorAll('.combat .bar, .combat .hp-bar, .combat .meter'),
+        document.querySelectorAll('.combat .bar, .combat .hp-bar, .combat .meter, .combat .intent'),
       ).map(box),
       cards: Array.from(document.querySelectorAll('.combat .card')).map(box),
-      puppets: Array.from(document.querySelectorAll('.combat .puppet svg')).map((e) => ({
+      units: Array.from(document.querySelectorAll<HTMLElement>('.combat .unit')).map((e) => ({
         ...box(e),
-        unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
+        id: e.dataset.uid,
       })),
     };
   });
@@ -60,15 +65,16 @@ const overlap = (a: Box, b: Box): boolean => {
   return w > 1 && h > 1; // 1px tolerance for antialiased edges
 };
 
-function problems(frame: Awaited<ReturnType<typeof sample>>): string[] {
+function problems(frame: Frame): string[] {
   const issues: string[] = [];
   for (const f of frame.floats) {
     if (f.r < 0 || f.l > 390 || f.t < 0 || f.b > 844) issues.push(`"${f.text}" outside viewport`);
+    const unit = frame.units.find((u) => u.id === f.unit);
+    if (unit && (f.l < unit.l - 1 || f.r > unit.r + 1))
+      issues.push(`"${f.text}" outside its figure's column`);
     for (const n of frame.names) if (overlap(f, n)) issues.push(`"${f.text}" covers a name`);
-    for (const bar of frame.bars)
-      if (overlap(f, bar)) issues.push(`"${f.text}" covers a health bar`);
+    for (const bar of frame.bars) if (overlap(f, bar)) issues.push(`"${f.text}" covers a bar`);
     for (const c of frame.cards) if (overlap(f, c)) issues.push(`"${f.text}" covers a card`);
-    for (const p of frame.puppets) void p; // figure boxes are kept in the sample for diagnostics
   }
   for (let i = 0; i < frame.floats.length; i++)
     for (let j = i + 1; j < frame.floats.length; j++)
@@ -77,35 +83,38 @@ function problems(frame: Awaited<ReturnType<typeof sample>>): string[] {
   return [...new Set(issues)];
 }
 
-async function playSome(page: Page): Promise<void> {
-  // Install a frame sampler: it records each frame's boxes only while floats are visible.
+/** Record a frame while words are alive, on every animation frame. */
+async function startSampling(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as { __floatFrames: unknown[]; __floatSampling: boolean };
     w.__floatFrames = [];
     w.__floatSampling = true;
     const tick = () => {
       if (!w.__floatSampling) return;
-      const floats = Array.from(document.querySelectorAll('.combat .float'));
+      const floats = Array.from(document.querySelectorAll<HTMLElement>('.combat .float'));
       if (floats.length) {
         const box = (e: Element) => {
           const r = e.getBoundingClientRect();
           return { l: r.left, t: r.top, r: r.right, b: r.bottom };
         };
-        (window as unknown as { __floatFrames: unknown[] }).__floatFrames.push({
+        w.__floatFrames.push({
           floats: floats.map((e) => ({
             ...box(e),
             text: e.textContent ?? '',
             unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
-            lane: (e as HTMLElement).dataset.lane,
+            born: e.dataset.born,
+            cls: e.className,
           })),
           names: Array.from(document.querySelectorAll('.combat .unit-name')).map(box),
           bars: Array.from(
-            document.querySelectorAll('.combat .bar, .combat .hp-bar, .combat .meter'),
+            document.querySelectorAll(
+              '.combat .bar, .combat .hp-bar, .combat .meter, .combat .intent',
+            ),
           ).map(box),
           cards: Array.from(document.querySelectorAll('.combat .card')).map(box),
-          puppets: Array.from(document.querySelectorAll('.combat .puppet svg')).map((e) => ({
+          units: Array.from(document.querySelectorAll<HTMLElement>('.combat .unit')).map((e) => ({
             ...box(e),
-            unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
+            id: e.dataset.uid,
           })),
         });
       }
@@ -113,101 +122,98 @@ async function playSome(page: Page): Promise<void> {
     };
     requestAnimationFrame(tick);
   });
+}
 
-  let sawAttack = false;
-  let sawBuff = false;
-  for (let i = 0; i < 12 && !(await isOver(page)); i++) {
-    const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
-    const buff = page
-      .locator(
-        '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
-      )
-      .first();
-    const card =
-      !sawAttack && (await attack.count()) ? attack : (await buff.count()) ? buff : attack;
+async function sampledFrames(page: Page): Promise<Frame[]> {
+  return page.evaluate(() => (window as unknown as { __floatFrames: Frame[] }).__floatFrames);
+}
+
+/** Play one card exactly as a player does: select, pick a target or click again to commit. */
+async function playCard(page: Page, card: Locator): Promise<void> {
+  await card.click();
+  if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
+    const target = page.locator('.unit.targetable').first();
+    if (await target.count()) await target.click();
+  } else {
+    await card.click(); // self / no-target cards play on the second click
+  }
+}
+
+const damageFloat = (f: FloatBox): boolean => /\b(dmg|big)\b/.test(f.cls ?? '');
+const boonFloat = (f: FloatBox): boolean =>
+  /\b(block|shred|heal|status)\b/.test(f.cls ?? '') && !damageFloat(f);
+
+async function playSome(page: Page): Promise<{ attack: boolean; buff: boolean }> {
+  await startSampling(page);
+  let attack = false;
+  let buff = false;
+  for (let i = 0; i < 14 && !(await isOver(page)) && !(attack && buff); i++) {
+    const card = !attack
+      ? page.locator('.card[data-playable="true"][data-target="enemy"]').first()
+      : page
+          .locator(
+            '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
+          )
+          .first();
     if (!(await card.count())) {
       await page.locator('.end-turn').click();
       await page.waitForTimeout(400);
       continue;
     }
-    const kind = card === attack ? 'attack' : 'buff';
-    await card.click();
-    if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
-      const target = page.locator('.unit.targetable').first();
-      if (await target.count()) await target.click();
-    }
-    if (kind === 'attack') sawAttack = true;
-    else sawBuff = true;
-    await page.waitForTimeout(120);
-    if (sawAttack && sawBuff && i >= 2) break;
+    await playCard(page, card);
+    await page.waitForTimeout(650); // let the queued label appear
+    const seen = (await sampledFrames(page)).flatMap((f) => f.floats);
+    if (!attack && seen.some(damageFloat)) attack = true;
+    if (attack && seen.some(boonFloat)) buff = true;
   }
-  expect(sawAttack, 'an attack card must produce a float').toBe(true);
-  expect(sawBuff, 'a self card must produce a float').toBe(true);
+  return { attack, buff };
 }
 
-test('floating words stay beside figures and clear names, bars, cards and each other', async ({
+/** Largest upward move of any one label between frames, measured from its own first box. */
+function travelOf(all: Frame[]): { label: string; px: number }[] {
+  const first = new Map<string, number>();
+  const worst = new Map<string, number>();
+  for (const frame of all) {
+    for (const f of frame.floats) {
+      if (!f.text?.trim()) continue;
+      const key = f.born ? `born:${f.born}` : `unit:${f.unit}:${f.text}`;
+      const top = first.get(key) ?? f.t;
+      first.set(key, top);
+      const px = top - f.t;
+      if (px > (worst.get(key) ?? 0)) worst.set(key, px);
+    }
+  }
+  return Array.from(worst, ([label, px]) => ({ label, px })).sort((a, b) => b.px - a.px);
+}
+
+test('floating words stay inside their column and clear names, bars, cards and each other', async ({
   page,
 }) => {
   await startFight(page);
-  let frames: Awaited<ReturnType<typeof sample>>[] = [];
-  await playSome(page);
-  frames = await page.evaluate(
-    () => (window as unknown as { __floatFrames: typeof frames }).__floatFrames,
-  );
+  const played = await playSome(page);
+  await expect(played.attack, 'an attack card must actually produce a damage word').toBe(true);
+  await expect(played.buff, 'a self / no-target card must actually produce a boon word').toBe(true);
+  const all = await sampledFrames(page);
   await page.evaluate(() => {
     (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
   });
-  expect(frames.length, 'floats sampled over several frames').toBeGreaterThan(5);
-  const withFloats = frames.filter((f) => f.floats.length);
-  expect(withFloats.length).toBeGreaterThan(3);
-  const drift = await page.evaluate(() => {
-    for (const sheet of Array.from(document.styleSheets)) {
-      let rules: CSSRuleList;
-      try {
-        rules = sheet.cssRules;
-      } catch {
-        continue;
-      }
-      for (const rule of Array.from(rules)) {
-        if (rule instanceof CSSKeyframesRule && rule.name === 'float-up') {
-          const final = Array.from(rule.cssRules).find(
-            (r) => (r as CSSKeyframeRule).keyText === '100%',
-          );
-          const match = final?.cssText.match(/translate\([^,]+,\s*-([\d.]+)rem\)/);
-          return match ? Number(match[1]) : 0;
-        }
-      }
-    }
-    return 0;
-  });
-  expect(drift, 'floating words must not fly far across the figure').toBeLessThanOrEqual(0.5);
-  // Any simultaneous words are compared below; two at once are timing-dependent.
-  await shot(page, 'floating-words');
-  const issues = frames.flatMap(problems);
-  const travel: string[] = [];
-  const firstSeen = new Map<string, number>();
-  for (const f of frames) {
-    for (const fl of f.floats) {
-      const text = fl.text ?? '';
-      if (!text.trim() || fl.t === 0) continue;
-      const key = `${fl.unit}:${text}`;
-      const prior = firstSeen.get(key);
-      if (prior === undefined) firstSeen.set(key, fl.t);
-      else if (prior - fl.t > 12) travel.push(`${text} flew up ${Math.round(prior - fl.t)}px`);
-    }
-  }
-  if (issues.length) await shot(page, 'overlap-failure');
+  expect(all.length, 'floats sampled over several frames').toBeGreaterThan(5);
   expect(
-    frames.some((f) => f.floats.some((fl) => (fl.text ?? '').trim())),
-    'floating words must actually appear',
-  ).toBe(true);
-  expect(travel.slice(0, 10), 'floating words must not fly across the screen').toEqual([]);
+    all.flatMap((f) => f.floats.filter(boonFloat)).length,
+    'a boon word must be sampled',
+  ).toBeGreaterThan(0);
+  await shot(page, 'floating-words');
+  const issues = all.flatMap(problems);
+  const travel = travelOf(all).filter((t) => t.px > 12);
+  expect(travel.slice(0, 5), 'floating words must not fly across the figure').toEqual([]);
+  if (issues.length) await shot(page, 'overlap-failure');
   expect(issues.slice(0, 20)).toEqual([]);
 });
 
 test('reduced motion shows words without any travel', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startFight(page);
+  await startSampling(page);
   const buff = page
     .locator(
       '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
@@ -215,12 +221,7 @@ test('reduced motion shows words without any travel', async ({ page }) => {
     .first();
   const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
   const card = (await buff.count()) ? buff : attack;
-  await card.click();
-  if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
-    await page.locator('.unit.targetable').first().click();
-  } else {
-    await card.click();
-  }
+  await playCard(page, card);
   const f = page.locator('.combat .float').first();
   await expect(f).toBeVisible();
   const a = await f.boundingBox();
@@ -228,6 +229,7 @@ test('reduced motion shows words without any travel', async ({ page }) => {
   const b = await f.boundingBox();
   expect(Math.abs(a!.x - b!.x)).toBeLessThan(1);
   expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
+  expect(travelOf(await sampledFrames(page)).filter((t) => t.px > 2)).toEqual([]);
   expect(problems(await sample(page))).toEqual([]);
   await shot(page, 'reduced-motion');
 });
