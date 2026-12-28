@@ -116,21 +116,29 @@ describe('ranges / rank legality', () => {
     expect(playFailure(st, c, enemies(st)[0]?.id)).toBeNull();
   });
 
-  it('a hovering hero (Nine) is immune to melee-only enemy intents', () => {
+  it('a hovering hero (Nine) is immune to melee-only enemy intents while someone stands', () => {
     const { st } = newCombat();
     const nine = heroFor(st, 'nine')!;
     const bastion = heroFor(st, 'bastion')!;
-    const ferrum = heroFor(st, 'ferrum')!;
-    // A melee-only intent (skitterling bite) must never target the hovering Nine.
+    // A melee-only intent (skitterling bite) must never target the hovering Nine
+    // while Bastion and Ferrum are still on the ground.
     const foe = spawnEnemy(st, 'skitterling', 1);
     foe.intent = { ...st.content.enemies.skitterling.pattern[0], mode: 'random' };
-    // Nine is the only target if others are downed; but it hovers, so melee misses.
-    bastion.downed = true;
-    ferrum.downed = true;
     const nineHp = nine.hp;
     endTurn(st);
-    // Melee-only intent cannot hit a hovering hero.
     expect(nine.hp).toBe(nineHp);
+    expect(bastion.hp).toBeLessThan(bastion.maxHp);
+    // When the last grounded hero is down, melee finally reaches the hovering Nine.
+    const alone = newCombat();
+    const os = heroFor(alone.st, 'nine')!;
+    alone.st.units
+      .filter((u) => u.side === 'hero' && u.id !== 'nine')
+      .forEach((u) => (u.downed = true));
+    const last = spawnEnemy(alone.st, 'skitterling', 1);
+    last.intent = { ...alone.st.content.enemies.skitterling.pattern[0], mode: 'random' };
+    const before = os.hp;
+    endTurn(alone.st);
+    expect(os.hp).toBeLessThan(before);
   });
 });
 

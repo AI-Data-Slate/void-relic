@@ -155,7 +155,9 @@ test.describe('desktop 1440x900', () => {
     await expect(panel(page).locator('.detail-intent')).toHaveCount(3);
     const text = (await panel(page).innerText()).replace(/\s+/g, ' ');
     expect(text).toContain('Targets the hero in rank 1');
-    expect(text).toContain('Melee: Os Capitis Nine hovers and cannot be hit.');
+    expect(text).toContain(
+      'Melee: Os Capitis Nine hovers and cannot be hit while a grounded hero stands.',
+    );
     expect(text).toContain('Targets one standing hero at random when it acts');
     expect(text).toContain('The victim is not decided yet');
     expect(text).toContain('Applies Corrode 2 to each target it hits.');

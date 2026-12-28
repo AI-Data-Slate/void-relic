@@ -24,13 +24,13 @@ Turn counts are over won fights. Party damage counts enemy hits, Bleed, Recoil a
 | Fight, mid (floors 4-8) | 200 | 4.1 | 4 | 5 | 4.1 | 21.8 (14.6%) | 3.5 | 4.9 | 0.0% | in target |
 | Fight, late (floors 9-14) | 200 | 5.1 | 5 | 6 | 5.1 | 37.4 (24.9%) | 5.1 | 10.5 | 0.0% | in target |
 | Elite (mid + late) | 200 | 6.9 | 7 | 9 | 6.9 | 38.8 (25.9%) | 6.4 | 11.9 | 0.0% | in target |
-| Boss: The Vault Warden | 200 | 14.5 | 14 | 20 | 17.7 | 148.2 (98.8%) | 13.0 | 63.5 | 30.5% | in target |
+| Boss: The Vault Warden | 200 | 13.6 | 13 | 18 | 14.3 | 149.3 (99.6%) | 13.0 | 63.5 | 34.0% | in target |
 | Act II fight, early (floors 1-2) | 200 | 5.1 | 5 | 7 | 5.1 | 30.1 (20.1%) | 8.8 | 19.1 | 0.0% | in target |
 | Act II fight, mid (floors 3-6) | 200 | 5.8 | 6 | 8 | 5.8 | 31.6 (21.1%) | 9.1 | 23.3 | 0.0% | in target |
 | Act II fight, late (floors 7-11) | 200 | 6.9 | 7 | 10 | 6.9 | 46.7 (31.1%) | 10.8 | 29.0 | 0.0% | in target |
 | Act II elite (mid + late) | 200 | 9.3 | 8 | 15 | 9.4 | 69.1 (46.1%) | 14.8 | 43.2 | 0.5% | in target |
 | Boss: The Archivist Choir | 200 | 15.6 | 14 | 24 | 15.8 | 149.1 (99.4%) | 17.8 | 72.7 | 27.0% | in target |
-| Boss: The Vault Warden (starter deck only, info) | 200 | 16.4 | 16 | 21 | 20.8 | 174.3 (116.2%) | 8.7 | 58.8 | 71.5% | info |
+| Boss: The Vault Warden (starter deck only, info) | 200 | 16.4 | 16 | 21 | 14.9 | 175.8 (117.2%) | 8.7 | 58.8 | 71.5% | info |
 | Boss: The Archivist Choir (starter deck only, info) | 200 | 17.2 | 17 | 24 | 16.6 | 155.4 (103.6%) | 11.8 | 62.7 | 36.0% | info |
 
 ## Per encounter
@@ -53,7 +53,7 @@ Turn counts are over won fights. Party damage counts enemy hits, Bleed, Recoil a
 | elite: motherAndBrood | 50 | 6.4 | 6 | 9 | 6.4 | 37.5 (25.0%) | 5.2 | 10.5 | 0.0% | - |
 | elite: bruteGuarded | 50 | 6.6 | 7 | 8 | 6.6 | 29.2 (19.4%) | 7.5 | 9.1 | 0.0% | - |
 | elite: motherCourt | 50 | 8.2 | 8 | 12 | 8.2 | 54.4 (36.3%) | 6.2 | 19.1 | 0.0% | - |
-| boss: vaultWarden | 200 | 14.5 | 14 | 20 | 17.7 | 148.2 (98.8%) | 13.0 | 63.5 | 30.5% | - |
+| boss: vaultWarden | 200 | 13.6 | 13 | 18 | 14.3 | 149.3 (99.6%) | 13.0 | 63.5 | 34.0% | - |
 | act2-early: moteDrift | 75 | 5.2 | 5 | 7 | 5.2 | 25.0 (16.7%) | 10.1 | 19.5 | 0.0% | - |
 | act2-early: houndProwl | 75 | 4.9 | 5 | 7 | 4.9 | 34.0 (22.7%) | 7.2 | 18.0 | 0.0% | - |
 | act2-early: wraithConduit | 50 | 5.5 | 6 | 8 | 5.5 | 31.8 (21.2%) | 9.4 | 20.2 | 0.0% | - |
