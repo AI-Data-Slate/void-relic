@@ -39,6 +39,52 @@ const rect = (el: Element): Rect => {
 };
 const intersects = (a: Rect, b: Rect): boolean =>
   Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+/** Last resort: keep the word visible above the plate rather than erasing player feedback. */
+function fallback(
+  fresh: HTMLElement,
+  top: number,
+  rail: HTMLElement,
+  occupied: Rect[],
+  forbidden: Rect[],
+): void {
+  const railRect = rect(rail);
+  const left = Math.max(railRect.l, rail.getBoundingClientRect().left) - railRect.l;
+  fresh.style.visibility = 'hidden';
+  fresh.style.height = '';
+  fresh.style.maxWidth = '100%';
+  fresh.style.fontSize = '0.5rem';
+  fresh.style.left = `${left}px`;
+  fresh.style.setProperty('--lane', '0');
+  const r = rect(fresh);
+  const w = r.r - r.l;
+  const h = r.b - r.t;
+  const root = fresh.closest<HTMLElement>('.combat');
+  const allBars = root
+    ? Array.from(root.querySelectorAll<HTMLElement>('.intent, .bar, .hp-bar, .meter, .unit-name'))
+        .filter((el) => el.getClientRects().length > 0)
+        .map(rect)
+    : [];
+  for (let y = Math.max(0, top - 60); y < window.innerHeight - h - 2; y += 2) {
+    const box = {
+      l: r.l,
+      t: y,
+      r: r.l + w,
+      b: y + h + 2,
+    };
+    if (
+      occupied.some((o) => intersects(box, o)) ||
+      forbidden.some((o) => intersects(box, o)) ||
+      allBars.some((o) => intersects(box, o))
+    )
+      continue;
+    fresh.style.top = `${y - railRect.t}px`;
+    fresh.style.visibility = '';
+    return;
+  }
+  fresh.style.top = `${Math.max(0, top - railRect.t)}px`;
+  fresh.style.visibility = '';
+}
+
 /**
  * Place a newly-landed label in the live space between the unit's intent and its plate, inside
  * the figure's column and clear of the hand. Existing labels are never moved: words must not
@@ -49,9 +95,10 @@ function layoutRail(rail: HTMLElement, fresh: HTMLElement): void {
   const host = fresh.closest<HTMLElement>('.unit');
   const root = host?.closest<HTMLElement>('.combat');
   if (!host || !root) return;
-  const cards = Array.from(root.querySelectorAll<HTMLElement>('.card')).filter(
-    (c) => c.getClientRects().length > 0,
-  );
+  const cards = Array.from(root.querySelectorAll<HTMLElement>('.card')).filter((c) => {
+    const r = rect(c);
+    return r.r > 0 && r.l < window.innerWidth && r.b > 0 && r.t < window.innerHeight;
+  });
   const handTop = cards.length ? Math.min(...cards.map((c) => rect(c).t)) : Infinity;
   const unit = rect(host);
   const plate = host.querySelector<HTMLElement>('.plate');
@@ -65,10 +112,6 @@ function layoutRail(rail: HTMLElement, fresh: HTMLElement): void {
   const columnBottom = plateTop;
   const top = Math.max(0, columnTop + FLOAT_GAP);
   const bottom = Math.min(handTop - FLOAT_GAP, columnBottom - FLOAT_GAP, window.innerHeight);
-  if (bottom <= top) {
-    fresh.remove();
-    return;
-  }
   const railRect = rect(rail);
   const left = Math.max(railRect.l, unit.l) - railRect.l;
   const right = Math.min(railRect.r, unit.r) - railRect.l;
@@ -87,7 +130,7 @@ function layoutRail(rail: HTMLElement, fresh: HTMLElement): void {
   fresh.style.height = 'auto';
   fresh.style.marginTop = '0';
   const base = parseFloat(getComputedStyle(fresh).fontSize);
-  for (let scale = 1; scale > 0.54; scale *= 0.85) {
+  for (let scale = 1; scale > 0.34; scale *= 0.8) {
     fresh.style.fontSize = `${base * scale}px`;
     const r = rect(fresh);
     const w = r.r - r.l;
@@ -104,13 +147,42 @@ function layoutRail(rail: HTMLElement, fresh: HTMLElement): void {
         continue;
       fresh.style.left = `${x}px`;
       fresh.style.top = `${y - railRect.t}px`;
-      fresh.style.height = `${Math.ceil(h)}px`;
+      fresh.style.height = ''; // let the glyph box size itself; no clipped descenders
       fresh.style.setProperty('--lane', '0');
       fresh.style.visibility = '';
       return;
     }
   }
-  fresh.remove(); // nowhere safe to show this one without covering the UI
+  fallback(fresh, top, rail, occupied, forbidden);
+}
+
+const watched = new WeakSet<HTMLElement>();
+
+/** UI can move after a label lands (intent appears, bar reflows); nudge affected words once. */
+function watchFloats(root: HTMLElement): void {
+  const start = performance.now();
+  const tick = () => {
+    const floats = Array.from(root.querySelectorAll<HTMLElement>('.float'));
+    if (!floats.length || performance.now() - start > FLOAT_LIFE_MS) {
+      watched.delete(root);
+      return;
+    }
+    const ui = Array.from(
+      root.querySelectorAll<HTMLElement>('.intent, .bar, .hp-bar, .meter, .unit-name'),
+    )
+      .filter((el) => el.getClientRects().length > 0)
+      .map(rect);
+    for (const f of floats) {
+      const box = rect(f);
+      if (ui.some((u) => intersects(box, u)) && f.parentElement) {
+        layoutRail(f.parentElement, f);
+        break;
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  if (typeof requestAnimationFrame !== 'function') return;
+  requestAnimationFrame(tick);
 }
 
 interface Pending {
@@ -213,6 +285,10 @@ function float(
       n.setAttribute('aria-hidden', 'true');
       rail.append(n);
       layoutRail(rail, n);
+      if (!watched.has(root)) {
+        watched.add(root);
+        watchFloats(root);
+      }
       window.setTimeout(() => n.remove(), FLOAT_LIFE_MS);
     },
     Math.max(0, at - now),

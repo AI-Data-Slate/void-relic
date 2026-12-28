@@ -51,9 +51,8 @@
   /* Below the intent chips, above the name plate and health bar. */
   top: 30%;
   z-index: 4;
-  /* Floats alive together on one unit stack downwards in vertical lanes (set from fx.ts). */
+  /* Floats alive together stack without overlapping; placement comes from fx.ts. */
   margin-top: calc(var(--lane, 0) * 2.4rem);
-  /* Fixed box height keeps different-sized words in separate lanes. */
   max-width: 100%;
   min-width: 0;
   height: auto;
@@ -82,7 +81,6 @@
   right: 0;
   /* Enemies have intent chips at the top; stack boons in the gap above the name plate. */
   top: 34%;
-  height: 1rem;
   padding: 0 0.35rem;
   font-size: 0.68rem;
   margin-top: calc(var(--lane, 0) * 1rem);

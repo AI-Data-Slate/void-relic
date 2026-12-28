@@ -108,9 +108,25 @@ function problems(frame: Frame): string[] {
 /** Record a frame while words are alive, on every animation frame. */
 async function startSampling(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const w = window as unknown as { __floatFrames: unknown[]; __floatSampling: boolean };
+    const w = window as unknown as {
+      __floatFrames: unknown[];
+      __floatRemoved: { text: string; born: number; at: number }[];
+      __floatSampling: boolean;
+    };
     w.__floatFrames = [];
+    w.__floatRemoved = [];
     w.__floatSampling = true;
+    const observer = new MutationObserver((records) => {
+      for (const r of records)
+        for (const e of Array.from(r.removedNodes))
+          if (e instanceof HTMLElement && e.classList.contains('float'))
+            w.__floatRemoved.push({
+              text: e.textContent ?? '',
+              born: Number(e.dataset.born ?? 0),
+              at: performance.now(),
+            });
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
     const tick = () => {
       if (!w.__floatSampling) return;
       const floats = Array.from(document.querySelectorAll<HTMLElement>('.combat .float'));
@@ -151,6 +167,16 @@ async function startSampling(page: Page): Promise<void> {
 
 async function sampledFrames(page: Page): Promise<Frame[]> {
   return page.evaluate(() => (window as unknown as { __floatFrames: Frame[] }).__floatFrames);
+}
+
+/** Labels removed well before their 1500ms lifetime were silently dropped by the layout. */
+async function droppedFloats(page: Page): Promise<string[]> {
+  const removed = await page.evaluate(
+    () =>
+      (window as unknown as { __floatRemoved: { text: string; born: number; at: number }[] })
+        .__floatRemoved ?? [],
+  );
+  return removed.filter((r) => r.at - r.born < 1300).map((r) => r.text);
 }
 
 /** Play one card exactly as a player does: select, pick a target or click again to commit. */
@@ -245,6 +271,7 @@ test('floating words stay inside their column and clear names, bars, cards and e
     all.some((f) => f.floats.length > 1),
     'a frame with simultaneous labels must be sampled',
   ).toBe(true);
+  expect(await droppedFloats(page), 'no float may be silently dropped').toEqual([]);
   await shot(page, 'floating-words');
   const issues = all.flatMap(problems);
   const travel = travelOf(all).filter((t) => t.px > 12);
@@ -271,35 +298,42 @@ test('a narrow phone keeps every label unclipped and clear of the UI', async ({ 
     (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
   });
   expect(frames.length).toBeGreaterThan(5);
-  expect(frames.flatMap((f) => f.floats).length).toBeGreaterThan(0);
+  const narrowFloats = frames.flatMap((f) => f.floats);
+  expect(narrowFloats.length, 'narrow phone must show words').toBeGreaterThan(0);
+  expect(narrowFloats.some(boonFloat), 'a boon word must be sampled').toBe(true);
+  expect(await droppedFloats(page), 'no float may be silently dropped').toEqual([]);
   expect(frames.flatMap(problems).slice(0, 20)).toEqual([]);
   expect(problems(await sample(page))).toEqual([]);
   await shot(page, 'narrow-floating-words');
 });
 
-test('reduced motion shows words without any travel', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await startFight(page);
-  await startSampling(page);
-  const buff = page
-    .locator(
-      '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
-    )
-    .first();
-  const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
-  const card = (await buff.count()) ? buff : attack;
-  await playCard(page, card);
-  await page.waitForTimeout(220);
-  if (!(await isOver(page))) {
-    await page.locator('.end-turn').click();
-    await page.waitForTimeout(700);
-  }
-  const frames = await sampledFrames(page);
-  await page.evaluate(() => {
-    (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
+for (const width of [390, 320]) {
+  test(`reduced motion shows words without any travel at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await startFight(page);
+    await startSampling(page);
+    const buff = page
+      .locator(
+        '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
+      )
+      .first();
+    const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
+    const card = (await buff.count()) ? buff : attack;
+    await playCard(page, card);
+    await page.waitForTimeout(220);
+    if (!(await isOver(page))) {
+      await page.locator('.end-turn').click();
+      await page.waitForTimeout(700);
+    }
+    const frames = await sampledFrames(page);
+    await page.evaluate(() => {
+      (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
+    });
+    expect(frames.length, 'reduced-motion words sampled across frames').toBeGreaterThan(5);
+    expect(travelOf(frames).filter((t) => t.px > 2)).toEqual([]);
+    expect(frames.flatMap(problems).slice(0, 20)).toEqual([]);
+    expect(await droppedFloats(page), 'no float may be silently dropped').toEqual([]);
+    await shot(page, `reduced-motion-${width}`);
   });
-  expect(frames.length, 'reduced-motion words sampled across frames').toBeGreaterThan(5);
-  expect(travelOf(frames).filter((t) => t.px > 2)).toEqual([]);
-  expect(frames.flatMap(problems).slice(0, 20)).toEqual([]);
-  await shot(page, 'reduced-motion');
-});
+}
