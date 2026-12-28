@@ -195,7 +195,12 @@ async function tapSequence(page: Page): Promise<{ attack: boolean; buff: boolean
   return { attack, buff };
 }
 
-const shrink = (b: Box, by: number): Box => ({ l: b.l + by, t: b.t + by, r: b.r - by, b: b.b - by });
+const shrink = (b: Box, by: number): Box => ({
+  l: b.l + by,
+  t: b.t + by,
+  r: b.r - by,
+  b: b.b - by,
+});
 const overlap = (a: Box, b: Box): boolean => {
   const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
   const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
@@ -237,7 +242,10 @@ function summarize(frames: Frame[]): { issue: string; frames: number }[] {
   const counts = new Map<string, number>();
   for (const f of frames)
     for (const issue of new Set(frameProblems(f)))
-      counts.set(issue.replace(/ \([^)]*\)$/, ''), (counts.get(issue.replace(/ \([^)]*\)$/, '')) ?? 0) + 1);
+      counts.set(
+        issue.replace(/ \([^)]*\)$/, ''),
+        (counts.get(issue.replace(/ \([^)]*\)$/, '')) ?? 0) + 1,
+      );
   return Array.from(counts, ([issue, n]) => ({ issue, frames: n })).sort(
     (a, b) => b.frames - a.frames,
   );
@@ -292,7 +300,10 @@ function expectClean(frames: Frame[], probe: Probe, label: string): void {
   const lastFrame = steady(frames).reduce((m, f) => Math.max(m, f.t), 0);
   for (const g of probe.gone) {
     const s = span.get(`${g.born}:${g.unit}:${g.text}`);
-    expect(s, `${label}: "${g.text}"@${g.unit} was never visible on any sampled frame`).toBeDefined();
+    expect(
+      s,
+      `${label}: "${g.text}"@${g.unit} was never visible on any sampled frame`,
+    ).toBeDefined();
     if (!s) continue;
     // A label whose life overlaps the end of sampling is still on screen when sampling stops.
     if (g.at >= lastFrame - 30) continue;
@@ -302,7 +313,9 @@ function expectClean(frames: Frame[], probe: Probe, label: string): void {
     const firstAfter = steady(frames).find((f) => f.t >= g.born + 1);
     if (firstAfter)
       expect(
-        firstAfter.floats.some((x) => x.born === g.born && x.unit === g.unit && x.text === g.text && !x.hidden),
+        firstAfter.floats.some(
+          (x) => x.born === g.born && x.unit === g.unit && x.text === g.text && !x.hidden,
+        ),
         `${label}: "${g.text}"@${g.unit} is on screen on the first steady frame after its birth`,
       ).toBe(true);
     // Frames are not sampled while the stage shakes, and a burst can shake for a while; so
@@ -310,7 +323,9 @@ function expectClean(frames: Frame[], probe: Probe, label: string): void {
     // requiring its very last frame.
     const during = steady(frames).filter((f) => f.t >= g.born && f.t < g.at);
     const visible = during.filter((f) =>
-      f.floats.some((x) => x.born === g.born && x.unit === g.unit && x.text === g.text && !x.hidden),
+      f.floats.some(
+        (x) => x.born === g.born && x.unit === g.unit && x.text === g.text && !x.hidden,
+      ),
     ).length;
     expect(
       visible / Math.max(1, during.length),
@@ -431,7 +446,8 @@ test('the float watcher stops its animation loop when the screen goes quiet', as
       return raf(cb);
     };
   });
-  const count = (): Promise<number> => page.evaluate(() => (window as unknown as { __rafCount: number }).__rafCount);
+  const count = (): Promise<number> =>
+    page.evaluate(() => (window as unknown as { __rafCount: number }).__rafCount);
   let turn = 0;
   while (!(await isOver(page)) && turn < 6) {
     const card = page.locator('.card[data-playable="true"]').first();

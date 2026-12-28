@@ -99,7 +99,9 @@ function forbiddenBoxes(root: HTMLElement): Rect[] {
     if (!host) continue;
     const u = layoutRect(host);
     if (u.r - u.l < 1 || u.b - u.t < 1) continue;
-    const below = Array.from(host.querySelectorAll<HTMLElement>('.puppet, .plate, .unit-name, .bar'))
+    const below = Array.from(
+      host.querySelectorAll<HTMLElement>('.puppet, .plate, .unit-name, .bar'),
+    )
       .filter(visible)
       .map(layoutRect)
       .reduce((m, r) => Math.min(m, r.t), u.b);
@@ -157,11 +159,14 @@ const clearOf = (boxes: Rect[], x: number, y: number, w: number, h: number): boo
  */
 function layoutFloat(rail: HTMLElement, fresh: HTMLElement): boolean {
   if (typeof fresh.getBoundingClientRect !== 'function') return true;
-  const root = rail.closest<HTMLElement>('.combat') ?? (rail.classList?.contains('combat') ? rail : null);
+  const root =
+    rail.closest<HTMLElement>('.combat') ?? (rail.classList?.contains('combat') ? rail : null);
   const uid = fresh.dataset.unit;
   const host =
     (uid
-      ? Array.from(root?.querySelectorAll<HTMLElement>('.unit') ?? []).find((u) => u.dataset.uid === uid)
+      ? Array.from(root?.querySelectorAll<HTMLElement>('.unit') ?? []).find(
+          (u) => u.dataset.uid === uid,
+        )
       : null) ?? fresh.closest<HTMLElement>('.unit');
   if (!host || !root) return true;
   fit(fresh);
@@ -296,7 +301,8 @@ function checkFloats(root: HTMLElement, floats: HTMLElement[]): void {
     // A label in a figure that is gone (dead, removed from the stage) has nowhere to sit:
     // leave it alone rather than re-placing it against a zero-size unit.
     if (!hostOf(f)) continue;
-    if (f.style.visibility !== 'hidden' && f.dataset.placed === '1' && !hits(f, floats, ui)) continue;
+    if (f.style.visibility !== 'hidden' && f.dataset.placed === '1' && !hits(f, floats, ui))
+      continue;
     f.dataset.placed = '0';
     if (layoutFloat(rail, f)) f.dataset.placed = '1';
   }
@@ -368,7 +374,9 @@ function watchFloats(root: HTMLElement): void {
     });
     const observeAll = (): void => {
       w.ro?.observe(root);
-      for (const el of Array.from(root.querySelectorAll<HTMLElement>('.stage, .hand, .unit, .head, .console')))
+      for (const el of Array.from(
+        root.querySelectorAll<HTMLElement>('.stage, .hand, .unit, .head, .console'),
+      ))
         w.ro?.observe(el);
     };
     observeAll();
