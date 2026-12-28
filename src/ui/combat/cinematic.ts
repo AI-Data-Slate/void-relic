@@ -14,6 +14,37 @@ function crackSeal(root: HTMLElement, hold: number): void {
 }
 
 /**
+ * Put the banner in the first free strip of the screen: just under the HUD when there is room,
+ * else docked to the very top, always clear of intents, name plates and health bars.
+ */
+function placeBanner(root: HTMLElement, banner: HTMLElement): void {
+  const rootRect = root.getBoundingClientRect();
+  const hudBottom =
+    (root.querySelector('.hud')?.getBoundingClientRect().bottom ?? rootRect.top) - rootRect.top;
+  banner.style.removeProperty('max-height');
+  banner.style.removeProperty('padding');
+  banner.style.removeProperty('font-size');
+  const bannerH = banner.getBoundingClientRect().height;
+  const topOf = (sel: string): number =>
+    Math.min(
+      ...[...root.querySelectorAll<HTMLElement>(sel)]
+        .filter((el) => el.getClientRects().length)
+        .map((el) => el.getBoundingClientRect().top - rootRect.top),
+    );
+  const minUnitTop = Math.min(topOf('.unit .intent'), topOf('.unit .plate'));
+  if (Number.isFinite(minUnitTop) && minUnitTop - hudBottom < bannerH + 8) {
+    // Short viewport: dock compactly at the top edge and cap the box before the units start.
+    const cap = Math.max(36, Math.floor(minUnitTop - 8));
+    banner.style.top = '4px';
+    banner.style.maxHeight = `${cap}px`;
+    banner.style.padding = '0.2rem 0.6rem';
+    banner.style.fontSize = 'clamp(0.75rem, 3vw, 1rem)';
+  } else {
+    banner.style.top = `${Math.round(hudBottom + 4)}px`;
+  }
+}
+
+/**
  * Show the boss phase-change beat for the enemy the boss turns `into`. The banner stays briefly,
  * then fades; no input is blocked.
  */
@@ -29,6 +60,7 @@ export function playPhaseCinematic(root: HTMLElement, into: string, spawns = 0):
     : 'The shell breaks — The Nest Unbound emerges' +
       (spawns ? ` · ${spawns} Brood burst out` : '');
   banner.hidden = false;
+  placeBanner(root, banner);
   banner.classList.remove('phase-show');
   void banner.offsetWidth;
   banner.classList.add('phase-show');

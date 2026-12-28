@@ -12,6 +12,28 @@
 /** Deck horizon: units stand on or just below this line. */
 const HORIZON = 370;
 
+/**
+ * Static foreground deckwork: riveted grating panels between the lineups and low stanchion
+ * posts beside each shadow pool. No animation, no external references, no hit targets.
+ */
+function deckwork(metal: string, rim: string, rivet: string): string {
+  const grating: string[] = [];
+  for (let x = 40; x < 1600; x += 80) {
+    grating.push(
+      `<rect x="${x}" y="${HORIZON + 112}" width="66" height="58" rx="3" fill="#080807" stroke="${metal}" stroke-width="2"/>`,
+      `<path d="M${x + 10} ${HORIZON + 118} v46 M${x + 24} ${HORIZON + 118} v46 M${x + 38} ${HORIZON + 118} v46 M${x + 52} ${HORIZON + 118} v46" stroke="${metal}" stroke-width="1" opacity="0.55"/>`,
+      `<circle cx="${x + 8}" cy="${HORIZON + 120}" r="2.5" fill="${rivet}"/><circle cx="${x + 58}" cy="${HORIZON + 162}" r="2.5" fill="${rivet}"/>`,
+    );
+  }
+  const stanchions = [220, 560, 1040, 1380]
+    .map(
+      (x) =>
+        `<g><rect x="${x - 4}" y="${HORIZON - 34}" width="8" height="46" rx="2" fill="${metal}"/><rect x="${x - 20}" y="${HORIZON - 38}" width="40" height="7" rx="3" fill="${rim}"/><circle cx="${x}" cy="${HORIZON - 34}" r="3" fill="${rivet}"/></g>`,
+    )
+    .join('');
+  return `<g class="bd-deckwork" opacity="0.7"><path d="M0 ${HORIZON + 62} H1600" stroke="${rim}" stroke-width="1.5" opacity="0.45"/>${grating.join('')}${stanchions}</g>`;
+}
+
 /** A curved gothic rib: dark body with a thin inner amber edge. */
 function rib(side: 'l' | 'r', from: number, lift: number): string {
   const s = side === 'l' ? 1 : -1;
@@ -87,6 +109,7 @@ function derelictBay(): string {
   <ellipse cx="480" cy="${HORIZON + 22}" rx="330" ry="40" fill="url(#bd-pool)"/>
   <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd-pool)"/>
   <g fill="#7e211c" opacity="0.4"><path d="M300 560 q20 -16 46 -2 q-10 26 -40 18 Z"/><path d="M1180 620 q22 -12 40 4 q-6 20 -34 14 Z"/></g>
+  ${deckwork('#4a3624', '#e8a33d', '#c89442')}
   <rect y="380" width="1600" height="320" fill="url(#bd-fog)"/>
 </svg>`;
 }
@@ -167,5 +190,6 @@ function reliquaryCore(): string {
   <ellipse cx="480" cy="${HORIZON + 22}" rx="330" ry="40" fill="url(#bd2-pool)"/>
   <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd2-pool)"/>
   <path d="M800 ${HORIZON} L770 430 L815 470 L780 560 L830 700" fill="none" stroke="#5bc2b8" stroke-width="3" opacity="0.35"/>
+  ${deckwork('#295a55', '#5bc2b8', '#8ad9ce')}
 </svg>`;
 }

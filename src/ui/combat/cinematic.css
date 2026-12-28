@@ -3,10 +3,9 @@
   position: absolute;
   z-index: 12;
   left: 50%;
-  top: 38%;
   width: min(34rem, 88vw);
   padding: 1.1rem 1.6rem;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   color: #fff4dd;
   font-family: var(--font-display);
   font-size: clamp(1.1rem, 2.4vw, 1.6rem);
@@ -26,6 +25,7 @@
   border-top: 0.2rem solid var(--torch);
   border-bottom: 0.2rem solid var(--torch);
   box-shadow: 0 0 2rem rgb(0 0 0 / 85%);
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -59,19 +59,19 @@
 @keyframes phase-reveal {
   0% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.02);
+    transform: translateX(-50%) scale(1.02);
   }
   14% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.04);
+    transform: translateX(-50%) scale(1.04);
   }
   72% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateX(-50%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.02);
+    transform: translateX(-50%) scale(1.02);
   }
 }
 

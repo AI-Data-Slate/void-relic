@@ -32,17 +32,36 @@ export interface StageRefs {
   enemies: HTMLElement;
 }
 
-export function unitElement(u: Unit): HTMLElement {
+const SMALL_MINIONS = new Set(['skitterling', 'censorMote']);
+export type UnitTier = 'hero' | 'normal' | 'elite' | 'boss';
+
+/** The visual tier of one unit, resolved from the live definition table, never from the unit. */
+function tierOf(u: Unit, ctl: CombatController): UnitTier {
+  if (u.side !== 'enemy') return 'hero';
+  return ctl.st.content.enemies[u.defId]?.tier ?? 'normal';
+}
+
+/** Stamp the tier and size class on an element; phase changes keep the boss tier. */
+function markTier(el: HTMLElement, u: Unit, ctl: CombatController): void {
+  el.dataset.tier = tierOf(u, ctl);
+  el.dataset.scale = u.side === 'enemy' && SMALL_MINIONS.has(u.defId) ? 'small' : 'full';
+}
+
+export function unitElement(u: Unit, tier: UnitTier, variant = 0): HTMLElement {
   const el = document.createElement('div');
   el.className = `unit ${u.side}`;
   el.dataset.uid = u.id;
   el.dataset.def = u.defId;
+  el.dataset.tier = tier;
+  el.dataset.scale = u.side === 'enemy' && SMALL_MINIONS.has(u.defId) ? 'small' : 'full';
+  el.dataset.variant = String(variant % 3);
   el.tabIndex = -1;
   el.innerHTML = `
     <div class="intent" hidden></div>
     <div class="puppet" aria-hidden="true"></div>
     <div class="float-anchor" aria-hidden="true"></div>
     <div class="ground-shadow"></div>
+    <span class="twin-accent" aria-hidden="true"></span>
     <div class="plate">
       <div class="unit-name"></div>
       <div class="bar"><div class="bar-fill"></div><span class="bar-text"></span></div>
@@ -116,7 +135,10 @@ function intentHtml(chips: IntentChip[], unit: Unit, detail: IntentDetail | null
 
 /** Update one unit element from the engine state. */
 export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void {
-  if (el.dataset.def !== u.defId) swapPuppet(el, u.defId);
+  if (el.dataset.def !== u.defId) {
+    swapPuppet(el, u.defId);
+    markTier(el, u, ctl);
+  }
   const label = u.side === 'hero' && u.kind === 'machine' ? 'INT' : 'HP';
   const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
   el.classList.toggle('downed', u.downed);
@@ -167,7 +189,11 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
     order.forEach((u, i) => {
       let el = have.get(u.id);
       if (!el) {
-        el = unitElement(u);
+        // Occurrence index among live twins is fixed at creation: re-renders never reshuffle it.
+        const occurrence = [...host.querySelectorAll<HTMLElement>('.unit')].filter(
+          (other) => other.dataset.def === u.defId,
+        ).length;
+        el = unitElement(u, tierOf(u, ctl), occurrence);
         if (u.side === 'enemy' && ctl.st.turn > 1) el.classList.add('arrives');
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);

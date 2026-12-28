@@ -1,0 +1,176 @@
+/* VR-WORLD stage presence: tier sizes, twin variants and a grounded centre gap.
+ * Loaded after combat.css and before compact.css; phone and short-landscape rules there win.
+ * All size rules are gated to tall viewports so compact.css owns short landscapes outright.
+ */
+.combat {
+  --puppet-h: clamp(8rem, 27vh, 15rem);
+}
+
+/* Twin variants: idle offset and a slight pose lean. The accent is a sibling of .puppet so the
+ * async SVG load never removes it, and e2e/endings.spec.ts still sees a clean .puppet svg. */
+.unit[data-variant='1'] {
+  --pose-lean: -2deg;
+}
+
+.unit[data-variant='2'] {
+  --pose-lean: 2deg;
+}
+
+.unit[data-variant='1'] .puppet svg {
+  animation-delay: -0.45s;
+}
+
+.unit[data-variant='2'] .puppet svg {
+  animation-delay: -1.65s;
+}
+
+.puppet svg {
+  transform: scaleX(var(--flip, 1)) rotate(var(--pose-lean, 0deg));
+}
+
+.twin-accent {
+  position: absolute;
+  top: 0.5rem;
+  right: 12%;
+  width: 0.5rem;
+  height: 0.5rem;
+  opacity: 0.85;
+  transform: rotate(45deg);
+  background: var(--torch);
+  border: 0.1rem solid #1a120b;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.unit[data-variant='0'] .twin-accent {
+  top: 0.4rem;
+  right: 16%;
+  background: var(--parchment-dark);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.unit[data-variant='2'] .twin-accent {
+  top: 0.9rem;
+  right: 8%;
+  background: var(--blood);
+  border-radius: 50%;
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+}
+
+.unit[data-variant='1'] .twin-accent {
+  width: 0.38rem;
+  height: 0.7rem;
+}
+
+.unit[data-tier='boss'] .twin-accent {
+  width: 0.7rem;
+  height: 0.7rem;
+  top: 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit {
+    --pose-lean: 0deg !important;
+  }
+
+  .unit .puppet svg {
+    animation: none;
+  }
+}
+
+/* Tall viewports: the stage owns figure sizes, so tiers can scale a shared height token. */
+@media (min-height: 600px) {
+  .stage {
+    justify-content: center;
+    gap: clamp(2rem, 8vw, 7rem);
+    padding-inline: clamp(0.4rem, 2vw, 2rem);
+  }
+
+  /* Sides hug their units: the visible gap is the stage gap, not slack inside wide flex sides. */
+  .side.heroes,
+  .side.enemies {
+    flex: 0 1 auto;
+  }
+
+  .puppet {
+    height: var(--puppet-h);
+  }
+
+  .side.enemies .unit[data-tier='elite'] {
+    flex-basis: clamp(6.5rem, 12vw, 10.5rem);
+  }
+
+  .side.enemies .unit[data-tier='elite'] .puppet {
+    height: calc(var(--puppet-h) * 1.3);
+  }
+
+  .side.enemies .unit[data-tier='boss'] {
+    flex: 0 1 clamp(9.5rem, 16vw, 14rem);
+    min-width: 9rem;
+  }
+
+  .side.enemies .unit[data-tier='boss'] .puppet {
+    height: calc(var(--puppet-h) * 1.72);
+  }
+
+  .side.enemies .unit[data-scale='small'] .puppet {
+    height: calc(var(--puppet-h) * 0.9);
+  }
+
+  /* Twin scale deltas compose with the tier multiplier. */
+  .unit[data-variant='1'] .puppet {
+    height: calc(var(--puppet-h) * 0.93);
+  }
+
+  .unit[data-variant='2'] .puppet {
+    height: calc(var(--puppet-h) * 1.06);
+  }
+
+  .side.enemies .unit[data-tier='elite'][data-variant='1'] .puppet {
+    height: calc(var(--puppet-h) * 1.3 * 0.93);
+  }
+
+  .side.enemies .unit[data-tier='elite'][data-variant='2'] .puppet {
+    height: calc(var(--puppet-h) * 1.3 * 1.06);
+  }
+
+  .side.enemies .unit[data-tier='boss'][data-variant='1'] .puppet {
+    height: calc(var(--puppet-h) * 1.72 * 0.93);
+  }
+
+  .side.enemies .unit[data-tier='boss'][data-variant='2'] .puppet {
+    height: calc(var(--puppet-h) * 1.72 * 1.06);
+  }
+
+  .side.enemies .unit[data-scale='small'][data-variant='1'] .puppet {
+    height: calc(var(--puppet-h) * 0.9 * 0.93);
+  }
+
+  .side.enemies .unit[data-scale='small'][data-variant='2'] .puppet {
+    height: calc(var(--puppet-h) * 0.9 * 1.06);
+  }
+}
+
+/* Portrait phones stay on compact.css's flexible-height strips; express hierarchy as grow. */
+@media (max-width: 640px) and (min-height: 600px) {
+  .stage {
+    gap: 0.35rem;
+  }
+
+  .unit[data-variant='1'] .puppet,
+  .unit[data-variant='2'] .puppet {
+    height: auto;
+  }
+
+  .side.enemies .unit[data-tier='elite'] .puppet {
+    flex-grow: 1.18;
+  }
+
+  .side.enemies .unit[data-tier='boss'] .puppet {
+    flex-grow: 1.38;
+  }
+
+  .side.enemies .unit[data-scale='small'] .puppet {
+    flex-grow: 0.88;
+  }
+}
