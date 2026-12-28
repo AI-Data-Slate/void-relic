@@ -9,8 +9,16 @@ import { FIGHT_SEED, isOver } from './combat-helpers';
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
 type Box = { l: number; t: number; r: number; b: number };
-type FloatBox = Box & { text?: string; unit?: string; born?: string; cls?: string };
+type FloatBox = Box & {
+  text?: string;
+  unit?: string;
+  born?: string;
+  cls?: string;
+  clipped?: boolean;
+};
 type Frame = {
+  w: number;
+  h: number;
   floats: FloatBox[];
   names: Box[];
   bars: Box[];
@@ -39,12 +47,15 @@ async function sample(page: Page): Promise<Frame> {
       return { l: r.left, t: r.top, r: r.right, b: r.bottom };
     };
     return {
+      w: window.innerWidth,
+      h: window.innerHeight,
       floats: Array.from(document.querySelectorAll<HTMLElement>('.combat .float')).map((e) => ({
         ...box(e),
         text: e.textContent ?? '',
         unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
         born: e.dataset.born,
         cls: e.className,
+        clipped: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
       })),
       names: Array.from(document.querySelectorAll('.combat .unit-name')).map(box),
       bars: Array.from(
@@ -68,18 +79,29 @@ const overlap = (a: Box, b: Box): boolean => {
 function problems(frame: Frame): string[] {
   const issues: string[] = [];
   for (const f of frame.floats) {
-    if (f.r < 0 || f.l > 390 || f.t < 0 || f.b > 844) issues.push(`"${f.text}" outside viewport`);
+    if (f.clipped) issues.push(`"${f.text}" text is clipped`);
+    if (f.r < 0 || f.l > frame.w || f.t < 0 || f.b > frame.h)
+      issues.push(`"${f.text}" outside viewport`);
     const unit = frame.units.find((u) => u.id === f.unit);
     if (unit && (f.l < unit.l - 1 || f.r > unit.r + 1))
       issues.push(`"${f.text}" outside its figure's column`);
     for (const n of frame.names) if (overlap(f, n)) issues.push(`"${f.text}" covers a name`);
-    for (const bar of frame.bars) if (overlap(f, bar)) issues.push(`"${f.text}" covers a bar`);
+    for (const bar of frame.bars)
+      if (overlap(f, bar))
+        issues.push(
+          `"${f.text}" covers a bar (${f.l.toFixed(0)},${f.t.toFixed(0)}-${f.r.toFixed(0)},${f.b.toFixed(0)} vs ${bar.l.toFixed(0)},${bar.t.toFixed(0)}-${bar.r.toFixed(0)},${bar.b.toFixed(0)})`,
+        );
     for (const c of frame.cards) if (overlap(f, c)) issues.push(`"${f.text}" covers a card`);
   }
   for (let i = 0; i < frame.floats.length; i++)
-    for (let j = i + 1; j < frame.floats.length; j++)
-      if (overlap(frame.floats[i], frame.floats[j]))
-        issues.push(`"${frame.floats[i].text}" overlaps "${frame.floats[j].text}"`);
+    for (let j = i + 1; j < frame.floats.length; j++) {
+      const a = frame.floats[i];
+      const b = frame.floats[j];
+      if (overlap(a, b))
+        issues.push(
+          `"${a.text}" overlaps "${b.text}" (${a.l.toFixed(0)},${a.t.toFixed(0)}-${a.r.toFixed(0)},${a.b.toFixed(0)} / ${b.l.toFixed(0)},${b.t.toFixed(0)}-${b.r.toFixed(0)},${b.b.toFixed(0)})`,
+        );
+    }
   return [...new Set(issues)];
 }
 
@@ -98,12 +120,15 @@ async function startSampling(page: Page): Promise<void> {
           return { l: r.left, t: r.top, r: r.right, b: r.bottom };
         };
         w.__floatFrames.push({
+          w: window.innerWidth,
+          h: window.innerHeight,
           floats: floats.map((e) => ({
             ...box(e),
             text: e.textContent ?? '',
             unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
             born: e.dataset.born,
             cls: e.className,
+            clipped: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
           })),
           names: Array.from(document.querySelectorAll('.combat .unit-name')).map(box),
           bars: Array.from(
@@ -143,28 +168,38 @@ const damageFloat = (f: FloatBox): boolean => /\b(dmg|big)\b/.test(f.cls ?? '');
 const boonFloat = (f: FloatBox): boolean =>
   /\b(block|shred|heal|status)\b/.test(f.cls ?? '') && !damageFloat(f);
 
+/** Play the exact cards from the review, then end the turn while their labels are still alive. */
 async function playSome(page: Page): Promise<{ attack: boolean; buff: boolean }> {
   await startSampling(page);
   let attack = false;
   let buff = false;
-  for (let i = 0; i < 14 && !(await isOver(page)) && !(attack && buff); i++) {
-    const card = !attack
-      ? page.locator('.card[data-playable="true"][data-target="enemy"]').first()
-      : page
-          .locator(
-            '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
-          )
-          .first();
-    if (!(await card.count())) {
+  for (let i = 0; i < 12 && !(await isOver(page)); i++) {
+    const strike = page.locator('.card[data-card="pistonStrike"][data-playable="true"]').first();
+    const plate = page.locator('.card[data-card="plateUp"][data-playable="true"]').first();
+    const card =
+      !attack && (await strike.count())
+        ? strike
+        : buff
+          ? null
+          : (await plate.count())
+            ? plate
+            : null;
+    if (!card) {
       await page.locator('.end-turn').click();
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(500);
+      if (attack && buff) break;
       continue;
     }
     await playCard(page, card);
-    await page.waitForTimeout(650); // let the queued label appear
-    const seen = (await sampledFrames(page)).flatMap((f) => f.floats);
-    if (!attack && seen.some(damageFloat)) attack = true;
-    if (attack && seen.some(boonFloat)) buff = true;
+    if (card === strike) attack = true;
+    if (card === plate) buff = true;
+    await page.waitForTimeout(220);
+  }
+  // End the turn without waiting for the earlier labels to expire: the enemy's damage and
+  // named status labels must coexist with the hero's block/boon labels without overlapping.
+  if (!(await isOver(page))) {
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(850);
   }
   return { attack, buff };
 }
@@ -198,16 +233,48 @@ test('floating words stay inside their column and clear names, bars, cards and e
     (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
   });
   expect(all.length, 'floats sampled over several frames').toBeGreaterThan(5);
+  const floats = all.flatMap((f) => f.floats);
+  const texts = floats.map((f) => f.text ?? '');
+  expect(floats.some(damageFloat), 'a damage word must be sampled').toBe(true);
+  expect(floats.filter(boonFloat).length, 'a boon word must be sampled').toBeGreaterThan(0);
   expect(
-    all.flatMap((f) => f.floats.filter(boonFloat)).length,
-    'a boon word must be sampled',
-  ).toBeGreaterThan(0);
+    texts.some((t) => /blocked|guard/.test(t)),
+    'the block/boon labels from the played cards must be sampled',
+  ).toBe(true);
+  expect(
+    all.some((f) => f.floats.length > 1),
+    'a frame with simultaneous labels must be sampled',
+  ).toBe(true);
   await shot(page, 'floating-words');
   const issues = all.flatMap(problems);
   const travel = travelOf(all).filter((t) => t.px > 12);
   expect(travel.slice(0, 5), 'floating words must not fly across the figure').toEqual([]);
   if (issues.length) await shot(page, 'overlap-failure');
   expect(issues.slice(0, 20)).toEqual([]);
+});
+
+test('a narrow phone keeps every label unclipped and clear of the UI', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await startFight(page);
+  await startSampling(page);
+  const plate = page.locator('.card[data-card="plateUp"][data-playable="true"]').first();
+  if (await plate.count()) {
+    await playCard(page, plate);
+    await page.waitForTimeout(250);
+  }
+  if (!(await isOver(page))) {
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(700);
+  }
+  const frames = await sampledFrames(page);
+  await page.evaluate(() => {
+    (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
+  });
+  expect(frames.length).toBeGreaterThan(5);
+  expect(frames.flatMap((f) => f.floats).length).toBeGreaterThan(0);
+  expect(frames.flatMap(problems).slice(0, 20)).toEqual([]);
+  expect(problems(await sample(page))).toEqual([]);
+  await shot(page, 'narrow-floating-words');
 });
 
 test('reduced motion shows words without any travel', async ({ page }) => {
@@ -222,14 +289,17 @@ test('reduced motion shows words without any travel', async ({ page }) => {
   const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
   const card = (await buff.count()) ? buff : attack;
   await playCard(page, card);
-  const f = page.locator('.combat .float').first();
-  await expect(f).toBeVisible();
-  const a = await f.boundingBox();
-  await page.waitForTimeout(500);
-  const b = await f.boundingBox();
-  expect(Math.abs(a!.x - b!.x)).toBeLessThan(1);
-  expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
-  expect(travelOf(await sampledFrames(page)).filter((t) => t.px > 2)).toEqual([]);
-  expect(problems(await sample(page))).toEqual([]);
+  await page.waitForTimeout(220);
+  if (!(await isOver(page))) {
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(700);
+  }
+  const frames = await sampledFrames(page);
+  await page.evaluate(() => {
+    (window as unknown as { __floatSampling: boolean }).__floatSampling = false;
+  });
+  expect(frames.length, 'reduced-motion words sampled across frames').toBeGreaterThan(5);
+  expect(travelOf(frames).filter((t) => t.px > 2)).toEqual([]);
+  expect(frames.flatMap(problems).slice(0, 20)).toEqual([]);
   await shot(page, 'reduced-motion');
 });

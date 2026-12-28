@@ -30,6 +30,89 @@ export const MAX_LAG_MS = 1400;
 export const LANES = 4;
 const FLOAT_LIFE_MS = 1500;
 
+const FLOAT_GAP = 3;
+
+type Rect = { l: number; t: number; r: number; b: number };
+const rect = (el: Element): Rect => {
+  const r = el.getBoundingClientRect();
+  return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+};
+const intersects = (a: Rect, b: Rect): boolean =>
+  Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+/**
+ * Place a newly-landed label in the live space between the unit's intent and its plate, inside
+ * the figure's column and clear of the hand. Existing labels are never moved: words must not
+ * fly across the figure. The node suite has no layout and keeps the CSS lane fallback.
+ */
+function layoutRail(rail: HTMLElement, fresh: HTMLElement): void {
+  if (typeof fresh.getBoundingClientRect !== 'function') return;
+  const host = fresh.closest<HTMLElement>('.unit');
+  const root = host?.closest<HTMLElement>('.combat');
+  if (!host || !root) return;
+  const cards = Array.from(root.querySelectorAll<HTMLElement>('.card')).filter(
+    (c) => c.getClientRects().length > 0,
+  );
+  const handTop = cards.length ? Math.min(...cards.map((c) => rect(c).t)) : Infinity;
+  const unit = rect(host);
+  const plate = host.querySelector<HTMLElement>('.plate');
+  const plateTop = plate && plate.getClientRects().length ? rect(plate).t : unit.b;
+  // Reserve headroom for an intent bar that may appear during the enemy turn, but never more
+  // than the space above the plate leaves for at least one label.
+  const ownIntent = host.querySelector<HTMLElement>('.intent');
+  const intentBottom = ownIntent && ownIntent.getClientRects().length ? rect(ownIntent).b : 0;
+  const reserve = Math.min(92, Math.max(20, plateTop - unit.t - 40));
+  const columnTop = Math.max(unit.t + reserve, intentBottom);
+  const columnBottom = plateTop;
+  const top = Math.max(0, columnTop + FLOAT_GAP);
+  const bottom = Math.min(handTop - FLOAT_GAP, columnBottom - FLOAT_GAP, window.innerHeight);
+  if (bottom <= top) {
+    fresh.remove();
+    return;
+  }
+  const railRect = rect(rail);
+  const left = Math.max(railRect.l, unit.l) - railRect.l;
+  const right = Math.min(railRect.r, unit.r) - railRect.l;
+  const width = right - left;
+  const forbidden = Array.from(
+    host.querySelectorAll<HTMLElement>('.intent, .bar, .hp-bar, .meter, .unit-name'),
+  )
+    .concat(Array.from(root.querySelectorAll<HTMLElement>('.card')))
+    .filter((el) => el.getClientRects().length > 0)
+    .map(rect);
+  const occupied = Array.from(root.querySelectorAll<HTMLElement>('.float'))
+    .filter((f) => f !== fresh && f.getClientRects().length > 0)
+    .map(rect);
+  fresh.style.visibility = 'hidden';
+  fresh.style.maxWidth = `${Math.max(1, width)}px`;
+  fresh.style.height = 'auto';
+  fresh.style.marginTop = '0';
+  const base = parseFloat(getComputedStyle(fresh).fontSize);
+  for (let scale = 1; scale > 0.54; scale *= 0.85) {
+    fresh.style.fontSize = `${base * scale}px`;
+    const r = rect(fresh);
+    const w = r.r - r.l;
+    const h = r.b - r.t;
+    const x = left + Math.max(0, (width - w) / 2);
+    for (let y = top; y + h + 4 <= bottom; y += 4) {
+      const box = {
+        l: x + railRect.l,
+        t: y,
+        r: x + w + railRect.l,
+        b: y + h + 4,
+      };
+      if (occupied.some((o) => intersects(box, o)) || forbidden.some((o) => intersects(box, o)))
+        continue;
+      fresh.style.left = `${x}px`;
+      fresh.style.top = `${y - railRect.t}px`;
+      fresh.style.height = `${Math.ceil(h)}px`;
+      fresh.style.setProperty('--lane', '0');
+      fresh.style.visibility = '';
+      return;
+    }
+  }
+  fresh.remove(); // nowhere safe to show this one without covering the UI
+}
+
 interface Pending {
   host: HTMLElement;
   key: string;
@@ -129,6 +212,7 @@ function float(
       n.textContent = p.fmt(p.amount, p.count);
       n.setAttribute('aria-hidden', 'true');
       rail.append(n);
+      layoutRail(rail, n);
       window.setTimeout(() => n.remove(), FLOAT_LIFE_MS);
     },
     Math.max(0, at - now),
