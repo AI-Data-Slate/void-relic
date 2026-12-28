@@ -268,13 +268,8 @@ function stageOf(root: HTMLElement): HTMLElement | null {
 
 interface Watch {
   raf: number;
-  /** The loop is asleep until the next float lands. */
-  idle: boolean;
-  tick: () => void;
-  check: () => void;
-  /** Observers that re-place labels in the same task when the UI moves under them. */
-  mo: MutationObserver | null;
-  ro: ResizeObserver | null;
+  /** Every observer of this screen: they start and end together with the frame loop. */
+  observers: (MutationObserver | ResizeObserver)[];
 }
 
 const watchers = new WeakMap<HTMLElement, Watch>();
@@ -308,93 +303,77 @@ function checkFloats(root: HTMLElement, floats: HTMLElement[]): void {
   }
 }
 
+/** End the frame loop of a screen and every observer that belongs to it. */
+function unwatch(root: HTMLElement): void {
+  const w = watchers.get(root);
+  if (!w) return;
+  if (w.raf) cancelAnimationFrame(w.raf);
+  for (const o of w.observers) o.disconnect();
+  watchers.delete(root);
+}
+
 /**
  * UI moves after a label lands (an intent appears, bars reflow, cards change); re-place every
- * word that ended up on top of something. The loop runs only while labels are alive and stops
- * as soon as the last one is gone or the screen is detached. DOM observers re-place in the same
- * task as a change, so a label never paints on top of a box that moved after the last frame.
+ * word that ended up on top of something. The loop and its observers live only while labels are
+ * alive: they end with the last one, with the fight, or when the screen is detached, and the next
+ * label starts new ones. DOM observers re-place in the same task as a change, so a label never
+ * paints on top of a box that moved after the last frame.
  */
 function watchFloats(root: HTMLElement): void {
   if (watchers.has(root) || typeof requestAnimationFrame !== 'function') return;
-  const w: Watch = {
-    raf: 0,
-    idle: false,
-    tick: () => undefined,
-    check: () => undefined,
-    mo: null,
-    ro: null,
-  };
+  const w: Watch = { raf: 0, observers: [] };
   watchers.set(root, w);
   let busy = false;
-  const check = (): void => {
-    if (busy) return;
-    if (!root.isConnected || settled(root)) {
-      w.idle = true;
-      return;
-    }
+  /** False once there is nothing left to watch. */
+  const check = (): boolean => {
+    if (busy) return true;
+    if (!root.isConnected || settled(root)) return false;
     const floats = Array.from(root.querySelectorAll<HTMLElement>('.float'));
-    if (!floats.length) {
-      w.idle = true;
-      return;
-    }
+    if (!floats.length) return false;
     busy = true;
     try {
       checkFloats(root, floats);
     } finally {
       busy = false;
     }
+    return true;
   };
   const tick = (): void => {
     w.raf = 0;
-    check();
-    if (w.idle) {
-      watchers.delete(root);
-      return;
-    }
-    w.raf = requestAnimationFrame(tick);
+    if (check()) w.raf = requestAnimationFrame(tick);
+    else unwatch(root);
   };
-  w.tick = tick;
-  w.check = check;
   if (typeof MutationObserver === 'function') {
-    w.mo = new MutationObserver((records) => {
+    const mo = new MutationObserver((records) => {
       // Only the UI moving matters; a label's own style/text change must not re-trigger a check.
       const moved = records.some((r) => {
         const t = r.target;
         return !(t instanceof Element && t.closest('.float'));
       });
-      if (!moved) return;
-      if (w.idle) wake(root);
-      else check();
+      if (moved) check();
     });
-    w.mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+    mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+    w.observers.push(mo);
   }
   if (typeof ResizeObserver === 'function') {
-    w.ro = new ResizeObserver(() => {
-      if (!w.idle) check();
-    });
+    const ro = new ResizeObserver(() => void check());
     const observeAll = (): void => {
-      w.ro?.observe(root);
+      ro.observe(root);
       for (const el of Array.from(
         root.querySelectorAll<HTMLElement>('.stage, .hand, .unit, .head, .console'),
       ))
-        w.ro?.observe(el);
+        ro.observe(el);
     };
     observeAll();
+    w.observers.push(ro);
     if (typeof MutationObserver === 'function') {
       // A unit can join or leave the stage (arrival, death); watch the new boxes too.
-      const ro = new MutationObserver(() => observeAll());
-      ro.observe(root, { subtree: true, childList: true });
+      const joined = new MutationObserver(() => observeAll());
+      joined.observe(root, { subtree: true, childList: true });
+      w.observers.push(joined);
     }
   }
   w.raf = requestAnimationFrame(tick);
-}
-
-/** A new float landed on a screen whose watcher had gone to sleep: wake it for the next frame. */
-function wake(root: HTMLElement): void {
-  const w = watchers.get(root);
-  if (!w || w.raf || !root.isConnected) return;
-  w.idle = false;
-  w.raf = requestAnimationFrame(w.tick);
 }
 
 interface Pending {
@@ -437,11 +416,7 @@ export function clearFloats(root: HTMLElement): void {
     s.free.clear();
   }
   root.querySelectorAll('.float').forEach((n) => n.remove());
-  const w = watchers.get(root);
-  if (w?.raf) cancelAnimationFrame(w.raf);
-  w?.mo?.disconnect();
-  w?.ro?.disconnect();
-  watchers.delete(root);
+  unwatch(root);
 }
 
 /**
@@ -504,7 +479,6 @@ function float(
       rail.append(n);
       n.dataset.placed = layoutFloat(rail, n) ? '1' : '0';
       watchFloats(root);
-      wake(root);
       window.setTimeout(() => n.remove(), FLOAT_LIFE_MS);
     },
     Math.max(0, at - now),

@@ -307,3 +307,60 @@ describe('cleanup', () => {
     expect(rafQueue.size).toBe(0);
   });
 });
+
+describe('observers', () => {
+  /** Every observer that is watching something right now. */
+  let live: Set<object>;
+  const g = globalThis as unknown as Record<string, unknown>;
+
+  beforeEach(() => {
+    live = new Set();
+    g.MutationObserver = g.ResizeObserver = class {
+      observe(): void {
+        live.add(this);
+      }
+      disconnect(): void {
+        live.delete(this);
+      }
+    };
+  });
+
+  afterEach(() => {
+    delete g.MutationObserver;
+    delete g.ResizeObserver;
+  });
+
+  const burst = (): void => {
+    play([{ type: 'immune', id: 'h1' }]);
+    vi.advanceTimersByTime(10);
+  };
+
+  it('leaves none behind when the screen goes quiet, however often it does', () => {
+    for (let n = 1; n <= 5; n++) {
+      burst();
+      expect(live.size, `burst ${n}: one set of observers`).toBe(3);
+      vi.advanceTimersByTime(FLOAT_LIFE + SLOT_MS);
+      flushRaf(3);
+      expect(live.size, `quiet after burst ${n}`).toBe(0);
+    }
+  });
+
+  it('ends all of them when the fight is decided, the screen goes away or floats are cleared', () => {
+    const ends: Record<string, () => void> = {
+      decided: () => (rootEl.dataset.phase = 'won'),
+      gone: () => (rootEl.detached = true),
+      cleared: () => clearFloats(rootEl as never),
+    };
+    for (const [how, end] of Object.entries(ends)) {
+      rootEl.dataset.phase = 'player';
+      rootEl.detached = false;
+      vi.advanceTimersByTime(FLOAT_LIFE + SLOT_MS);
+      burst();
+      expect(live.size, how).toBe(3);
+      end();
+      flushRaf(3);
+      expect(live.size, how).toBe(0);
+      expect(rafQueue.size, how).toBe(0);
+    }
+  });
+});
