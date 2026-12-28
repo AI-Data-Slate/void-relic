@@ -15,11 +15,6 @@ function unitEl(root: HTMLElement, id: unknown): HTMLElement | null {
     : null;
 }
 
-/** Floating words live in a rail beside the puppet, clear of name plates, bars and cards. */
-function floatHost(unit: HTMLElement): HTMLElement {
-  return unit.querySelector<HTMLElement>('.float-anchor') ?? unit;
-}
-
 /** Minimum gap between two floats on the same unit, across successive playEvents calls. */
 export const SLOT_MS = 470;
 /** Same, when labels do not rise (reduced motion): LANES labels fill their whole life. */
@@ -39,146 +34,131 @@ const rect = (el: Element): Rect => {
 };
 const intersects = (a: Rect, b: Rect): boolean =>
   Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
-/** Last resort: keep the word visible above the plate rather than erasing player feedback. */
-function fallback(
-  fresh: HTMLElement,
-  top: number,
-  rail: HTMLElement,
-  occupied: Rect[],
-  forbidden: Rect[],
-): void {
-  const railRect = rect(rail);
-  const left = Math.max(railRect.l, rail.getBoundingClientRect().left) - railRect.l;
-  fresh.style.visibility = 'hidden';
-  fresh.style.height = '';
-  fresh.style.maxWidth = '100%';
-  fresh.style.fontSize = '0.5rem';
-  fresh.style.left = `${left}px`;
-  fresh.style.setProperty('--lane', '0');
-  const r = rect(fresh);
-  const w = r.r - r.l;
-  const h = r.b - r.t;
-  const root = fresh.closest<HTMLElement>('.combat');
-  const allBars = root
-    ? Array.from(root.querySelectorAll<HTMLElement>('.intent, .bar, .hp-bar, .meter, .unit-name'))
-        .filter((el) => el.getClientRects().length > 0)
-        .map(rect)
-    : [];
-  for (let y = Math.max(0, top - 60); y < window.innerHeight - h - 2; y += 2) {
-    const box = {
-      l: r.l,
-      t: y,
-      r: r.l + w,
-      b: y + h + 2,
-    };
-    if (
-      occupied.some((o) => intersects(box, o)) ||
-      forbidden.some((o) => intersects(box, o)) ||
-      allBars.some((o) => intersects(box, o))
-    )
-      continue;
-    fresh.style.top = `${y - railRect.t}px`;
-    fresh.style.visibility = '';
-    return;
-  }
-  fresh.style.top = `${Math.max(0, top - railRect.t)}px`;
-  fresh.style.visibility = '';
+/** UI reflows as intents and text change; keep a small margin so labels never touch it. */
+const padded = (r: Rect, by = 6): Rect => ({
+  l: r.l - by,
+  t: r.t - by,
+  r: r.r + by,
+  b: r.b + by,
+});
+const visible = (el: Element): boolean =>
+  el.getClientRects().length > 0 &&
+  (typeof getComputedStyle !== 'function' || getComputedStyle(el).visibility !== 'hidden');
+
+/** Floating words live in a rail beside the puppet, clear of name plates, bars and cards. */
+function floatHost(unit: HTMLElement): HTMLElement {
+  return unit.querySelector<HTMLElement>('.float-anchor') ?? unit;
 }
 
 /**
- * Place a newly-landed label in the live space between the unit's intent and its plate, inside
- * the figure's column and clear of the hand. Existing labels are never moved: words must not
- * fly across the figure. The node suite has no layout and keeps the CSS lane fallback.
+ * Pack each new label into the stage band above the hand, centred on its own figure. The whole
+ * band is available (words may float over the puppet); only real UI is forbidden. Search is global
+ * across all units so simultaneous bursts cannot collide, and no label is ever dropped or shrunk
+ * below its natural size. The node suite has no layout and keeps the CSS lane fallback.
  */
-function layoutRail(rail: HTMLElement, fresh: HTMLElement): void {
-  if (typeof fresh.getBoundingClientRect !== 'function') return;
+function layoutRail(rail: HTMLElement, fresh: HTMLElement): boolean {
+  if (typeof fresh.getBoundingClientRect !== 'function') return true;
   const host = fresh.closest<HTMLElement>('.unit');
   const root = host?.closest<HTMLElement>('.combat');
-  if (!host || !root) return;
+  if (!host || !root) return true;
+  const railRect = rect(rail);
+  const unit = rect(host);
+  const stage = host.closest<HTMLElement>('.stage');
+  const stageRect = stage ? rect(stage) : unit;
   const cards = Array.from(root.querySelectorAll<HTMLElement>('.card')).filter((c) => {
     const r = rect(c);
     return r.r > 0 && r.l < window.innerWidth && r.b > 0 && r.t < window.innerHeight;
   });
-  const handTop = cards.length ? Math.min(...cards.map((c) => rect(c).t)) : Infinity;
-  const unit = rect(host);
-  const plate = host.querySelector<HTMLElement>('.plate');
-  const plateTop = plate && plate.getClientRects().length ? rect(plate).t : unit.b;
-  // Reserve headroom for an intent bar that may appear during the enemy turn, but never more
-  // than the space above the plate leaves for at least one label.
-  const ownIntent = host.querySelector<HTMLElement>('.intent');
-  const intentBottom = ownIntent && ownIntent.getClientRects().length ? rect(ownIntent).b : 0;
-  const reserve = Math.min(92, Math.max(20, plateTop - unit.t - 40));
-  const columnTop = Math.max(unit.t + reserve, intentBottom);
-  const columnBottom = plateTop;
-  const top = Math.max(0, columnTop + FLOAT_GAP);
-  const bottom = Math.min(handTop - FLOAT_GAP, columnBottom - FLOAT_GAP, window.innerHeight);
-  const railRect = rect(rail);
+  const handTop = cards.length ? Math.min(...cards.map((c) => rect(c).t)) : window.innerHeight;
+  const hud = root.querySelector<HTMLElement>('.hud, .dread, .status-line');
+  const hudBox = hud ? rect(hud) : null;
+  const hudBottom = hud && hudBox ? Math.max(hudBox.b, hudBox.t + hud.scrollHeight) : 0;
+  const bandTop = Math.max(0, hudBottom + 10, stageRect.t);
   const left = Math.max(railRect.l, unit.l) - railRect.l;
   const right = Math.min(railRect.r, unit.r) - railRect.l;
-  const width = right - left;
+  const width = Math.max(1, right - left);
   const forbidden = Array.from(
-    host.querySelectorAll<HTMLElement>('.intent, .bar, .hp-bar, .meter, .unit-name'),
+    root.querySelectorAll<HTMLElement>(
+      '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb',
+    ),
   )
-    .concat(Array.from(root.querySelectorAll<HTMLElement>('.card')))
-    .filter((el) => el.getClientRects().length > 0)
-    .map(rect);
+    .filter(visible)
+    .map((el) => padded(rect(el)));
   const occupied = Array.from(root.querySelectorAll<HTMLElement>('.float'))
-    .filter((f) => f !== fresh && f.getClientRects().length > 0)
-    .map(rect);
-  fresh.style.visibility = 'hidden';
-  fresh.style.maxWidth = `${Math.max(1, width)}px`;
+    .filter((f) => f !== fresh && visible(f))
+    .map((f) => padded(rect(f), 3));
   fresh.style.height = 'auto';
   fresh.style.marginTop = '0';
-  const base = parseFloat(getComputedStyle(fresh).fontSize);
-  for (let scale = 1; scale > 0.34; scale *= 0.8) {
-    fresh.style.fontSize = `${base * scale}px`;
+  fresh.style.fontSize = '';
+  const ownIntent = host.querySelector<HTMLElement>('.intent');
+  const intentBottom = ownIntent && visible(ownIntent) ? rect(ownIntent).b : 0;
+  const columnTop = Math.max(unit.t, bandTop, intentBottom) + FLOAT_GAP * 3;
+  const columnBottom = Math.min(handTop, window.innerHeight, unit.b + FLOAT_GAP) - FLOAT_GAP;
+  for (const maxWidth of [56, 40, 30]) {
+    fresh.style.maxWidth = `${Math.max(1, Math.min(width, maxWidth))}px`;
     const r = rect(fresh);
     const w = r.r - r.l;
     const h = r.b - r.t;
-    const x = left + Math.max(0, (width - w) / 2);
-    for (let y = top; y + h + 4 <= bottom; y += 4) {
-      const box = {
-        l: x + railRect.l,
-        t: y,
-        r: x + w + railRect.l,
-        b: y + h + 4,
-      };
-      if (occupied.some((o) => intersects(box, o)) || forbidden.some((o) => intersects(box, o)))
-        continue;
-      fresh.style.left = `${x}px`;
-      fresh.style.top = `${y - railRect.t}px`;
-      fresh.style.height = ''; // let the glyph box size itself; no clipped descenders
-      fresh.style.setProperty('--lane', '0');
-      fresh.style.visibility = '';
-      return;
+    const xs = [left + Math.max(0, (width - w) / 2)];
+    if (width >= 2 * w + FLOAT_GAP) xs.push(left, left + width - w);
+    for (const cx of xs) {
+      for (let y = columnTop; y + h + FLOAT_GAP * 3 <= columnBottom; y += 2) {
+        const box = { l: cx + railRect.l, t: y, r: cx + w + railRect.l, b: y + h + FLOAT_GAP * 3 };
+        if (occupied.some((o) => intersects(box, o)) || forbidden.some((o) => intersects(box, o)))
+          continue;
+        fresh.style.left = `${cx}px`;
+        fresh.style.top = `${y - railRect.t}px`;
+        fresh.style.setProperty('--lane', '0');
+        fresh.style.visibility = '';
+        return true;
+      }
     }
   }
-  fallback(fresh, top, rail, occupied, forbidden);
+  // The band is genuinely full: wait for a slot instead of dropping a label onto the UI.
+  fresh.style.visibility = 'hidden';
+  return false;
 }
 
 const watched = new WeakSet<HTMLElement>();
 
-/** UI can move after a label lands (intent appears, bar reflows); nudge affected words once. */
+/** UI can move after a label lands (intent appears, bars reflow); re-place every affected word. */
 function watchFloats(root: HTMLElement): void {
-  const start = performance.now();
-  const tick = () => {
+  const check = (): void => {
     const floats = Array.from(root.querySelectorAll<HTMLElement>('.float'));
-    if (!floats.length || performance.now() - start > FLOAT_LIFE_MS) {
+    if (!floats.length) {
       watched.delete(root);
       return;
     }
     const ui = Array.from(
-      root.querySelectorAll<HTMLElement>('.intent, .bar, .hp-bar, .meter, .unit-name'),
+      root.querySelectorAll<HTMLElement>(
+        '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb',
+      ),
     )
-      .filter((el) => el.getClientRects().length > 0)
-      .map(rect);
-    for (const f of floats) {
+      .filter((el) => {
+        const r = rect(el);
+        return visible(el) && r.r > 0 && r.l < window.innerWidth && r.t < window.innerHeight;
+      })
+      .map((el) => padded(rect(el)));
+    const others = floats.map((f) => (f.style.visibility === 'hidden' ? null : padded(rect(f), 3)));
+    for (const [i, f] of floats.entries()) {
       const box = rect(f);
-      if (ui.some((u) => intersects(box, u)) && f.parentElement) {
+      const peers: Rect[] = [];
+      for (let j = 0; j < others.length; j++) {
+        const other = others[j];
+        if (j !== i && other) peers.push(other);
+      }
+      if (
+        f.parentElement &&
+        (f.style.visibility === 'hidden' ||
+          ui.some((u) => intersects(box, u)) ||
+          peers.some((o) => intersects(box, o)))
+      ) {
         layoutRail(f.parentElement, f);
-        break;
       }
     }
+  };
+  const tick = () => {
+    check();
     requestAnimationFrame(tick);
   };
   if (typeof requestAnimationFrame !== 'function') return;
@@ -225,6 +205,7 @@ export function clearFloats(root: HTMLElement): void {
     s.free.clear();
   }
   root.querySelectorAll('.float').forEach((n) => n.remove());
+  watched.delete(root);
 }
 
 /**
