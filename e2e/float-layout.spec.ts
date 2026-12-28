@@ -480,3 +480,45 @@ test('the float watcher stops its animation loop when the screen goes quiet', as
   const after = await count();
   expect(after - before, 'no animation loop may run with no floats alive').toBe(0);
 });
+
+test('the float watcher leaves no observer behind, even when no frame comes any more', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    type Observer = { observe(...a: unknown[]): void; disconnect(): void };
+    const w = window as unknown as Record<string, unknown>;
+    const live = new Set<object>();
+    w.__observing = live;
+    for (const name of ['MutationObserver', 'ResizeObserver']) {
+      const Native = w[name] as new (onChange: unknown) => Observer;
+      w[name] = class extends Native {
+        override observe(...a: unknown[]): void {
+          live.add(this);
+          super.observe(...a);
+        }
+        override disconnect(): void {
+          live.delete(this);
+          super.disconnect();
+        }
+      };
+    }
+  });
+  const observing = (): Promise<number> =>
+    page.evaluate(() => (window as unknown as { __observing: Set<object> }).__observing.size);
+  await startFight(page);
+  await expect(page.locator('.float')).toHaveCount(0);
+  const quiet = await observing();
+  // Its damage is always a word; the card before it in this hand heals somebody who is unhurt.
+  await playCard(
+    page,
+    page.locator('.card[data-card="pistonStrike"][data-playable="true"]').first(),
+  );
+  await expect(page.locator('.float').first()).toBeAttached();
+  expect(await observing(), 'the words are watched').toBeGreaterThan(quiet);
+  // Like a hidden tab: a frame that was asked for before still comes, and then none.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  await expect(page.locator('.float')).toHaveCount(0);
+  await expect.poll(observing, 'nothing watches a quiet screen').toBe(quiet);
+});
