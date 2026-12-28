@@ -27,7 +27,7 @@ export const SLOT_STILL_MS = 520;
 /** Once a unit's queue runs this far behind, a like waiting label absorbs the new one. */
 export const MAX_LAG_MS = 1400;
 /** Simultaneous floats on one unit spread over this many side-by-side lanes. */
-export const LANES = 5;
+export const LANES = 4;
 const FLOAT_LIFE_MS = 1500;
 
 interface Pending {

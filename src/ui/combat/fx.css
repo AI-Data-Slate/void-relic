@@ -53,7 +53,7 @@
   z-index: 4;
   transform: translateX(-50%);
   /* Floats alive together on one unit stack downwards in vertical lanes (set from fx.ts). */
-  margin-top: calc(var(--lane, 0) * 2.1rem);
+  margin-top: calc(var(--lane, 0) * 3rem);
   /* Fixed box height keeps different-sized words in separate lanes. */
   height: 1.6rem;
   display: flex;

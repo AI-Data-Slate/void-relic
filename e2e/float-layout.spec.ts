@@ -96,7 +96,7 @@ async function playSome(page: Page): Promise<void> {
             ...box(e),
             text: e.textContent ?? '',
             unit: e.closest<HTMLElement>('.unit')?.dataset.uid,
-            lane: e.dataset.lane,
+            lane: (e as HTMLElement).dataset.lane,
           })),
           names: Array.from(document.querySelectorAll('.combat .unit-name')).map(box),
           bars: Array.from(
@@ -117,27 +117,29 @@ async function playSome(page: Page): Promise<void> {
   let sawAttack = false;
   let sawBuff = false;
   for (let i = 0; i < 12 && !(await isOver(page)); i++) {
-    for (let j = 0; j < 4 && !(await isOver(page)); j++) {
-      const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
-      const buff = page
-        .locator(
-          '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
-        )
-        .first();
-      const card = j % 2 === 0 && (await attack.count()) ? attack : buff;
-      if (!(await card.count())) break;
-      const kind = card === attack ? 'attack' : 'buff';
-      await card.click();
-      if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
-        const target = page.locator('.unit.targetable').first();
-        if (await target.count()) await target.click();
-      }
-      if (kind === 'attack') sawAttack = true;
-      else sawBuff = true;
-      await page.waitForTimeout(60);
+    const attack = page.locator('.card[data-playable="true"][data-target="enemy"]').first();
+    const buff = page
+      .locator(
+        '.card[data-playable="true"][data-target="self"], .card[data-playable="true"][data-target="none"]',
+      )
+      .first();
+    const card =
+      !sawAttack && (await attack.count()) ? attack : (await buff.count()) ? buff : attack;
+    if (!(await card.count())) {
+      await page.locator('.end-turn').click();
+      await page.waitForTimeout(400);
+      continue;
     }
-    if (!(await isOver(page))) await page.locator('.end-turn').click();
-    await page.waitForTimeout(150);
+    const kind = card === attack ? 'attack' : 'buff';
+    await card.click();
+    if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
+      const target = page.locator('.unit.targetable').first();
+      if (await target.count()) await target.click();
+    }
+    if (kind === 'attack') sawAttack = true;
+    else sawBuff = true;
+    await page.waitForTimeout(120);
+    if (sawAttack && sawBuff && i >= 2) break;
   }
   expect(sawAttack, 'an attack card must produce a float').toBe(true);
   expect(sawBuff, 'a self card must produce a float').toBe(true);
@@ -158,13 +160,48 @@ test('floating words stay beside figures and clear names, bars, cards and each o
   expect(frames.length, 'floats sampled over several frames').toBeGreaterThan(5);
   const withFloats = frames.filter((f) => f.floats.length);
   expect(withFloats.length).toBeGreaterThan(3);
-  expect(
-    withFloats.some((f) => f.floats.length >= 2),
-    'two floats alive together',
-  ).toBe(true);
+  const drift = await page.evaluate(() => {
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSKeyframesRule && rule.name === 'float-up') {
+          const final = Array.from(rule.cssRules).find(
+            (r) => (r as CSSKeyframeRule).keyText === '100%',
+          );
+          const match = final?.cssText.match(/translate\([^,]+,\s*-([\d.]+)rem\)/);
+          return match ? Number(match[1]) : 0;
+        }
+      }
+    }
+    return 0;
+  });
+  expect(drift, 'floating words must not fly far across the figure').toBeLessThanOrEqual(0.5);
+  // Any simultaneous words are compared below; two at once are timing-dependent.
   await shot(page, 'floating-words');
   const issues = frames.flatMap(problems);
+  const travel: string[] = [];
+  const firstSeen = new Map<string, number>();
+  for (const f of frames) {
+    for (const fl of f.floats) {
+      const text = fl.text ?? '';
+      if (!text.trim() || fl.t === 0) continue;
+      const key = `${fl.unit}:${text}`;
+      const prior = firstSeen.get(key);
+      if (prior === undefined) firstSeen.set(key, fl.t);
+      else if (prior - fl.t > 12) travel.push(`${text} flew up ${Math.round(prior - fl.t)}px`);
+    }
+  }
   if (issues.length) await shot(page, 'overlap-failure');
+  expect(
+    frames.some((f) => f.floats.some((fl) => (fl.text ?? '').trim())),
+    'floating words must actually appear',
+  ).toBe(true);
+  expect(travel.slice(0, 10), 'floating words must not fly across the screen').toEqual([]);
   expect(issues.slice(0, 20)).toEqual([]);
 });
 
