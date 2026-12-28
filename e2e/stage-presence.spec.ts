@@ -488,6 +488,74 @@ test('Act II Choir becomes a tiered Chorus with distinct twin motes', async ({ p
   });
 });
 
+/** Every live enemy intent button must accept a real tap: enlarged phone art must not cover it. */
+async function expectIntentsTappable(page: Page): Promise<void> {
+  const buttons = page.locator('.side.enemies .intent-btn');
+  const count = await buttons.count();
+  expect(count, 'enemy intents are present').toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    const btn = buttons.nth(i);
+    // Real click (no force): Playwright fails if another element intercepts the hit point.
+    await btn.click();
+    await expect(btn, `intent ${i} opens its detail`).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.hud-detail')).toBeVisible();
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  }
+}
+
+/** Play with the bot to the end of the fight, asserting twin variants stay distinct after every move. */
+async function playGuardingVariants(page: Page, defId: string): Promise<void> {
+  for (let step = 0; step < 900 && (await result(page).isHidden()); step++) {
+    const variants = await page
+      .locator(`.unit.enemy[data-def="${defId}"]:not(.dead)`)
+      .evaluateAll((els: HTMLElement[]) => els.map((el) => el.dataset.variant ?? ''));
+    if (variants.length > 1) {
+      expect(new Set(variants).size, `live ${defId} variants stay distinct`).toBe(variants.length);
+    }
+    const pick = await page.evaluate(() => {
+      const fn = (window as unknown as Record<string, unknown>).__vr_ai_pick as
+        (() => { iid: number; targetId?: string } | null) | undefined;
+      return fn ? fn() : null;
+    });
+    if (!pick) {
+      await page.getByRole('button', { name: /End Turn/ }).click();
+      continue;
+    }
+    const card = page.locator(`.card[data-playable="true"][data-iid="${pick.iid}"]`);
+    if (!(await card.count())) {
+      await page.getByRole('button', { name: /End Turn/ }).click();
+      continue;
+    }
+    await card.click();
+    if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
+      const target = pick.targetId
+        ? page.locator(`.unit.targetable[data-uid="${pick.targetId}"]`).first()
+        : page.locator('.unit.targetable').first();
+      if (await target.count()) await target.click();
+      else {
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: /End Turn/ }).click();
+      }
+    }
+  }
+  await expect(result(page)).toBeVisible();
+}
+
+test('phone intent buttons stay tappable under enlarged art', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFirstFight(page);
+  await expect(page.locator('.side.enemies .intent-btn').first()).toBeVisible();
+  await expectIntentsTappable(page);
+});
+
+test('replacement summons keep distinct variants through a whole boss fight', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toActIBoss(page);
+  await playGuardingVariants(page, 'skitterling');
+});
+
 test('reduced motion removes pose lean and twin breathing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openFirstFight(page);

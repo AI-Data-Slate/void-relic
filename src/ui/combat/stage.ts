@@ -180,13 +180,15 @@ export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
 
 /**
  * Pick the least-used variant slot for a new twin. Variant slots are fixed at creation, so a
- * replacement never copies a surviving twin's mark. Fading nodes still count as occupied until
- * removed, which keeps a summon's mark stable through re-renders.
+ * replacement never copies a surviving twin's mark. Occupancy comes from engine liveness, not
+ * from the DOM: a dead twin still fading out must not reserve its slot, or a same-render
+ * death + summon would duplicate a live survivor's variant.
  */
-function freeVariant(u: Unit, host: HTMLElement): number {
+function freeVariant(u: Unit, host: HTMLElement, units: Unit[]): number {
+  const live = new Set(units.filter((x) => !x.dead && x.id !== u.id).map((x) => x.id));
   const counts = [0, 0, 0];
   for (const el of host.querySelectorAll<HTMLElement>('.unit')) {
-    if (el.dataset.def !== u.defId) continue;
+    if (!live.has(el.dataset.uid ?? '') || el.dataset.def !== u.defId) continue;
     const slot = Number(el.dataset.variant);
     if (Number.isInteger(slot) && slot >= 0 && slot < 3) counts[slot]++;
   }
@@ -207,7 +209,7 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
       let el = have.get(u.id);
       if (!el) {
         // Occurrence index among live twins is fixed at creation: re-renders never reshuffle it.
-        el = unitElement(u, tierOf(u, ctl), freeVariant(u, host));
+        el = unitElement(u, tierOf(u, ctl), freeVariant(u, host, units));
         if (u.side === 'enemy' && ctl.st.turn > 1) el.classList.add('arrives');
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);

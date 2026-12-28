@@ -169,6 +169,9 @@
     left: 0;
     width: 100%;
     height: min(3.2rem, 11vh);
+    /* The enlarged art can paint above the puppet box into the intent row above it;
+     * it is decorative, so it must never intercept taps meant for the intent button. */
+    pointer-events: none;
   }
 
   .stage .side.enemies .unit[data-tier='elite'] .puppet svg {
