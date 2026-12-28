@@ -76,6 +76,23 @@ const texts = (id: string): string[] => units[id].floats().map((f) => f.textCont
 const everShown = (id: string): string[] => shown.filter((s) => s.id === id).map((s) => s.text);
 
 let shown: { id: string; text: string; at: number }[] = [];
+const FLOAT_LIFE = 1500;
+
+/** A controllable requestAnimationFrame: count pending callbacks and step them by hand. */
+let rafQueue: Map<number, FrameRequestCallback>;
+let rafSeq: number;
+const flushRaf = (frames = 1): number => {
+  let ran = 0;
+  for (let f = 0; f < frames; f++) {
+    const due = Array.from(rafQueue.entries());
+    rafQueue.clear();
+    for (const [, cb] of due) {
+      cb(performance.now());
+      ran++;
+    }
+  }
+  return ran;
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
@@ -83,7 +100,22 @@ beforeEach(() => {
   shown = [];
   mount(['h1', 'h2', 'e1']);
   const g = globalThis as unknown as Record<string, unknown>;
-  g.window = { setTimeout, clearTimeout, matchMedia: () => ({ matches: false }) };
+  rafQueue = new Map();
+  rafSeq = 0;
+  g.requestAnimationFrame = (cb: FrameRequestCallback): number => {
+    rafQueue.set(++rafSeq, cb);
+    return rafSeq;
+  };
+  g.cancelAnimationFrame = (id: number): void => {
+    rafQueue.delete(id);
+  };
+  g.window = {
+    setTimeout,
+    clearTimeout,
+    matchMedia: () => ({ matches: false }),
+    innerWidth: 390,
+    innerHeight: 844,
+  };
   g.document = {
     createElement: (tag: string) => {
       const el = new FakeEl(tag);
@@ -108,6 +140,8 @@ afterEach(() => {
   const g = globalThis as unknown as Record<string, unknown>;
   delete g.window;
   delete g.document;
+  delete g.requestAnimationFrame;
+  delete g.cancelAnimationFrame;
 });
 
 describe('float slots', () => {
@@ -236,5 +270,40 @@ describe('cleanup', () => {
     vi.advanceTimersByTime(3000);
     expect(texts('h1')).toEqual([]);
     expect(shown.length).toBe(1);
+  });
+
+  it('stops watching frames once no float is alive, and restarts for the next burst', () => {
+    // No layout in node: the watcher still runs, and must go quiet when the screen is empty.
+    const seen: string[] = [];
+    units.h1.querySelectorAll = (sel: string) => {
+      if (sel === '.float') seen.push('scan');
+      return FakeEl.prototype.querySelectorAll.call(units.h1, sel);
+    };
+    play([{ type: 'immune', id: 'h1' }]);
+    vi.advanceTimersByTime(10);
+    // Three bursts of labels over time: at most one loop may be alive at any moment.
+    for (let burst = 0; burst < 3; burst++) {
+      flushRaf(1);
+      expect(rafQueue.size, `burst ${burst}: at most one frame requested`).toBeLessThanOrEqual(1);
+      vi.advanceTimersByTime(FLOAT_LIFE + SLOT_MS);
+    }
+    // Let the last float expire, then run the loop dry: it must not request another frame.
+    vi.advanceTimersByTime(FLOAT_LIFE + SLOT_MS);
+    flushRaf(5);
+    expect(rafQueue.size, 'the loop stops once no float is alive').toBe(0);
+    // A fresh burst wakes it exactly once.
+    play([{ type: 'bleed', id: 'h1', amount: 1 }]);
+    vi.advanceTimersByTime(10);
+    expect(rafQueue.size).toBe(1);
+    flushRaf(1);
+    expect(rafQueue.size).toBe(1);
+  });
+
+  it('clearFloats cancels the frame loop it started', () => {
+    play([{ type: 'immune', id: 'h1' }]);
+    vi.advanceTimersByTime(10);
+    expect(rafQueue.size).toBe(1);
+    clearFloats(rootEl as never);
+    expect(rafQueue.size).toBe(0);
   });
 });

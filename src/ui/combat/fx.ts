@@ -25,17 +25,38 @@ export const MAX_LAG_MS = 1400;
 export const LANES = 4;
 const FLOAT_LIFE_MS = 1500;
 
-const FLOAT_GAP = 3;
+/** Clear space between a label and any UI or other label. */
+const FLOAT_GAP = 4;
+/** Distance a label keeps from the screen edge. */
+const EDGE_PAD = 2;
 
 type Rect = { l: number; t: number; r: number; b: number };
-const rect = (el: Element): Rect => {
-  const r = el.getBoundingClientRect();
-  return { l: r.left, t: r.top, r: r.right, b: r.bottom };
-};
+/**
+ * The box `el` occupies in the page layout, ignoring any transform animation (the stage shake,
+ * a unit's burst-in). A label is dealt against the layout, so during those beats the layout
+ * box is what it must clear.
+ */
+function layoutRect(el: HTMLElement): Rect {
+  let x = 0;
+  let y = 0;
+  let n: HTMLElement | null = el;
+  while (n) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    const p = n.offsetParent as HTMLElement | null;
+    if (p) {
+      x += p.clientLeft;
+      y += p.clientTop;
+    }
+    n = p;
+  }
+  return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight };
+}
+/** Touching counts as an intersection: a label must keep clear space from UI and other labels. */
 const intersects = (a: Rect, b: Rect): boolean =>
-  Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+  Math.min(a.r, b.r) - Math.max(a.l, b.l) >= 0 && Math.min(a.b, b.b) - Math.max(a.t, b.t) >= 0;
 /** UI reflows as intents and text change; keep a small margin so labels never touch it. */
-const padded = (r: Rect, by = 6): Rect => ({
+const padded = (r: Rect, by = FLOAT_GAP): Rect => ({
   l: r.l - by,
   t: r.t - by,
   r: r.r + by,
@@ -45,124 +66,327 @@ const visible = (el: Element): boolean =>
   el.getClientRects().length > 0 &&
   (typeof getComputedStyle !== 'function' || getComputedStyle(el).visibility !== 'hidden');
 
-/** Floating words live in a rail beside the puppet, clear of name plates, bars and cards. */
-function floatHost(unit: HTMLElement): HTMLElement {
-  return unit.querySelector<HTMLElement>('.float-anchor') ?? unit;
+/**
+ * Floating words live in a rail over their own figure's column. The rail is the figure's own
+ * box, so a label moves with its figure when the stage reflows (a row grows or shrinks as
+ * intents appear or a figure dies) and never ends up over a neighbour's plate.
+ */
+function floatHost(host: HTMLElement): HTMLElement {
+  return host.querySelector<HTMLElement>('.float-anchor') ?? host;
+}
+
+/** Everything a label may not touch: the controls, plates and bars of the whole combat screen. */
+const FORBIDDEN = '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb';
+
+function forbiddenBoxes(root: HTMLElement): Rect[] {
+  const boxes = Array.from(root.querySelectorAll<HTMLElement>(FORBIDDEN))
+    .filter((el) => visible(el) && el.getClientRects().length > 0)
+    .map((el) => {
+      const r = padded(layoutRect(el));
+      // A card lifts 1.2rem (and grows 4%) when it is picked, and its neighbours slide when the
+      // hand changes; keep that much extra room above every card so a lift never lands on a word.
+      if (el.classList.contains('card')) r.t -= 24;
+      return r;
+    })
+    .filter((r) => r.r - r.l >= 1 && r.b - r.t >= 1)
+    .filter((r) => r.r > 0 && r.l < window.innerWidth && r.b > 0 && r.t < window.innerHeight);
+  // An enemy's intent is hidden during the player's turn and pops back when the enemy acts.
+  // Keep its band forever (a hidden intent still occupies the same space above the puppet),
+  // so a label is never dealt into a spot an intent will take a moment later.
+  for (const it of Array.from(root.querySelectorAll<HTMLElement>('.intent'))) {
+    if (!it.hidden) continue;
+    const host = it.closest<HTMLElement>('.unit');
+    if (!host) continue;
+    const u = layoutRect(host);
+    if (u.r - u.l < 1 || u.b - u.t < 1) continue;
+    const below = Array.from(host.querySelectorAll<HTMLElement>('.puppet, .plate, .unit-name, .bar'))
+      .filter(visible)
+      .map(layoutRect)
+      .reduce((m, r) => Math.min(m, r.t), u.b);
+    // The unit box shrinks when its intent is display:none; the band an intent will take reaches
+    // up to the top of its row (the side container), where the shown intent sits.
+    const side = host.parentElement;
+    const rowTop = side && visible(side) ? layoutRect(side).t : u.t;
+    const top = Math.min(rowTop, u.t);
+    if (below - top > 2) boxes.push(padded({ l: u.l, t: top, r: u.r, b: below }));
+  }
+  return boxes;
+}
+
+/** Keep a placed label exactly where it was dealt, whatever CSS fallback applies. */
+function place(rail: HTMLElement, fresh: HTMLElement, x: number, y: number): void {
+  const railRect = layoutRect(rail);
+  fresh.style.left = `${x - railRect.l}px`;
+  fresh.style.top = `${y - railRect.t}px`;
+  fresh.style.marginTop = '0';
+  fresh.style.setProperty('--lane', '0');
+  fresh.style.visibility = '';
 }
 
 /**
- * Pack each new label into the stage band above the hand, centred on its own figure. The whole
- * band is available (words may float over the puppet); only real UI is forbidden. Search is global
- * across all units so simultaneous bursts cannot collide, and no label is ever dropped or shrunk
- * below its natural size. The node suite has no layout and keeps the CSS lane fallback.
+ * Lay a label out as one unbroken run of text: words are never split and nothing is clipped.
+ * Only when the words are wider than the whole screen does it shrink (never below 70% of its
+ * size), and only if even that does not fit does it break between words. The node suite has no
+ * layout and keeps the CSS fallback.
  */
-function layoutRail(rail: HTMLElement, fresh: HTMLElement): boolean {
-  if (typeof fresh.getBoundingClientRect !== 'function') return true;
-  const host = fresh.closest<HTMLElement>('.unit');
-  const root = host?.closest<HTMLElement>('.combat');
-  if (!host || !root) return true;
-  const railRect = rect(rail);
-  const unit = rect(host);
-  const stage = host.closest<HTMLElement>('.stage');
-  const stageRect = stage ? rect(stage) : unit;
-  const cards = Array.from(root.querySelectorAll<HTMLElement>('.card')).filter((c) => {
-    const r = rect(c);
-    return r.r > 0 && r.l < window.innerWidth && r.b > 0 && r.t < window.innerHeight;
-  });
-  const handTop = cards.length ? Math.min(...cards.map((c) => rect(c).t)) : window.innerHeight;
-  const hud = root.querySelector<HTMLElement>('.hud, .dread, .status-line');
-  const hudBox = hud ? rect(hud) : null;
-  const hudBottom = hud && hudBox ? Math.max(hudBox.b, hudBox.t + hud.scrollHeight) : 0;
-  const bandTop = Math.max(0, hudBottom + 10, stageRect.t);
-  const left = Math.max(railRect.l, unit.l) - railRect.l;
-  const right = Math.min(railRect.r, unit.r) - railRect.l;
-  const width = Math.max(1, right - left);
-  const forbidden = Array.from(
-    root.querySelectorAll<HTMLElement>(
-      '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb',
-    ),
-  )
-    .filter(visible)
-    .map((el) => padded(rect(el)));
-  const occupied = Array.from(root.querySelectorAll<HTMLElement>('.float'))
-    .filter((f) => f !== fresh && visible(f))
-    .map((f) => padded(rect(f), 3));
-  fresh.style.height = 'auto';
-  fresh.style.marginTop = '0';
+function fit(fresh: HTMLElement): void {
+  if (typeof fresh.getBoundingClientRect !== 'function') return;
+  const avail = Math.max(1, window.innerWidth - EDGE_PAD * 2);
   fresh.style.fontSize = '';
-  const ownIntent = host.querySelector<HTMLElement>('.intent');
-  const intentBottom = ownIntent && visible(ownIntent) ? rect(ownIntent).b : 0;
-  const columnTop = Math.max(unit.t, bandTop, intentBottom) + FLOAT_GAP * 3;
-  const columnBottom = Math.min(handTop, window.innerHeight, unit.b + FLOAT_GAP) - FLOAT_GAP;
-  for (const maxWidth of [56, 40, 30]) {
-    fresh.style.maxWidth = `${Math.max(1, Math.min(width, maxWidth))}px`;
-    const r = rect(fresh);
-    const w = r.r - r.l;
-    const h = r.b - r.t;
-    const xs = [left + Math.max(0, (width - w) / 2)];
-    if (width >= 2 * w + FLOAT_GAP) xs.push(left, left + width - w);
-    for (const cx of xs) {
-      for (let y = columnTop; y + h + FLOAT_GAP * 3 <= columnBottom; y += 2) {
-        const box = { l: cx + railRect.l, t: y, r: cx + w + railRect.l, b: y + h + FLOAT_GAP * 3 };
-        if (occupied.some((o) => intersects(box, o)) || forbidden.some((o) => intersects(box, o)))
-          continue;
-        fresh.style.left = `${cx}px`;
-        fresh.style.top = `${y - railRect.t}px`;
-        fresh.style.setProperty('--lane', '0');
-        fresh.style.visibility = '';
-        return true;
+  fresh.style.maxWidth = 'none';
+  fresh.style.whiteSpace = 'nowrap';
+  if (fresh.scrollWidth <= avail) return;
+  const size = parseFloat(getComputedStyle(fresh).fontSize) || 16;
+  fresh.style.fontSize = `${Math.max(Math.round(size * 0.7), Math.floor((size * avail) / fresh.scrollWidth))}px`;
+  if (fresh.scrollWidth <= avail) return;
+  fresh.style.maxWidth = `${avail}px`;
+  fresh.style.whiteSpace = 'normal';
+}
+
+/** True when a box of `w` x `h` at (x, y) touches no forbidden box. */
+const clearOf = (boxes: Rect[], x: number, y: number, w: number, h: number): boolean =>
+  !boxes.some((o) => intersects({ l: x, t: y, r: x + w, b: y + h }, o));
+
+/**
+ * Put a label where it covers no name, health bar, intent, card or other label, and sits as
+ * close as possible to the puppet of its own figure. The whole combat screen is searched, not
+ * just a column, so a tight phone banks labels above and beside the figures. Placement keeps
+ * the label clear of the current layout *and* of where that layout can settle: the stage
+ * reflows a few pixels when the hand changes, so the search uses the union of each box now and
+ * its settled position (the unit's own box, which spans both).
+ */
+function layoutFloat(rail: HTMLElement, fresh: HTMLElement): boolean {
+  if (typeof fresh.getBoundingClientRect !== 'function') return true;
+  const root = rail.closest<HTMLElement>('.combat') ?? (rail.classList?.contains('combat') ? rail : null);
+  const uid = fresh.dataset.unit;
+  const host =
+    (uid
+      ? Array.from(root?.querySelectorAll<HTMLElement>('.unit') ?? []).find((u) => u.dataset.uid === uid)
+      : null) ?? fresh.closest<HTMLElement>('.unit');
+  if (!host || !root) return true;
+  fit(fresh);
+  const w = fresh.offsetWidth;
+  const h = fresh.offsetHeight;
+  const face = host.querySelector<HTMLElement>('.puppet');
+  const faceRect = face && visible(face) ? layoutRect(face) : layoutRect(host);
+  const cx = (faceRect.l + faceRect.r) / 2;
+  const cy = (faceRect.t + faceRect.b) / 2;
+  const peers = Array.from(root.querySelectorAll<HTMLElement>('.float'))
+    .filter((f) => f !== fresh)
+    .map(layoutRect)
+    .filter((r) => r.r - r.l >= 1 && r.b - r.t >= 1)
+    .map((r) => padded(r));
+  // The stage shifts a few pixels between renders (a hand card leaves, an intent grows when an
+  // enemy acts, the console wraps). Keep more room around a box that can grow: an intent can
+  // double in height mid-turn, so labels keep clear of the whole space above it.
+  const blocked = forbiddenBoxes(root)
+    .map((r) => ({ l: r.l - 2, t: r.t - FLOAT_GAP - 4, r: r.r + 2, b: r.b + FLOAT_GAP + 4 }))
+    .concat(peers);
+  const maxX = Math.max(EDGE_PAD, window.innerWidth - EDGE_PAD - w);
+  const maxY = Math.max(EDGE_PAD, window.innerHeight - EDGE_PAD - h);
+  let best: { x: number; y: number; d: number } | null = null;
+  const tried = new Set<string>();
+  const consider = (x: number, y: number): void => {
+    const px = Math.round(Math.min(maxX, Math.max(EDGE_PAD, x)));
+    const py = Math.round(Math.min(maxY, Math.max(EDGE_PAD, y)));
+    const key = `${px},${py}`;
+    if (tried.has(key)) return;
+    tried.add(key);
+    if (!clearOf(blocked, px, py, w, h)) return;
+    const d = Math.hypot(px + w / 2 - cx, py + h / 2 - cy);
+    if (!best || d < best.d) best = { x: px, y: py, d };
+  };
+  // Start on the puppet, then walk outward: above it (clear of an intent), to either side, below
+  // the intent, then further steps so a full column banks upward, and finally the screen margins.
+  const xs = [
+    cx - w / 2,
+    faceRect.t - h - FLOAT_GAP * 2,
+    faceRect.t + h,
+    faceRect.l - w - FLOAT_GAP * 2,
+    faceRect.r + FLOAT_GAP * 2,
+    EDGE_PAD,
+    window.innerWidth - EDGE_PAD - w,
+  ];
+  const ys = [
+    cy - h / 2,
+    faceRect.t - h - FLOAT_GAP * 2,
+    faceRect.t,
+    cy - h / 2,
+    cy - h / 2,
+    faceRect.t,
+    faceRect.t,
+  ];
+  for (let step = 0; step <= 640; step += 4) {
+    for (let i = 0; i < xs.length; i++) {
+      consider(xs[i], ys[i] - step);
+      consider(xs[i], ys[i] + step);
+      if (i < 5) {
+        consider(xs[i] - step, ys[i]);
+        consider(xs[i] + step, ys[i]);
       }
     }
   }
-  // The band is genuinely full: wait for a slot instead of dropping a label onto the UI.
+  for (let y = EDGE_PAD; y <= maxY; y += h + FLOAT_GAP) {
+    consider(EDGE_PAD, y);
+    consider(maxX, y);
+  }
+  const at = best as { x: number; y: number; d: number } | null;
+  if (at) {
+    place(rail, fresh, at.x, at.y);
+    return true;
+  }
+  // The screen genuinely has no free space: hold the label off the UI until there is.
   fresh.style.visibility = 'hidden';
   return false;
 }
 
-const watched = new WeakSet<HTMLElement>();
+/** True when `f`'s box overlaps any forbidden UI box or any other visible label. */
+function hits(f: HTMLElement, floats: HTMLElement[], ui: Rect[]): boolean {
+  const box = layoutRect(f);
+  return (
+    ui.some((u) => intersects(box, u)) ||
+    floats.some((o) => o !== f && intersects(box, layoutRect(o)))
+  );
+}
 
-/** UI can move after a label lands (intent appears, bars reflow); re-place every affected word. */
+/** The unit a float belongs to, or null when the figure has left the stage. */
+function hostOf(f: HTMLElement): HTMLElement | null {
+  const u = f.closest<HTMLElement>('.unit');
+  if (!u || !u.isConnected) return null;
+  return u;
+}
+
+/** The stage inside a combat screen (it carries the shake class during a hit). */
+function stageOf(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>('.stage');
+}
+
+interface Watch {
+  raf: number;
+  /** The loop is asleep until the next float lands. */
+  idle: boolean;
+  tick: () => void;
+  check: () => void;
+  /** Observers that re-place labels in the same task when the UI moves under them. */
+  mo: MutationObserver | null;
+  ro: ResizeObserver | null;
+}
+
+const watchers = new WeakMap<HTMLElement, Watch>();
+
+/**
+ * Re-place every label that ended up on top of UI or another label. A label that still holds
+ * its clear space never moves: it stays exactly where it was dealt. The stage shake moves
+ * every box together for a beat, so an overlap is only real while the stage is steady.
+ */
+function checkFloats(root: HTMLElement, floats: HTMLElement[]): void {
+  const ui = forbiddenBoxes(root);
+  // The stage shake and a unit's burst-in move whole boxes for a beat; the sample ignores those
+  // frames and a label is not re-dealt just because the board moved together.
+  const stage = stageOf(root);
+  const shaking =
+    (stage?.classList.contains('shake') ?? false) ||
+    (stage?.querySelector('.unit.arrives') ?? null) !== null;
+  // A unit's burst-in and the stage shake move whole boxes for a beat; wait until the board is
+  // steady before deciding a label is off its spot.
+  if (shaking) return;
+  for (const f of floats) {
+    const rail = f.parentElement;
+    if (!rail) continue;
+    // A label in a figure that is gone (dead, removed from the stage) has nowhere to sit:
+    // leave it alone rather than re-placing it against a zero-size unit.
+    if (!hostOf(f)) continue;
+    if (f.style.visibility !== 'hidden' && f.dataset.placed === '1' && !hits(f, floats, ui)) continue;
+    f.dataset.placed = '0';
+    if (layoutFloat(rail, f)) f.dataset.placed = '1';
+  }
+}
+
+/**
+ * UI moves after a label lands (an intent appears, bars reflow, cards change); re-place every
+ * word that ended up on top of something. The loop runs only while labels are alive and stops
+ * as soon as the last one is gone or the screen is detached. DOM observers re-place in the same
+ * task as a change, so a label never paints on top of a box that moved after the last frame.
+ */
 function watchFloats(root: HTMLElement): void {
+  if (watchers.has(root) || typeof requestAnimationFrame !== 'function') return;
+  const w: Watch = {
+    raf: 0,
+    idle: false,
+    tick: () => undefined,
+    check: () => undefined,
+    mo: null,
+    ro: null,
+  };
+  watchers.set(root, w);
+  let busy = false;
   const check = (): void => {
-    const floats = Array.from(root.querySelectorAll<HTMLElement>('.float'));
-    if (!floats.length) {
-      watched.delete(root);
+    if (busy) return;
+    if (!root.isConnected || settled(root)) {
+      w.idle = true;
       return;
     }
-    const ui = Array.from(
-      root.querySelectorAll<HTMLElement>(
-        '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb',
-      ),
-    )
-      .filter((el) => {
-        const r = rect(el);
-        return visible(el) && r.r > 0 && r.l < window.innerWidth && r.t < window.innerHeight;
-      })
-      .map((el) => padded(rect(el)));
-    const others = floats.map((f) => (f.style.visibility === 'hidden' ? null : padded(rect(f), 3)));
-    for (const [i, f] of floats.entries()) {
-      const box = rect(f);
-      const peers: Rect[] = [];
-      for (let j = 0; j < others.length; j++) {
-        const other = others[j];
-        if (j !== i && other) peers.push(other);
-      }
-      if (
-        f.parentElement &&
-        (f.style.visibility === 'hidden' ||
-          ui.some((u) => intersects(box, u)) ||
-          peers.some((o) => intersects(box, o)))
-      ) {
-        layoutRail(f.parentElement, f);
-      }
+    const floats = Array.from(root.querySelectorAll<HTMLElement>('.float'));
+    if (!floats.length) {
+      w.idle = true;
+      return;
+    }
+    busy = true;
+    try {
+      checkFloats(root, floats);
+    } finally {
+      busy = false;
     }
   };
-  const tick = () => {
+  const tick = (): void => {
+    w.raf = 0;
     check();
-    requestAnimationFrame(tick);
+    if (w.idle) {
+      watchers.delete(root);
+      return;
+    }
+    w.raf = requestAnimationFrame(tick);
   };
-  if (typeof requestAnimationFrame !== 'function') return;
-  requestAnimationFrame(tick);
+  w.tick = tick;
+  w.check = check;
+  if (typeof MutationObserver === 'function') {
+    w.mo = new MutationObserver((records) => {
+      // Only the UI moving matters; a label's own style/text change must not re-trigger a check.
+      const moved = records.some((r) => {
+        const t = r.target;
+        return !(t instanceof Element && t.closest('.float'));
+      });
+      if (!moved) return;
+      if (w.idle) wake(root);
+      else check();
+    });
+    w.mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  }
+  if (typeof ResizeObserver === 'function') {
+    w.ro = new ResizeObserver(() => {
+      if (!w.idle) check();
+    });
+    const observeAll = (): void => {
+      w.ro?.observe(root);
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>('.stage, .hand, .unit, .head, .console')))
+        w.ro?.observe(el);
+    };
+    observeAll();
+    if (typeof MutationObserver === 'function') {
+      // A unit can join or leave the stage (arrival, death); watch the new boxes too.
+      const ro = new MutationObserver(() => observeAll());
+      ro.observe(root, { subtree: true, childList: true });
+    }
+  }
+  w.raf = requestAnimationFrame(tick);
+}
+
+/** A new float landed on a screen whose watcher had gone to sleep: wake it for the next frame. */
+function wake(root: HTMLElement): void {
+  const w = watchers.get(root);
+  if (!w || w.raf || !root.isConnected) return;
+  w.idle = false;
+  w.raf = requestAnimationFrame(w.tick);
 }
 
 interface Pending {
@@ -205,7 +429,11 @@ export function clearFloats(root: HTMLElement): void {
     s.free.clear();
   }
   root.querySelectorAll('.float').forEach((n) => n.remove());
-  watched.delete(root);
+  const w = watchers.get(root);
+  if (w?.raf) cancelAnimationFrame(w.raf);
+  w?.mo?.disconnect();
+  w?.ro?.disconnect();
+  watchers.delete(root);
 }
 
 /**
@@ -258,18 +486,17 @@ function float(
           .lane,
       );
       const n = document.createElement('div');
-      n.className = `float ${p.cls}`;
+      n.className = `float ${p.cls}${host.classList?.contains?.('enemy') ? ' enemy-float' : ''}`;
       n.dataset.born = String(born);
+      n.dataset.unit = host.dataset.uid ?? '';
       n.dataset.lane = String(lane);
       n.style.setProperty('--lane', String(lane));
       n.textContent = p.fmt(p.amount, p.count);
       n.setAttribute('aria-hidden', 'true');
       rail.append(n);
-      layoutRail(rail, n);
-      if (!watched.has(root)) {
-        watched.add(root);
-        watchFloats(root);
-      }
+      n.dataset.placed = layoutFloat(rail, n) ? '1' : '0';
+      watchFloats(root);
+      wake(root);
       window.setTimeout(() => n.remove(), FLOAT_LIFE_MS);
     },
     Math.max(0, at - now),

@@ -37,7 +37,7 @@
   animation: burst-in 0.6s ease-out;
 }
 
-/* Floating words sit in a rail beside the puppet, clear of name plates, bars and cards. */
+/* Floating words sit in a rail over their own figure, clear of name plates, bars and cards. */
 .float-anchor {
   position: absolute;
   inset: 0;
@@ -48,22 +48,19 @@
 .float {
   position: absolute;
   left: 0;
-  /* Below the intent chips, above the name plate and health bar. */
-  top: 30%;
+  top: 0;
   z-index: 4;
-  /* Floats alive together stack without overlapping; placement comes from fx.ts. */
-  margin-top: calc(var(--lane, 0) * 2.4rem);
+  /* Placement comes from fx.ts (measured, clear of names, bars, cards and other labels). */
   max-width: 100%;
   min-width: 0;
   height: auto;
-  overflow-wrap: anywhere;
-  display: flex;
-  align-items: center;
-  line-height: 1.1;
+  display: block;
+  line-height: 1.15;
   font-family: var(--font-display);
-  font-size: clamp(0.72rem, 2.2vw, 0.95rem);
+  font-size: clamp(0.78rem, 2.4vw, 0.95rem);
   font-weight: 900;
-  white-space: normal;
+  /* One unbroken label: words are never split and text is never clipped. */
+  white-space: nowrap;
   padding: 0.1rem 0.3rem;
   color: var(--bone);
   background: rgb(11 10 9 / 96%);
@@ -76,14 +73,9 @@
   animation: float-up 1.4s ease-out forwards;
 }
 
-.enemy .float {
-  left: auto;
-  right: 0;
-  /* Enemies have intent chips at the top; stack boons in the gap above the name plate. */
-  top: 34%;
+.float.enemy-float {
   padding: 0 0.35rem;
-  font-size: 0.68rem;
-  margin-top: calc(var(--lane, 0) * 1rem);
+  font-size: clamp(0.72rem, 2.1vw, 0.8rem);
 }
 
 .float.dmg {
@@ -93,11 +85,6 @@
 .float.big {
   font-size: 1.1rem;
   color: #ffb347;
-}
-
-.enemy .float.big,
-.enemy .float.block {
-  font-size: 0.78rem;
 }
 
 .float.self {
@@ -219,18 +206,18 @@
   }
 }
 
+/* A floating word holds its place so nothing below its first frame can be covered: only its
+   opacity changes. No rise, no scale, no travel. */
 @keyframes float-up {
   0% {
     opacity: 0;
-    transform: translateY(0) scale(0.94);
   }
-  15% {
+  12%,
+  78% {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(-0.2rem) scale(1);
   }
 }
 
