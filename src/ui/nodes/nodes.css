@@ -350,9 +350,21 @@
   min-height: 44px;
 }
 
+/* A locked choice keeps the parchment readable instead of dimming into the panel. */
 .interlude-screen .continue:disabled {
-  filter: saturate(0.2) brightness(0.7);
+  filter: none;
+  opacity: 1;
+  color: var(--bone);
+  background: #2b2119;
+  border-color: var(--brass);
   cursor: not-allowed;
+}
+
+.interlude-screen .relic-note {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin-top: 0.3rem;
 }
 
 @media (max-width: 40rem) {

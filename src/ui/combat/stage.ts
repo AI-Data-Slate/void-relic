@@ -41,6 +41,7 @@ export function unitElement(u: Unit): HTMLElement {
   el.innerHTML = `
     <div class="intent" hidden></div>
     <div class="puppet" aria-hidden="true"></div>
+    <div class="float-anchor" aria-hidden="true"></div>
     <div class="ground-shadow"></div>
     <div class="plate">
       <div class="unit-name"></div>

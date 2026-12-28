@@ -50,6 +50,17 @@
 }
 
 /* Act II: cold conduit light in place of the torches. */
+/* Act II's ink-dark enemies need a rim light to separate from the verdigris gloom. */
+.combat[data-act='2'] .unit.enemy[data-def='censorMote'] .puppet,
+.combat[data-act='2'] .unit.enemy[data-def='conduitWraith'] .puppet {
+  filter: drop-shadow(0 0 0.5rem rgb(150 239 226 / 65%)) drop-shadow(0 0 1rem rgb(91 194 184 / 45%));
+}
+
+.combat[data-act='2'] .unit.enemy[data-def='censorMote'] .puppet-svg,
+.combat[data-act='2'] .unit.enemy[data-def='conduitWraith'] .puppet-svg {
+  filter: url(#rim-light);
+}
+
 .combat[data-act='2'] .torchlight {
   background:
     radial-gradient(circle at 18% 22%, rgb(91 194 184 / 14%), transparent 30%),

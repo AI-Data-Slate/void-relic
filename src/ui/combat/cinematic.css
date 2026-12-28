@@ -82,9 +82,10 @@
 }
 
 /* The Archivist seal breaking: verdigris fractures that pulse once. */
+/* The crack belongs to the battlefield, behind the figures and the header/cards. */
 .containment-crack {
   position: absolute;
-  z-index: 11;
+  z-index: 0;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% 38%, rgb(91 194 184 / 24%), transparent 60%);
