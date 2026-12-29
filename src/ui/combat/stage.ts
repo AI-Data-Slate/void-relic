@@ -196,7 +196,7 @@ function burstIn(el: HTMLElement): void {
 
 /**
  * Pick the least-used variant slot for a new twin. Variant slots are fixed at creation, so a
- * replacement never copies a surviving twin's mark. Occupancy comes from engine liveness, not
+ * replacement never copies a surviving twin's look. Occupancy comes from engine liveness, not
  * from the DOM: a dead twin still fading out must not reserve its slot, or a same-render
  * death + summon would duplicate a live survivor's variant.
  */

@@ -19,6 +19,26 @@
   translate: 0 4%;
 }
 
+/* A figure that breathes or leans never takes a tap that is meant for an intent. */
+.intent-btn {
+  position: relative;
+  z-index: 1;
+}
+
+/* Shares of the common figure height: elites and bosses stand over the rest, the small Brood and
+ * motes a little under. */
+.unit[data-scale='small'] {
+  --small: 0.92;
+}
+
+.side.enemies .unit[data-tier='elite'] {
+  --tier: 1.35;
+}
+
+.side.enemies .unit[data-tier='boss'] {
+  --tier: 1.65;
+}
+
 /* Twins are two of a kind, not copies: another size, shade, lean and breath. The size factors
  * never exceed 1, so a twin needs no more room than its kind. combat.css adds --coat to the Act II
  * rim light. */
@@ -54,11 +74,11 @@
   }
 }
 
-/* Tall, wide screens: one unit of height, and every tier a multiple of it. */
-@media (min-height: 600px) and (min-width: 641px) {
+/* Wide screens: one figure height, and every unit a share or a multiple of it. */
+@media (min-width: 641px) and (min-height: 521px) {
   .stage {
-    /* As tall as a normal column can hold at this width and the screen allows. */
-    --figure: min(clamp(8rem, 27vh, 15rem), clamp(7rem, 13vw, 11.5rem));
+    /* As tall as the screen allows and a normal column (11vw, 9.5rem at most) can hold. */
+    --figure: min(clamp(8rem, 27vh, 15rem), clamp(7rem, 13.75vw, 11.875rem));
     justify-content: center;
     gap: clamp(2rem, 8vw, 7rem);
     padding-inline: clamp(0.4rem, 2vw, 2rem);
@@ -70,24 +90,8 @@
     flex: 0 1 auto;
   }
 
-  .unit {
-    --tier: 1;
-  }
-
-  .unit[data-scale='small'] {
-    --tier: 0.9;
-  }
-
-  .side.enemies .unit[data-tier='elite'] {
-    --tier: 1.35;
-  }
-
-  .side.enemies .unit[data-tier='boss'] {
-    --tier: 1.65;
-  }
-
   .puppet {
-    height: calc(var(--figure) * var(--tier) * var(--twin, 1));
+    height: calc(var(--figure) * var(--tier, 1) * var(--small, 1) * var(--twin, 1));
   }
 
   /* A taller figure needs a wider column, or the art shrinks to the column again. The sheet is
@@ -98,12 +102,21 @@
   }
 }
 
-/* Portrait phones: compact.css gives each figure the room its column has left. An elite or a boss
+/* A phone held sideways: the row is low, but the same steps still show. */
+@media (min-width: 641px) and (max-height: 520px) {
+  .unit .puppet {
+    height: calc(
+      clamp(2.2rem, 10.5vh, 5rem) * var(--tier, 1) * var(--small, 1) * var(--twin, 1)
+    );
+  }
+}
+
+/* Upright phones: compact.css gives each figure the room its column has left. An elite or a boss
  * gets a wider column (its intent then takes fewer lines and leaves more for the art), and the
  * ordinary enemies beside it step back. */
 @media (max-width: 640px) and (min-height: 600px) {
   .puppet svg {
-    scale: var(--twin, 1);
+    scale: calc(var(--small, 1) * var(--twin, 1));
   }
 
   .side.enemies .unit[data-tier='elite'] {
@@ -117,7 +130,7 @@
   }
 
   .side.enemies:has([data-tier='elite'], [data-tier='boss']) [data-tier='normal'] .puppet svg {
-    scale: calc(var(--twin, 1) * 0.7);
+    scale: calc(var(--small, 1) * var(--twin, 1) * 0.85);
   }
 }
 
