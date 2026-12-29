@@ -1,5 +1,6 @@
 import { OVERHEAT_DAMAGE, OVERHEAT_LIMIT, type StatusId, type Unit } from '../../engine';
 import type { CombatController, IntentChip } from './controller';
+import { reducedMotion } from './fx';
 import { intentDetail, type IntentDetail } from './hud-info';
 import { loadPuppet } from './puppet';
 
@@ -179,6 +180,23 @@ export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
 }
 
 /**
+ * Let a unit that joins a running fight burst in. The class stays exactly as long as the animation
+ * plays. Left on, it would play again whenever the row changes its order, because a box that is
+ * moved in the page starts its animation anew. Under reduced motion nothing plays, so nothing
+ * would take the class off either.
+ */
+function burstIn(el: HTMLElement): void {
+  if (reducedMotion()) return;
+  const over = (e: Event): void => {
+    // The puppet inside has animations of its own, and their events pass by here.
+    if (e.target === el) el.classList.remove('arrives');
+  };
+  el.addEventListener('animationend', over);
+  el.addEventListener('animationcancel', over);
+  el.classList.add('arrives');
+}
+
+/**
  * Pick the least-used variant slot for a new twin. Variant slots are fixed at creation, so a
  * replacement never copies a surviving twin's mark. Occupancy comes from engine liveness, not
  * from the DOM: a dead twin still fading out must not reserve its slot, or a same-render
@@ -210,7 +228,7 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
       if (!el) {
         // Occurrence index among live twins is fixed at creation: re-renders never reshuffle it.
         el = unitElement(u, tierOf(u, ctl), freeVariant(u, host, units));
-        if (u.side === 'enemy' && ctl.st.turn > 1) el.classList.add('arrives');
+        if (u.side === 'enemy' && ctl.st.turn > 1) burstIn(el);
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);
       have.delete(u.id);

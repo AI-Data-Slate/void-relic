@@ -8,7 +8,7 @@ import { gritDefs } from '../theme/defs';
 import { backdropSvg } from './backdrop';
 import { failureText, type CardView, type CombatController } from './controller';
 import { renderDetail, type DetailState } from './detail';
-import { playEvents } from './fx';
+import { clearFloats, playEvents } from './fx';
 import { bindHandCue, renderHand } from './hand';
 import { dreadNote, dreadState } from './hud-info';
 import { bindKeys } from './keys';
@@ -335,6 +335,7 @@ export function mountCombat(
   const destroy = (): void => {
     unbind();
     unbindCue();
+    clearFloats(root);
     sound.destroy();
     document.removeEventListener('keydown', onInfoKey);
     delete (window as unknown as Record<string, unknown>).__vr_ai_pick;
