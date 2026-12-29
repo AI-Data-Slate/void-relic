@@ -2,7 +2,7 @@ import { OVERHEAT_DAMAGE, OVERHEAT_LIMIT, type StatusId, type Unit } from '../..
 import type { CombatController, IntentChip } from './controller';
 import { reducedMotion } from './fx';
 import { intentDetail, type IntentDetail } from './hud-info';
-import { loadPuppet } from './puppet';
+import { dressPuppet, loadPuppet } from './puppet';
 
 const STATUS_CODE: Record<StatusId, [string, string]> = {
   strength: ['STR', 'Strength'],
@@ -42,9 +42,9 @@ function tierOf(u: Unit, ctl: CombatController): UnitTier {
   return ctl.st.content.enemies[u.defId]?.tier ?? 'normal';
 }
 
-/** Stamp the tier and size class on an element; phase changes keep the boss tier. */
-function markTier(el: HTMLElement, u: Unit, ctl: CombatController): void {
-  el.dataset.tier = tierOf(u, ctl);
+/** Stamp the tier and size class on an element. A phase change does it again for the new form. */
+function markTier(el: HTMLElement, u: Unit, tier: UnitTier): void {
+  el.dataset.tier = tier;
   el.dataset.scale = u.side === 'enemy' && SMALL_MINIONS.has(u.defId) ? 'small' : 'full';
 }
 
@@ -53,8 +53,7 @@ export function unitElement(u: Unit, tier: UnitTier, variant = 0): HTMLElement {
   el.className = `unit ${u.side}`;
   el.dataset.uid = u.id;
   el.dataset.def = u.defId;
-  el.dataset.tier = tier;
-  el.dataset.scale = u.side === 'enemy' && SMALL_MINIONS.has(u.defId) ? 'small' : 'full';
+  markTier(el, u, tier);
   el.dataset.variant = String(variant % 3);
   el.tabIndex = -1;
   el.innerHTML = `
@@ -62,7 +61,6 @@ export function unitElement(u: Unit, tier: UnitTier, variant = 0): HTMLElement {
     <div class="puppet" aria-hidden="true"></div>
     <div class="float-anchor" aria-hidden="true"></div>
     <div class="ground-shadow"></div>
-    <span class="twin-accent" aria-hidden="true"></span>
     <div class="plate">
       <div class="unit-name"></div>
       <div class="bar"><div class="bar-fill"></div><span class="bar-text"></span></div>
@@ -83,7 +81,9 @@ function swapPuppet(el: HTMLElement, defId: string): void {
   const puppet = el.querySelector<HTMLElement>('.puppet');
   if (!puppet) return;
   void loadPuppet(defId).then((svg) => {
-    if (el.dataset.def === defId) puppet.innerHTML = svg;
+    if (el.dataset.def !== defId) return;
+    puppet.innerHTML = svg;
+    dressPuppet(puppet.querySelector('svg'), el.dataset.variant);
   });
 }
 
@@ -138,7 +138,7 @@ function intentHtml(chips: IntentChip[], unit: Unit, detail: IntentDetail | null
 export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void {
   if (el.dataset.def !== u.defId) {
     swapPuppet(el, u.defId);
-    markTier(el, u, ctl);
+    markTier(el, u, tierOf(u, ctl));
   }
   const label = u.side === 'hero' && u.kind === 'machine' ? 'INT' : 'HP';
   const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
