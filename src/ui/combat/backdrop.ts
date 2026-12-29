@@ -31,7 +31,10 @@ function deckwork(metal: string, rim: string, rivet: string): string {
         `<g><rect x="${x - 4}" y="${HORIZON - 34}" width="8" height="46" rx="2" fill="${metal}"/><rect x="${x - 20}" y="${HORIZON - 38}" width="40" height="7" rx="3" fill="${rim}"/><circle cx="${x}" cy="${HORIZON - 34}" r="3" fill="${rivet}"/></g>`,
     )
     .join('');
-  return `<g class="bd-deckwork" opacity="0.7"><path d="M0 ${HORIZON + 62} H1600" stroke="${rim}" stroke-width="1.5" opacity="0.45"/>${grating.join('')}${stanchions}</g>`;
+  // Dimmed with fill-opacity and stroke-opacity on purpose. `opacity` on this group would give it a
+  // transparency layer as wide as the deck inside the backdrop's noise filter, which dropped a
+  // 1440x900 fight from 60 to 15 frames a second in software rendering.
+  return `<g class="bd-deckwork" fill-opacity="0.7" stroke-opacity="0.7"><path d="M0 ${HORIZON + 62} H1600" stroke="${rim}" stroke-width="1.5" opacity="0.45"/>${grating.join('')}${stanchions}</g>`;
 }
 
 /** A curved gothic rib: dark body with a thin inner amber edge. */
