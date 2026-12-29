@@ -147,6 +147,20 @@ test.describe('desktop 1440x900', () => {
     await shot(page, 'desktop-1440x900-3-after-heat-1-of-5');
   });
 
+  test('Enter on Close details dismisses notes, not the pending attack', async ({ page }) => {
+    await startFight(page);
+    const idx = Number(await siege(page).getAttribute('data-index'));
+    await page.keyboard.press(String(idx + 1));
+    await page.keyboard.press('ArrowRight');
+    await expectSiegeCopy(page);
+    await page.locator('.detail-close').press('Enter');
+    await expect(panel(page)).toBeHidden();
+    await expect(siege(page)).toHaveClass(/selected/);
+    await expect(page.locator('.energy-now')).toHaveText('3');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.energy-now')).toHaveText('1');
+  });
+
   test('every Intent.mode is stated as a rule across the real content', async ({ page }) => {
     await startFight(page);
     // Open every enemy's detail with the I key: the panel carries the full rule sentences.
@@ -304,5 +318,35 @@ test.describe('short landscape 844x390 (touch)', () => {
     const stage = await page.locator('.stage').boundingBox();
     expect(stage!.height).toBeGreaterThan(80); // art keeps room while the panel is open
     await shot(page, 'landscape-844x390-2-siege-fist-selected');
+  });
+
+  test('Close details uncovers the target without spending or cancelling the card', async ({
+    page,
+  }) => {
+    await startFight(page, true);
+    await tap(page, siege(page));
+    await expectSiegeCopy(page);
+    await tap(page, page.locator('.detail-close'));
+    await expect(panel(page)).toBeHidden();
+    await expect(siege(page)).toHaveClass(/selected/);
+    await expect(page.locator('.energy-now')).toHaveText('3');
+
+    // Opening and closing enemy details must not bring the dismissed notes back.
+    await page.keyboard.press('i');
+    await expect(panel(page).locator('.detail-intent')).toHaveCount(3);
+    await expect(panel(page).locator('.detail-card')).toHaveCount(0);
+    await page.keyboard.press('i');
+    await expect(panel(page)).toBeHidden();
+
+    // A fresh selection must still warn about Recoil and Heat.
+    await tap(page, siege(page));
+    await expect(page.locator('.card.selected')).toHaveCount(0);
+    await tap(page, siege(page));
+    await expectSiegeCopy(page);
+    await tap(page, page.locator('.detail-close'));
+    await expect(panel(page)).toBeHidden();
+    await tap(page, page.locator('.unit.enemy.targetable .plate').first());
+    await expect(page.locator('.hero[data-def="bastion"] .b-heat')).toHaveText('Heat 1/5');
+    await expect(page.locator('.energy-now')).toHaveText('1');
   });
 });

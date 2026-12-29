@@ -106,7 +106,7 @@ export function mountCombat(
   let selectedIid: number | null = null;
   let cursor: string | null = null;
   let views: CardView[] = [];
-  const detail: DetailState = { all: false, open: new Set() };
+  const detail: DetailState = { all: false, open: new Set(), cardDismissed: false };
   const panel = q('.hud-detail');
 
   const selectedView = (): CardView | undefined => views.find((v) => v.card.iid === selectedIid);
@@ -208,6 +208,7 @@ export function mountCombat(
       return;
     }
     selectedIid = view.card.iid;
+    detail.cardDismissed = false;
     cursor = null;
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     say(
@@ -257,6 +258,8 @@ export function mountCombat(
     renderDetail(panel, root, ctl.st, selectedView(), detail);
   };
   const closeDetail = (): void => {
+    // A card can stay selected while the player uncovers its targets.
+    detail.cardDismissed = true;
     detail.all = false;
     detail.open.clear();
   };
@@ -301,6 +304,12 @@ export function mountCombat(
       return true;
     },
     confirm() {
+      // The combat key handler prevents Enter’s native button click.
+      const close = panel.querySelector<HTMLButtonElement>('.detail-close:focus');
+      if (close) {
+        close.click();
+        return;
+      }
       // Enter on a focused intent button opens its detail instead of playing the card.
       const focused = document.activeElement?.closest<HTMLElement>('.intent-btn');
       if (focused && root.contains(focused)) {

@@ -5,8 +5,9 @@ import { dreadNote, dreadState, intentDetail } from './hud-info';
 const esc = (s: string): string =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
-/** Which intent details the player has asked for. */
+/** Enemy details the player opened and whether they dismissed the current card notes. */
 export interface DetailState {
+  cardDismissed: boolean;
   all: boolean;
   open: Set<string>;
 }
@@ -28,7 +29,7 @@ export function renderDetail(
   d: DetailState,
 ): void {
   const sections: string[] = [];
-  if (selected && (selected.notes.length || selected.costNote)) {
+  if (selected && !d.cardDismissed && (selected.notes.length || selected.costNote)) {
     const lines = [selected.costNote, ...selected.notes].filter(Boolean);
     sections.push(
       `<section class="detail-card"><h3>${esc(selected.def.name)} <span>cost ${String(selected.cost)}</span></h3>${list(lines)}</section>`,

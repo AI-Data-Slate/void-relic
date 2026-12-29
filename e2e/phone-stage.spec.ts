@@ -273,6 +273,8 @@ test('intents and block use drawn signs, not fallback fonts', async ({ page }) =
 for (const [width, height] of [
   [568, 320],
   [667, 320],
+  [667, 375],
+  [750, 430],
   [750, 342],
   [844, 390],
   [1440, 900],
@@ -284,9 +286,21 @@ for (const [width, height] of [
       isMobile: width < 1000,
       reducedMotion: 'reduce',
     });
-    test('the selected cost stays below the hand clip edge', async ({ page }) => {
+    test('targeting keeps figures still and the selected cost inside the hand', async ({
+      page,
+    }) => {
       await enter(page, 'swarmPack');
       const card = page.locator('.hand .card[data-target="enemy"][data-playable="true"]').first();
+      const figures = page.locator('.enemy .puppet > svg');
+      await expect(figures).toHaveCount(3);
+      const centers = () =>
+        figures.evaluateAll((els) =>
+          els.map((el) => {
+            const box = el.getBoundingClientRect();
+            return box.x + box.width / 2;
+          }),
+        );
+      const idle = await centers();
       if (width < 1000) await card.tap();
       else await card.click();
       await expect(card).toHaveClass(/selected/);
@@ -295,6 +309,10 @@ for (const [width, height] of [
         return cost.getBoundingClientRect().top - hand.getBoundingClientRect().top - hand.clientTop;
       });
       expect(clearance).toBeGreaterThanOrEqual(0);
+      await expect(page.locator('.enemy.targetable')).toHaveCount(3);
+      const aimed = await centers();
+      expect(aimed).toHaveLength(idle.length);
+      aimed.forEach((x, i) => expect(Math.abs(x - idle[i])).toBeLessThan(1));
     });
   });
 }
