@@ -269,3 +269,32 @@ test('intents and block use drawn signs, not fallback fonts', async ({ page }) =
   await expect(block).toHaveAccessibleName(/^Block \d+$/);
   await expect(block).toHaveText(/^\d+$/);
 });
+
+for (const [width, height] of [
+  [568, 320],
+  [667, 320],
+  [750, 342],
+  [844, 390],
+  [1440, 900],
+]) {
+  test.describe(`landscape ${width}x${height}`, () => {
+    test.use({
+      viewport: { width, height },
+      hasTouch: width < 1000,
+      isMobile: width < 1000,
+      reducedMotion: 'reduce',
+    });
+    test('the selected cost stays below the hand clip edge', async ({ page }) => {
+      await enter(page, 'swarmPack');
+      const card = page.locator('.hand .card[data-target="enemy"][data-playable="true"]').first();
+      if (width < 1000) await card.tap();
+      else await card.click();
+      await expect(card).toHaveClass(/selected/);
+      const clearance = await card.locator('.card-cost').evaluate((cost) => {
+        const hand = cost.closest('.hand')!;
+        return cost.getBoundingClientRect().top - hand.getBoundingClientRect().top - hand.clientTop;
+      });
+      expect(clearance).toBeGreaterThanOrEqual(0);
+    });
+  });
+}

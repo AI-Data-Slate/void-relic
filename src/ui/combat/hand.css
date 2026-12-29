@@ -45,7 +45,9 @@
 }
 
 .card.selected {
-  transform: translateY(-1.2rem) scale(1.04);
+  /* Scale away from the price: the hand clips anything lifted past its top. */
+  transform-origin: center top;
+  transform: translateY(-1rem) scale(1.04);
   z-index: 5;
   outline: 0.2rem solid var(--torch);
   outline-offset: 0.12rem;

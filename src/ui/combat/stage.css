@@ -89,6 +89,7 @@
 }
 
 .plate {
+  container: plate / inline-size;
   display: grid;
   gap: 0.2rem;
   width: 100%;
@@ -116,14 +117,19 @@
   border-radius: 0.15rem;
 }
 
+/* The number sets the bar's height. The fill never pushes text out of the plate. */
 .bar {
   position: relative;
-  height: 1.05rem;
+  display: grid;
+  min-height: 1.05rem;
   background: #2a1210;
   border: 0.1rem solid var(--ink);
 }
 
 .bar-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
   height: 100%;
   background: linear-gradient(180deg, #a8342b, var(--blood));
   transition: width 0.35s ease-out;
@@ -140,8 +146,9 @@
 }
 
 .bar-text {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  line-height: 1.25;
+  overflow-wrap: normal;
   display: grid;
   place-items: center;
   font-size: 0.75rem;
@@ -208,6 +215,7 @@
 
 /* Enemy intents: icon + number above the head. */
 .intent {
+  container: intent / inline-size;
   display: grid;
   justify-items: center;
   gap: 0.1rem;
@@ -217,6 +225,12 @@
 
 .intent[hidden] {
   display: none;
+}
+
+.chips,
+.chip {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chips {
@@ -229,6 +243,7 @@
 /* The whole intent is one button: tap/Enter/Space opens its detail, it never plays a card. */
 .intent-btn {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 0.1rem;
   min-width: 2.75rem;
@@ -282,7 +297,9 @@
 
 .chip {
   display: inline-flex;
-  white-space: nowrap;
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.2rem;
   padding: 0.1rem 0.4rem;

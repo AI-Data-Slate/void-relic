@@ -175,6 +175,7 @@ async function covered(page: Page, stress: boolean): Promise<string[]> {
       }
     ).readabilityRenderers;
     const out: string[] = [];
+    let sawCorrode = false;
     for (const id of api.encounterIds()) {
       api.mountFight(id, stress);
       const stage = document.querySelector('.stage')!.getBoundingClientRect();
@@ -190,6 +191,64 @@ async function covered(page: Page, stress: boolean): Promise<string[]> {
         for (const art of document.querySelectorAll<HTMLElement>('.unit .puppet'))
           if (art.getBoundingClientRect().height < 24)
             out.push(`${id}: ${art.closest<HTMLElement>('.unit')!.dataset.def} art collapsed`);
+      // A 44px target can fit while the sign or last digit spills into its neighbour.
+      // Test the rendered lines, not just the bounds of their flex item.
+      for (const btn of document.querySelectorAll('.intent-btn')) {
+        const box = btn.getBoundingClientRect();
+        for (const chip of btn.querySelectorAll('.chip')) {
+          const label = chip.querySelector('.num')!;
+          const range = document.createRange();
+          if (id === 'broodFlood' && label.textContent === 'Corrode 2') sawCorrode = true;
+          const text = label.firstChild!;
+          for (const match of text.textContent!.matchAll(/\S+/g)) {
+            range.setStart(text, match.index);
+            range.setEnd(text, match.index + match[0].length);
+            if (range.getClientRects().length !== 1) out.push(`${id}: split ${match[0]}`);
+          }
+          range.selectNodeContents(label);
+          const sign = chip.querySelector('svg')!.getBoundingClientRect();
+          const lines = [...range.getClientRects()];
+          if (!lines.length || parseFloat(getComputedStyle(label).fontSize) < 12)
+            out.push(`${id}: unreadable intent ${label.textContent}`);
+          for (const part of [sign, ...lines]) {
+            if (
+              !part.width ||
+              !part.height ||
+              part.left < box.left - 0.5 ||
+              part.right > box.right + 0.5 ||
+              part.top < box.top - 0.5 ||
+              part.bottom > box.bottom + 0.5
+            )
+              out.push(
+                `${id}: ${label.textContent} outside intent x${part.left.toFixed(1)}-${part.right.toFixed(1)} in ${box.left.toFixed(1)}-${box.right.toFixed(1)}`,
+              );
+          }
+        }
+      }
+      // On the fifth enemy the HP number used to wrap underneath a fixed-height bar.
+      for (const text of document.querySelectorAll('.unit .bar-text')) {
+        const plate = text.closest('.plate')!;
+        const bounds = plate.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const r = range.getBoundingClientRect();
+        const name = plate.querySelector('.unit-name')!.getBoundingClientRect();
+        if (
+          range.getClientRects().length !== 1 ||
+          r.left < bounds.left - 0.5 ||
+          r.right > bounds.right + 0.5 ||
+          r.bottom > bounds.bottom + 0.5 ||
+          r.top < name.bottom - 1 ||
+          parseFloat(getComputedStyle(text).fontSize) < 12
+        )
+          out.push(`${id}: ${text.textContent} split or outside its plate`);
+      }
+      const message = document.querySelector('.status-line')!.getBoundingClientRect();
+      for (const part of document.querySelectorAll('.unit .badge')) {
+        const r = part.getBoundingClientRect();
+        if (!r.height || !r.width || r.bottom > message.top + 0.1)
+          out.push(`${id}: ${part.textContent} badge missing or below message`);
+      }
       boxes.forEach(({ el, r, tag }, i) => {
         if (
           r.left < -1 ||
@@ -221,6 +280,7 @@ async function covered(page: Page, stress: boolean): Promise<string[]> {
             out.push(`${id}: ${tag} overlaps ${other.tag}`);
       });
     }
+    if (!sawCorrode) out.push('Missing Brood Flood Corrode 2 intent');
     return out;
   }, stress);
 }
@@ -236,6 +296,12 @@ for (const [width, height] of [
   [568, 320],
   [390, 844],
   [390, 664],
+  [375, 757],
+  [360, 740],
+  [320, 700],
+  [320, 701],
+  [320, 801],
+  [360, 701],
   [360, 640],
   [320, 568],
   [320, 520],
