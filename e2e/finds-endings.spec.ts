@@ -155,7 +155,7 @@ async function expectNoCalloutOverlap(page: Page): Promise<void> {
       }
       const w = Math.min(c.right, r.right) - Math.max(c.left, r.left);
       const h = Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top);
-      if (w > 1 && h > 1) {
+      if (w > 0.5 && h > 0.5) {
         hits.push(
           `${el.className || el.tagName} (${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}) vs callout (${Math.round(c.left)},${Math.round(c.top)}-${Math.round(c.right)},${Math.round(c.bottom)})`,
         );
@@ -529,6 +529,7 @@ test('relic callout defers while boss phase banner is visible and shows afterwar
 for (const vp of [
   { tag: 'landscape', width: 844, height: 390 },
   { tag: 'short-landscape', width: 568, height: 320 },
+  { tag: 'small-portrait', width: 320, height: 568 },
 ] as const) {
   test(`relic callout stays clear of HUD and units on ${vp.tag} (${vp.width}x${vp.height})`, async ({
     page,
@@ -555,7 +556,14 @@ for (const vp of [
     await expect(callout).toBeVisible();
     await expect(callout).toHaveAttribute('data-callout-relic', 'cinderTally');
     await expectNoCalloutOverlap(page);
+    await expectReadableNoOverflow(page, '[data-testid="relic-callout"]');
     await page.screenshot({ path: `${SHOTS}/relic-callout-${vp.tag}.png` });
+
+    // Check the queued follow-up callout too so both plates/badges stay clear.
+    await expect(callout).toHaveAttribute('data-callout-relic', 'bulwarkDynamo', { timeout: 5000 });
+    await expect(callout).toBeVisible();
+    await expectNoCalloutOverlap(page);
+    await expectReadableNoOverflow(page, '[data-testid="relic-callout"]');
   });
 }
 
