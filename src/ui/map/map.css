@@ -73,18 +73,18 @@
   visibility: visible;
 }
 
-/* Aspect-matched to ship-art.ts (400 x 96 per floor band => 4.1667:1 per band). */
+/* Aspect-matched to ship-art.ts (400 x 96 per floor band => height follows actual width). */
 .map-board {
   position: relative;
   width: min(22.5rem, 100%);
-  height: calc(var(--floors, 15) * 5.4rem);
+  aspect-ratio: 400 / calc(var(--floors, 15) * 96);
+  height: auto;
   margin: 0 auto;
 }
 
 @media (min-width: 720px) {
   .map-board {
     width: min(34rem, 100%);
-    height: calc(var(--floors, 15) * 8.16rem);
   }
 }
 
@@ -396,6 +396,15 @@
     0 0.18rem 0.55rem rgb(0 0 0 / 72%);
 }
 
+/* Keep boss dormant styling below visited/here/reachable so reachable Choir keeps gold border. */
+.map-screen[data-act='2'] .map-node.type-boss {
+  color: #a4f0e8;
+  border-color: rgb(91 194 184 / 72%);
+  box-shadow:
+    inset 0 0 0 0.14rem rgb(91 194 184 / 36%),
+    0 0 1.1rem rgb(91 194 184 / 45%);
+}
+
 .map-screen[data-act='2'] .map-node.visited {
   color: rgb(214 244 240 / 88%);
   border-color: #5bc2b8;
@@ -422,10 +431,14 @@
     0 0 1.05rem rgb(232 163 61 / 46%);
 }
 
-.map-screen[data-act='2'] .map-node.type-boss {
-  color: #a4f0e8;
-  border-color: rgb(91 194 184 / 72%);
+.map-screen[data-act='2'] .map-node.reachable:hover {
+  background: linear-gradient(165deg, rgb(34 62 59 / 98%), rgb(18 35 33 / 98%));
+}
+
+.map-screen[data-act='2'] .map-node.reachable:focus-visible {
+  outline: 0.22rem solid #fff4d6;
+  outline-offset: 0.35rem;
   box-shadow:
-    inset 0 0 0 0.14rem rgb(91 194 184 / 36%),
-    0 0 1.1rem rgb(91 194 184 / 45%);
+    0 0 0 0.6rem rgb(10 17 17),
+    0 0 0 0.75rem #e8b85a;
 }

@@ -8,7 +8,7 @@ const W = 400;
 const BAND_H = 96;
 const LANES = [72, 200, 328] as const;
 
-const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2))));
 
 function act1Defs(): string {
   return `<defs>
@@ -119,13 +119,13 @@ function derelictBand(f: number, floors: number): string {
   const parts: string[] = [];
 
   if (isBoss) {
-    // Vault cupola crown at the summit of The Derelict.
+    // Vault cupola crown at the summit of The Derelict (centered on floor mid yMid).
     parts.push(`<g class="cutaway-boss">
-      <ellipse cx="200" cy="${yMid + 4}" rx="146" ry="44" fill="url(#s1-vault)"/>
+      <ellipse cx="200" cy="${yMid}" rx="146" ry="44" fill="url(#s1-vault)"/>
       <path d="M36 ${yBot} C36 ${yTop + 26}, 96 ${yTop + 10}, 200 ${yTop + 8} C304 ${yTop + 10}, 364 ${yTop + 26}, 364 ${yBot} Z" fill="#17110d" fill-opacity="0.72" stroke="#a98347" stroke-width="2"/>
       <path d="M58 ${yBot} C58 ${yTop + 34}, 110 ${yTop + 18}, 200 ${yTop + 16} C290 ${yTop + 18}, 342 ${yTop + 34}, 342 ${yBot}" fill="none" stroke="#6c4e2a" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <circle cx="200" cy="${yMid + 2}" r="42" fill="#120e0b" fill-opacity="0.58" stroke="#a98347" stroke-width="2"/>
-      <circle cx="200" cy="${yMid + 2}" r="34" fill="none" stroke="#d9aa5d" stroke-width="1.1" opacity="0.55"/>
+      <circle class="boss-chamber" cx="200" cy="${yMid}" r="42" fill="#120e0b" fill-opacity="0.58" stroke="#a98347" stroke-width="2"/>
+      <circle cx="200" cy="${yMid}" r="34" fill="none" stroke="#d9aa5d" stroke-width="1.1" opacity="0.55"/>
       <path d="M128 ${yBot} L152 ${yTop + 22} M272 ${yBot} L248 ${yTop + 22} M200 ${yTop + 8} V${yTop + 16}" stroke="#7a5a30" stroke-width="2.2"/>
       <path d="M96 ${yBot - 6} H304" stroke="#5e4424" stroke-width="1.4"/>
       ${porthole(88, yMid + 16, 7.5, 's1-port', '#a98347')}
@@ -185,10 +185,12 @@ function derelictBand(f: number, floors: number): string {
     </g>`);
   }
 
-  // Entry deck base: breached boarding airlock + thruster bells along Floor 1's lower skirt.
+  // Entry deck base: breached boarding airlock centered at exact route origin (50%, 99%).
   if (isEntry) {
+    const hatchY = yBot * 0.99;
+    const hy = fmt(hatchY);
     parts.push(`<g class="cutaway-entry">
-      <ellipse cx="200" cy="${yBot - 6}" rx="122" ry="26" fill="url(#s1-breach)"/>
+      <ellipse cx="200" cy="${hy}" rx="122" ry="26" fill="url(#s1-breach)"/>
       <rect x="14" y="${yBot - 16}" width="372" height="9" fill="url(#s1-plate)" stroke="#0b0a09" stroke-width="1.5"/>
       <line x1="24" y1="${yBot - 12}" x2="376" y2="${yBot - 12}" stroke="url(#s1-brass)" stroke-width="1.4" opacity="0.75"/>
       <path d="M52 ${yBot - 16} L40 ${yBot - 2} H112 L100 ${yBot - 16} Z" fill="#2c2219" stroke="#0b0a09" stroke-width="1.6"/>
@@ -197,10 +199,12 @@ function derelictBand(f: number, floors: number): string {
       <path d="M300 ${yBot - 16} L288 ${yBot - 2} H360 L348 ${yBot - 16} Z" fill="#2c2219" stroke="#0b0a09" stroke-width="1.6"/>
       <path d="M293 ${yBot - 9} H355" stroke="#c99d56" stroke-width="1.3"/>
       <path d="M292 ${yBot - 2} L298 ${yBot - 1} H350 L356 ${yBot - 2} Z" fill="url(#s1-exhaust)"/>
-      <circle cx="200" cy="${yBot - 10}" r="18" fill="#1b120c" stroke="#c99d56" stroke-width="2.2"/>
-      <circle cx="200" cy="${yBot - 10}" r="11" fill="#3a2315" stroke="#e8a33d" stroke-width="1.6"/>
-      <path d="M180 ${yBot - 10} L168 ${yBot - 22} M220 ${yBot - 10} L232 ${yBot - 22}" stroke="#a98347" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="200" cy="${yBot - 10}" r="4.5" fill="#ffd470"/>
+      <g class="entry-hatch">
+        <path d="M186 ${hy} L174 ${fmt(hatchY - 12)} M214 ${hy} L226 ${fmt(hatchY - 12)}" stroke="#a98347" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="200" cy="${hy}" r="14" fill="#1b120c" stroke="#c99d56" stroke-width="2.2"/>
+        <circle cx="200" cy="${hy}" r="9" fill="#3a2315" stroke="#e8a33d" stroke-width="1.5"/>
+        <circle class="entry-hatch-origin" cx="200" cy="${hy}" r="4" fill="#ffd470"/>
+      </g>
       ${rivetsRow([32, 80, 128, 166, 234, 272, 320, 368], yBot - 11.5, '#c99d56', 1.3)}
     </g>`);
   }
@@ -244,15 +248,15 @@ function reliquaryBand(f: number, floors: number): string {
   const parts: string[] = [];
 
   if (isBoss) {
-    // Circular Archivist Choir sanctum at the summit.
+    // Circular Archivist Choir sanctum at the summit (centered on floor mid yMid).
     parts.push(`<g class="cutaway-boss">
-      <ellipse cx="200" cy="${yMid + 4}" rx="154" ry="46" fill="url(#s2-sanctum)"/>
+      <ellipse cx="200" cy="${yMid}" rx="154" ry="46" fill="url(#s2-sanctum)"/>
       <path d="M34 ${yBot} C34 ${yTop + 26}, 96 ${yTop + 8}, 200 ${yTop + 6} C304 ${yTop + 8}, 366 ${yTop + 26}, 366 ${yBot} Z"
         fill="#0b1716" fill-opacity="0.74" stroke="#5bc2b8" stroke-width="2"/>
-      <circle cx="200" cy="${yMid + 2}" r="42" fill="#091313" fill-opacity="0.65" stroke="#6dd4c9" stroke-width="2"/>
-      <circle cx="200" cy="${yMid + 2}" r="33" fill="none" stroke="#3c9189" stroke-width="1.3" stroke-dasharray="5 3"/>
-      <circle cx="200" cy="${yMid + 2}" r="22" fill="none" stroke="#8debe1" stroke-width="1.1" opacity="0.55"/>
-      <path d="M200 ${yTop + 6} V${yTop + 16} M156 ${yMid + 2} H134 M244 ${yMid + 2} H266 M168 ${yTop + 22} L152 ${yTop + 10} M232 ${yTop + 22} L248 ${yTop + 10}" stroke="#5bc2b8" stroke-width="1.6" opacity="0.7"/>
+      <circle class="boss-chamber" cx="200" cy="${yMid}" r="42" fill="#091313" fill-opacity="0.65" stroke="#6dd4c9" stroke-width="2"/>
+      <circle cx="200" cy="${yMid}" r="33" fill="none" stroke="#3c9189" stroke-width="1.3" stroke-dasharray="5 3"/>
+      <circle cx="200" cy="${yMid}" r="22" fill="none" stroke="#8debe1" stroke-width="1.1" opacity="0.55"/>
+      <path d="M200 ${yTop + 6} V${yTop + 16} M156 ${yMid} H134 M244 ${yMid} H266 M168 ${yTop + 22} L152 ${yTop + 10} M232 ${yTop + 22} L248 ${yTop + 10}" stroke="#5bc2b8" stroke-width="1.6" opacity="0.7"/>
       <circle cx="86" cy="${yMid + 16}" r="11" fill="#0d1d1c" stroke="#5bc2b8" stroke-width="1.5"/>
       <circle cx="86" cy="${yMid + 16}" r="4.5" fill="url(#s2-optic)"/>
       <circle cx="314" cy="${yMid + 16}" r="11" fill="#0d1d1c" stroke="#5bc2b8" stroke-width="1.5"/>
@@ -261,11 +265,11 @@ function reliquaryBand(f: number, floors: number): string {
       ${rivetsRow([112, 134, 266, 288], yBot - 10, '#5bc2b8', 1.3)}
     </g>`);
   } else {
-    // Gothic-industrial archive & ossuary alcoves behind each lane.
+    // Gothic-industrial archive & ossuary alcoves centered on yMid behind each lane.
     const alcoves = LANES.map((cx, i) => {
       const w = 90;
       const x0 = cx - w / 2;
-      const y0 = yTop + 12;
+      const y0 = yTop + 13;
       const ah = 70;
       const glow = (f + i) % 2 === 0 ? 0.14 : 0.08;
       return `<g>
@@ -306,17 +310,21 @@ function reliquaryBand(f: number, floors: number): string {
     </g>`);
   }
 
-  // Sub-deck descent shaft below Floor 1 (kept cleanly inside 0..H).
+  // Sub-deck descent shaft centered at exact route origin (50%, 99%).
   if (isEntry) {
+    const hatchY = yBot * 0.99;
+    const hy = fmt(hatchY);
     parts.push(`<g class="cutaway-entry">
-      <ellipse cx="200" cy="${yBot - 6}" rx="122" ry="26" fill="url(#s2-shaft)"/>
+      <ellipse cx="200" cy="${hy}" rx="122" ry="26" fill="url(#s2-shaft)"/>
       <rect x="14" y="${yBot - 15}" width="372" height="9" fill="url(#s2-plate)" stroke="#0b0a09" stroke-width="1.5"/>
       <line x1="24" y1="${yBot - 11}" x2="376" y2="${yBot - 11}" stroke="url(#s2-trim)" stroke-width="1.5" opacity="0.8"/>
       <rect x="170" y="${yBot - 22}" width="60" height="20" fill="#091a19" stroke="#5bc2b8" stroke-width="1.8"/>
       <path d="M176 ${yBot - 17} H224 M176 ${yBot - 12} H224 M176 ${yBot - 7} H224" stroke="#8debe1" stroke-width="1.2" opacity="0.75"/>
-      <circle cx="200" cy="${yBot - 10}" r="14" fill="#0a1f1e" stroke="#6dd4c9" stroke-width="2"/>
-      <circle cx="200" cy="${yBot - 10}" r="8" fill="#1b4d49" stroke="#9cf7ed" stroke-width="1.4"/>
-      <circle cx="200" cy="${yBot - 10}" r="3.5" fill="#c7fff8"/>
+      <g class="entry-hatch">
+        <circle cx="200" cy="${hy}" r="13.5" fill="#0a1f1e" stroke="#6dd4c9" stroke-width="2"/>
+        <circle cx="200" cy="${hy}" r="8" fill="#1b4d49" stroke="#9cf7ed" stroke-width="1.4"/>
+        <circle class="entry-hatch-origin" cx="200" cy="${hy}" r="3.5" fill="#c7fff8"/>
+      </g>
       ${porthole(82, yBot - 10, 4.2, 's2-optic', '#5bc2b8')}
       ${porthole(318, yBot - 10, 4.2, 's2-optic', '#5bc2b8')}
     </g>`);
