@@ -4,6 +4,7 @@ import type { Journey } from '../../game/types';
 import { h } from '../dom';
 import { gritDefs } from '../theme/defs';
 import { runHud } from '../hud';
+import { shipCutawaySvg } from './ship-art';
 
 export const NODE_LABEL: Record<NodeType, string> = {
   fight: 'Fight',
@@ -60,8 +61,18 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
   root.dataset.act = String(j.act);
   root.dataset.floors = String(floors);
 
+  const allNodes = j.map.floors.flat();
   const lines: string[] = [];
-  for (const n of j.map.floors.flat()) {
+  if (j.visited.length >= 1) {
+    const firstVisitedNode = allNodes.find((n) => n.id === j.visited[0]);
+    if (firstVisitedNode) {
+      const pos = nodePos(firstVisitedNode, floors);
+      lines.push(
+        `<line x1="50" y1="99" x2="${pos.x}" y2="${pos.y}" class="edge walked entry-edge" data-from="entry" data-to="${firstVisitedNode.id}" />`,
+      );
+    }
+  }
+  for (const n of allNodes) {
     const a = nodePos(n, floors);
     for (const lane of n.next) {
       const t = j.map.floors[n.floor]?.find((m) => m.lane === lane);
@@ -75,14 +86,13 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
     }
   }
   const board = h('div', 'map-board');
-  board.style.height = `${floors * 5.4}rem`;
-  board.innerHTML = `
-    <svg class="map-ship" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" filter="url(#grit-ink)">
-      <rect x="2" y="1" width="96" height="98" class="hull" />
-      <line x1="34" y1="1" x2="34" y2="99" class="bulkhead" /><line x1="66" y1="1" x2="66" y2="99" class="bulkhead" />
+  board.style.setProperty('--floors', String(floors));
+  // Safe markup: shipCutawaySvg takes (1|2, int) and lines contain only numeric coords & map IDs.
+  board.innerHTML = `${shipCutawaySvg(j.act, floors)}
+    <svg class="map-ship" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       ${lines.join('')}
     </svg>`;
-  for (const n of j.map.floors.flat()) {
+  for (const n of allNodes) {
     const p = nodePos(n, floors);
     const can = reach.has(n.id);
     const b = h(

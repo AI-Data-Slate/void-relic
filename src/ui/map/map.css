@@ -3,14 +3,21 @@
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   background:
-    radial-gradient(ellipse at 50% 20%, rgb(232 163 61 / 14%), transparent 60%),
+    radial-gradient(ellipse at 50% 24%, rgb(232 163 61 / 14%), transparent 58%),
+    linear-gradient(90deg, rgb(169 131 71 / 4%) 1px, transparent 1px),
+    linear-gradient(0deg, rgb(169 131 71 / 4%) 1px, transparent 1px),
     repeating-linear-gradient(118deg, #14110e 0 3px, #100e0c 3px 6px);
+  background-size:
+    auto,
+    3rem 3rem,
+    3rem 3rem,
+    auto;
   filter: url(#grit-film);
 }
 
 .map-legend {
   margin: 0;
-  padding: 0.3rem 1.25rem;
+  padding: 0.35rem 1.25rem;
   font-size: 0.9rem;
   line-height: 1.35;
   color: var(--parchment);
@@ -38,7 +45,7 @@
    floors ahead above, the way back to your floor below. */
 .map-cue {
   position: sticky;
-  z-index: 3;
+  z-index: 4;
   box-sizing: border-box;
   height: 1.9rem;
   margin: 0;
@@ -66,69 +73,104 @@
   visibility: visible;
 }
 
+/* Aspect-matched to ship-art.ts (400 x 96 per floor band => 4.1667:1 per band). */
 .map-board {
   position: relative;
-  width: min(44rem, 100%);
+  width: min(22.5rem, 100%);
+  height: calc(var(--floors, 15) * 5.4rem);
   margin: 0 auto;
 }
 
+@media (min-width: 720px) {
+  .map-board {
+    width: min(34rem, 100%);
+    height: calc(var(--floors, 15) * 8.16rem);
+  }
+}
+
+.map-cutaway,
 .map-ship {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 
-.map-ship .hull {
-  fill: rgb(26 22 19 / 70%);
-  stroke: var(--brass);
-  stroke-width: 0.5;
-  vector-effect: non-scaling-stroke;
+.map-cutaway {
+  z-index: 0;
+  opacity: 0.88;
 }
 
-.map-ship .bulkhead {
-  stroke: rgb(169 131 71 / 22%);
-  stroke-dasharray: 3 5;
-  vector-effect: non-scaling-stroke;
+.map-ship {
+  z-index: 1;
 }
 
-/* Routes: future = thin dotted and dim, walked = solid rust, open = thick bright torch. */
+/* Routes: future = dim charted dots, walked = lit brass (Act I) / verdigris (Act II),
+   open = thicker highlighted available path. */
 .map-ship .edge {
-  stroke: rgb(216 199 164 / 60%);
-  stroke-width: 2;
-  stroke-dasharray: 2 7;
+  stroke: rgb(224 205 168 / 64%);
+  stroke-width: 2.3;
+  stroke-dasharray: 4 6;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
 .map-ship .edge.walked {
-  stroke: #c9663f;
-  stroke-width: 3;
+  stroke: #e09f46;
+  stroke-width: 3.6;
   stroke-dasharray: none;
+  filter: drop-shadow(0 0 3px rgb(232 163 61 / 68%));
 }
 
 .map-ship .edge.open {
-  stroke: #ffc861;
-  stroke-width: 4.5;
+  stroke: #ffe184;
+  stroke-width: 5.2;
   stroke-dasharray: none;
+  filter: drop-shadow(0 0 4px rgb(255 212 104 / 82%));
+  animation: route-pulse 2.2s ease-in-out infinite;
 }
 
+@keyframes route-pulse {
+  0%,
+  100% {
+    stroke-opacity: 0.86;
+  }
+  50% {
+    stroke-opacity: 1;
+  }
+}
+
+/* Room-framed architectural node medallions (>= 13px label, >= 44x44px touch target). */
 .map-node {
   position: absolute;
+  z-index: 2;
   display: grid;
   justify-items: center;
-  gap: 0.1rem;
+  align-content: center;
+  gap: 0.12rem;
   width: 5.4rem;
-  padding: 0.3rem 0.2rem;
+  min-height: 3.05rem;
+  padding: 0.3rem 0.25rem;
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
   font-size: 0.85rem;
-  line-height: 1.1;
+  line-height: 1.08;
   color: var(--bone);
-  background: rgb(11 10 9);
-  border: 0.14rem dashed rgb(216 199 164 / 40%);
-  border-radius: 0.35rem;
+  background: linear-gradient(165deg, rgb(24 19 15 / 96%), rgb(11 10 9 / 96%));
+  border: 0.14rem dashed rgb(216 199 164 / 42%);
+  border-radius: 0.32rem;
+  box-shadow:
+    inset 0 0 0 0.12rem rgb(169 131 71 / 20%),
+    0 0.18rem 0.55rem rgb(0 0 0 / 70%);
   cursor: default;
+}
+
+@media (min-width: 720px) {
+  .map-node {
+    width: 6.2rem;
+    min-height: 3.4rem;
+  }
 }
 
 .map-node .node-name {
@@ -138,22 +180,22 @@
 }
 
 .map-node svg {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.45rem;
+  height: 1.45rem;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.8;
+  stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Future floors: a readable but clearly dormant node. */
+/* Future floors: readable, clearly dormant chamber medallions. */
 .map-node:disabled:not(.visited):not(.here) {
-  opacity: 0.8;
-  color: var(--parchment-dark);
+  opacity: 0.94;
+  color: var(--parchment);
 }
 
-/* Type reads by outline shape as well as hue: elite double border, shrine pill. */
+/* Type reads by outline shape as well as hue: elite double frame, shrine arch, shop chamfer. */
 .map-node.type-elite {
   border-style: double;
   border-width: 0.3rem;
@@ -163,12 +205,16 @@
   color: #f0705f;
 }
 
+.map-node.type-shop {
+  border-radius: 0.15rem 0.55rem;
+}
+
 .map-node.type-shop svg {
-  color: #d3a95c;
+  color: #d9b060;
 }
 
 .map-node.type-shrine {
-  border-radius: 1.6rem;
+  border-radius: 1.5rem 1.5rem 0.55rem 0.55rem;
 }
 
 .map-node.type-shrine svg {
@@ -177,34 +223,54 @@
 
 .map-node.type-boss {
   width: 6.8rem;
-  color: #ffd68a;
+  min-height: 3.8rem;
+  color: #ffd88d;
+  border-radius: 1.2rem 1.2rem 0.4rem 0.4rem;
+  box-shadow:
+    inset 0 0 0 0.14rem rgb(232 163 61 / 38%),
+    0 0 1rem rgb(232 163 61 / 32%);
+}
+
+@media (min-width: 720px) {
+  .map-node.type-boss {
+    width: 7.8rem;
+    min-height: 4.1rem;
+  }
 }
 
 .map-node.type-boss svg {
-  width: 2rem;
-  height: 2rem;
+  width: 1.85rem;
+  height: 1.85rem;
 }
 
 .map-node.visited {
-  color: rgb(229 221 202 / 70%);
+  color: rgb(235 225 204 / 86%);
   border-style: solid;
-  border-color: #c9663f;
-  background: rgb(46 24 17);
+  border-color: #c9863c;
+  background: linear-gradient(165deg, rgb(52 34 21 / 96%), rgb(28 18 12 / 96%));
+  box-shadow:
+    inset 0 0 0 0.12rem rgb(232 163 61 / 30%),
+    0 0 0.65rem rgb(232 163 61 / 24%);
 }
 
 .map-node.here {
-  border-color: var(--brass);
-  box-shadow: 0 0 0.8rem rgb(169 131 71 / 55%);
+  color: #fff2d4;
+  border-color: #f0ba59;
+  box-shadow:
+    inset 0 0 0 0.14rem rgb(255 216 125 / 45%),
+    0 0 0.95rem rgb(232 163 61 / 62%);
 }
 
-/* Lit (available): solid warm border and glow. */
+/* Lit (available): solid warm brass border and torch glow. */
 .map-node.reachable {
   cursor: pointer;
   color: var(--bone);
-  background: rgb(26 22 19);
+  background: linear-gradient(165deg, rgb(38 29 21 / 98%), rgb(19 15 12 / 98%));
   border-style: solid;
   border-color: var(--torch);
-  box-shadow: 0 0 1rem rgb(232 163 61 / 50%);
+  box-shadow:
+    inset 0 0 0 0.12rem rgb(255 210 112 / 36%),
+    0 0 1.05rem rgb(232 163 61 / 56%);
 }
 
 .map-node.type-elite.reachable {
@@ -213,8 +279,8 @@
 
 /* Hover: lift and brighten, no outline. */
 .map-node.reachable:hover {
-  background: rgb(52 40 26);
-  transform: translate(-50%, -50%) scale(1.08);
+  background: linear-gradient(165deg, rgb(60 44 27 / 98%), rgb(34 25 16 / 98%));
+  transform: translate(-50%, -50%) scale(1.06);
 }
 
 /* Keyboard focus: square bracket frame plus pointer chevrons, a different shape from the glow. */
@@ -248,6 +314,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .map-ship .edge.open {
+    animation: none;
+    stroke-opacity: 1;
+  }
+
   .map-node.reachable:hover {
     transform: translate(-50%, -50%);
   }
@@ -267,24 +338,94 @@
   border-radius: 0.2rem;
 }
 
-/* Act II: verdigris accents over the same deck schematic. */
+/* Act II: cold-verdigris Reliquary Core palette over its dedicated schematic. */
 .map-screen[data-act='2'] {
   background:
-    radial-gradient(ellipse at 50% 20%, rgb(91 194 184 / 16%), transparent 60%),
-    repeating-linear-gradient(118deg, #0d1413 0 3px, #0b100f 3px 6px);
+    radial-gradient(ellipse at 50% 24%, rgb(91 194 184 / 16%), transparent 58%),
+    linear-gradient(90deg, rgb(91 194 184 / 4.5%) 1px, transparent 1px),
+    linear-gradient(0deg, rgb(91 194 184 / 4.5%) 1px, transparent 1px),
+    repeating-linear-gradient(118deg, #0c1413 0 3px, #090f0f 3px 6px);
+  background-size:
+    auto,
+    3rem 3rem,
+    3rem 3rem,
+    auto;
+}
+
+.map-screen[data-act='2'] .map-cue {
+  background: #0a1111;
+}
+
+.map-screen[data-act='2'] .map-cue.cue-ahead {
+  border-bottom-color: rgb(91 194 184 / 45%);
+}
+
+.map-screen[data-act='2'] .map-cue.cue-back {
+  border-top-color: rgb(91 194 184 / 45%);
 }
 
 .map-screen[data-act='2'] .map-act {
-  color: #5bc2b8;
+  color: #6dd4c9;
   border-color: #5bc2b8;
   box-shadow: 0 0 0.6rem rgb(91 194 184 / 40%);
 }
 
-.map-screen[data-act='2'] .map-ship .hull {
+.map-screen[data-act='2'] .map-ship .edge {
+  stroke: rgb(162 228 220 / 60%);
+}
+
+.map-screen[data-act='2'] .map-ship .edge.walked {
   stroke: #5bc2b8;
+  stroke-width: 3.6;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 3px rgb(91 194 184 / 72%));
+}
+
+.map-screen[data-act='2'] .map-ship .edge.open {
+  stroke: #b5fff6;
+  stroke-width: 5.2;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 4px rgb(135 255 242 / 84%));
+}
+
+.map-screen[data-act='2'] .map-node {
+  background: linear-gradient(165deg, rgb(14 27 26 / 96%), rgb(8 14 14 / 96%));
+  border-color: rgb(91 194 184 / 44%);
+  box-shadow:
+    inset 0 0 0 0.12rem rgb(91 194 184 / 18%),
+    0 0.18rem 0.55rem rgb(0 0 0 / 72%);
+}
+
+.map-screen[data-act='2'] .map-node.visited {
+  color: rgb(214 244 240 / 88%);
+  border-color: #5bc2b8;
+  background: linear-gradient(165deg, rgb(22 52 50 / 96%), rgb(11 26 25 / 96%));
+  box-shadow:
+    inset 0 0 0 0.12rem rgb(110 218 207 / 32%),
+    0 0 0.65rem rgb(91 194 184 / 28%);
+}
+
+.map-screen[data-act='2'] .map-node.here {
+  color: #e9fffd;
+  border-color: #8debe1;
+  box-shadow:
+    inset 0 0 0 0.14rem rgb(141 235 225 / 45%),
+    0 0 0.95rem rgb(91 194 184 / 65%);
+}
+
+.map-screen[data-act='2'] .map-node.reachable {
+  color: var(--bone);
+  background: linear-gradient(165deg, rgb(22 39 38 / 98%), rgb(11 20 19 / 98%));
+  border-color: #e8b85a;
+  box-shadow:
+    inset 0 0 0 0.12rem rgb(232 184 90 / 34%),
+    0 0 1.05rem rgb(232 163 61 / 46%);
 }
 
 .map-screen[data-act='2'] .map-node.type-boss {
-  color: #9be3da;
-  box-shadow: 0 0 1rem rgb(91 194 184 / 45%);
+  color: #a4f0e8;
+  border-color: rgb(91 194 184 / 72%);
+  box-shadow:
+    inset 0 0 0 0.14rem rgb(91 194 184 / 36%),
+    0 0 1.1rem rgb(91 194 184 / 45%);
 }
