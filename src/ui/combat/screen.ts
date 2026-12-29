@@ -12,6 +12,7 @@ import { clearFloats, playEvents } from './fx';
 import { bindHandCue, renderHand } from './hand';
 import { dreadNote, dreadState } from './hud-info';
 import { bindKeys } from './keys';
+import { createRelicCallout } from './relic-callout';
 import { syncStage, type StageRefs } from './stage';
 
 export interface CombatScreen {
@@ -67,6 +68,7 @@ export function mountCombat(
     <aside class="hud-detail" aria-label="Combat details" hidden></aside>
     <div class="status-line" role="status" aria-live="polite"></div>
     <div class="phase-banner" data-testid="phase-banner" role="status" aria-live="assertive" hidden></div>
+    <div class="relic-callout" data-testid="relic-callout" role="status" aria-live="polite" hidden></div>
     <footer class="console">
       <div class="left-console">
         <div class="energy-orb" role="img"><b class="energy-now"></b><span>/${MAX_ENERGY}</span></div>
@@ -100,6 +102,7 @@ export function mountCombat(
   const stage = q('.stage');
   const refs: StageRefs = { heroes: q('.heroes'), enemies: q('.enemies') };
   const statusLine = q('.status-line');
+  const relicCallout = createRelicCallout(root, flow.relics);
   let selectedIid: number | null = null;
   let cursor: string | null = null;
   let views: CardView[] = [];
@@ -177,6 +180,7 @@ export function mountCombat(
     cursor = null;
     render();
     playEvents(root, stage, events);
+    relicCallout.handle(events);
     const fired = events.filter((e) => e.type === 'relic').map((e) => String(e.name));
     if (fired.length) say(`${statusLine.textContent} Relic: ${[...new Set(fired)].join(', ')}.`);
     sfx.playEvents(events);
@@ -337,6 +341,7 @@ export function mountCombat(
   const destroy = (): void => {
     unbind();
     unbindCue();
+    relicCallout.destroy();
     clearFloats(root);
     sound.destroy();
     document.removeEventListener('keydown', onInfoKey);

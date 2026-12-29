@@ -1,0 +1,167 @@
+/* Once-per-fight queued reactive relic callout. Loaded after cinematic.css. */
+
+/* Positioned in exact root coordinates (no transform offset) so fx.ts layoutRect()
+ * measures the painted bounding box accurately on every animation frame. */
+.relic-callout {
+  position: absolute;
+  z-index: 11;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(34rem, calc(100% - 16px));
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.28rem 0.68rem;
+  overflow: hidden;
+  color: var(--bone);
+  background: linear-gradient(155deg, #1f1711, #0f0b08);
+  border: 0.14rem solid var(--brass);
+  border-radius: var(--frame-radius);
+  box-shadow:
+    inset 0 0 0 0.08rem rgb(232 163 61 / 38%),
+    0 0.35rem 1.2rem rgb(0 0 0 / 78%);
+  pointer-events: none;
+}
+
+.relic-callout[hidden] {
+  display: none;
+}
+
+/* Compact density for tight/short/phone viewports; stays >= 12px for readability. */
+.relic-callout.compact {
+  gap: 0.4rem;
+  padding: 0.22rem 0.5rem;
+  border-width: 0.1rem;
+}
+
+/* Slim single-flow fallback for ultra-constrained bands (e.g. 320x568); stays >= 12px. */
+.relic-callout.slim {
+  display: block;
+  padding: 0.1rem 0.35rem;
+  border-width: 1px;
+  font-size: 0.75rem;
+  line-height: 1.05;
+}
+
+.relic-callout-emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--torch);
+  background: radial-gradient(circle, rgb(232 163 61 / 24%), rgb(11 10 9 / 90%));
+  border: 0.12rem solid var(--brass);
+  border-radius: 50%;
+}
+
+.relic-callout-emblem .relic-icon {
+  width: 1.28rem;
+  height: 1.28rem;
+}
+
+.relic-callout.compact .relic-callout-emblem {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.relic-callout.compact .relic-callout-emblem .relic-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.relic-callout.slim .relic-callout-emblem {
+  float: left;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.02rem 0.25rem 0 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.relic-callout.slim .relic-callout-emblem .relic-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.relic-callout-body {
+  display: grid;
+  gap: 0.06rem;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.18;
+}
+
+.relic-callout-name {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  color: var(--torch);
+  text-shadow: 0 1px 0 #000;
+}
+
+.relic-callout-text {
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  color: var(--bone);
+}
+
+.relic-callout.compact .relic-callout-name {
+  font-size: 0.8rem;
+}
+
+.relic-callout.compact .relic-callout-text {
+  font-size: 0.75rem;
+  line-height: 1.14;
+}
+
+.relic-callout.slim .relic-callout-body {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.05;
+}
+
+.relic-callout.slim .relic-callout-name {
+  font-size: 0.75rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+  margin-right: 0.25rem;
+}
+
+.relic-callout.slim .relic-callout-name::after {
+  content: ':';
+}
+
+.relic-callout.slim .relic-callout-text {
+  font-size: 0.75rem;
+  line-height: 1.05;
+}
+
+.relic-callout.callout-show {
+  animation: relic-callout-in 2.2s ease-out forwards;
+}
+
+@keyframes relic-callout-in {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relic-callout,
+  .relic-callout.callout-show {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+}
