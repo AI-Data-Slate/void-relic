@@ -314,6 +314,22 @@ export function scoreOption(
     v += t3 * (def.power.trigger === 'turnStart' ? 3 : 1.5);
   }
   if (def.exhaust) v -= 1.5;
+  const target = c.target;
+  const brute = st.units.find((u) => u.defId === 'carapaceBrute' && !u.dead);
+  if (brute?.block && brute.block > 0 && target?.id === brute.id) {
+    if (def.range === 'melee') v -= 8;
+    else v += 4;
+    if (def.ops.some((o) => o.op === 'applyStatus' && o.status === 'corrode')) v += 5;
+  }
+  const mother = st.units.find((u) => u.defId === 'broodMother' && !u.dead);
+  if (mother && target && target.id !== mother.id) {
+    const allies = st.units.filter(
+      (u) => u.side === 'enemy' && !u.dead && u.id !== mother.id,
+    ).length;
+    if (allies >= 2) v += 6;
+  }
+  const knight = st.units.find((u) => u.defId === 'ossifiedKnight' && !u.dead);
+  if (knight && (st.eliteState?.cardsPlayed ?? 0) + 1 === 4 && cost <= 1) v -= 6;
   return v + relicValue(c, card);
 }
 

@@ -64,6 +64,14 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
     kind: 'machine',
     maxHp: 105,
     tier: 'elite',
+    eliteRule: {
+      id: 'crematory-rebuke',
+      name: 'Crematory Rebuke',
+      summary: 'On your 4th card each turn it gains Block before that card resolves.',
+      kind: 'onNthCardPlay',
+      threshold: 4,
+      blockGain: 5,
+    },
     pattern: [
       intent('custodian-bulwark', 'Bone Bulwark', 'self', [shieldSelf(14)]),
       intent('custodian-cleave', 'Reliquary Cleave', 'rank', [hit(13)], {
@@ -81,6 +89,16 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
     kind: 'flesh',
     maxHp: 70,
     tier: 'elite',
+    eliteRule: {
+      id: 'dread-resonance',
+      name: 'Dread Resonance',
+      summary: 'At Dread 50+, starts with Block and attacks for +2 damage.',
+      kind: 'dreadThreshold',
+      startTurnBlock: 5,
+      threshold: 50,
+      dreadAt: 50,
+      damageBonus: 2,
+    },
     pattern: [
       intent('weaver-thread', 'Red Thread', 'random', [hit(7), inflict('bleed', 2)]),
       intent('weaver-summon', 'Stitch a Mote', 'self', [summon('censorMote', 1)]),

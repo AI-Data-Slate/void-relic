@@ -19,6 +19,14 @@ import {
   type Value,
 } from './types';
 import { rngPick, rngShuffle, seedRng } from './rng';
+import {
+  beforeMeleeDamageOnElite,
+  eliteAttackBonus,
+  onBeforeCardOpsEliteRules,
+  onEnemyDeathEliteRules,
+  onEnemyTurnEndEliteRules,
+  onTurnStartEliteRules,
+} from './elite-rules';
 
 export const MAX_ENERGY = 3;
 export const DRAW_PER_TURN = 5;
@@ -163,6 +171,7 @@ export function startTurn(st: CombatState): void {
   st.energy = MAX_ENERGY + (st.pendingEnergy ?? 0);
   if (st.pendingEnergy) st.pendingEnergy = 0;
   if (st.relicState) st.relicState = {};
+  st.eliteState = { cardsPlayed: 0, unitFires: {} };
   for (const u of st.units) {
     u.block = 0;
     if (u.statuses.guard) delete u.statuses.guard;
@@ -181,6 +190,7 @@ export function startTurn(st: CombatState): void {
   }
   assignIntents(st);
   runPowerTrigger(st, 'turnStart');
+  onTurnStartEliteRules(st, gainBlock);
   drawToHand(st, DRAW_PER_TURN);
   decayDread(st);
 }
@@ -191,6 +201,7 @@ export function endTurn(st: CombatState): void {
   discardHand(st);
   const held = snapshotRoundStatuses(st);
   runEnemyTurn(st);
+  onEnemyTurnEndEliteRules(st);
   handleBleed(st);
   decrementStatuses(st);
   decayRoundStatuses(st, held);
@@ -338,7 +349,8 @@ export function playCard(st: CombatState, card: CardInstance, targetId?: string)
     if (t) chosen.chosen = t;
   }
   log(st, { type: 'play', card: card.cardId, owner: hero.id });
-  for (const op of def.ops) resolveOp(st, op, hero, chosen, xPay);
+  onBeforeCardOpsEliteRules(st, gainBlock);
+  for (const op of def.ops) resolveOp(st, op, hero, chosen, xPay, def.range);
 
   if (def.power) {
     st.powers.push({
@@ -433,6 +445,7 @@ function applyDamage(
   ignoreBlock: boolean,
   kind: 'damage' | 'heat' | 'recoil' | 'bleed',
   redirect = true,
+  cardRange?: CardRange,
 ): void {
   if (amount <= 0 || target.dead || target.downed) return;
   const redirected = redirect ? redirectIncoming(st, actor, target) : target;
@@ -441,9 +454,15 @@ function applyDamage(
     target = redirected;
   }
   if (kind === 'damage') {
-    amount += actor.statuses.strength ?? 0;
+    amount += (actor.statuses.strength ?? 0) + eliteAttackBonus(st, actor);
     if ((actor.statuses.weak ?? 0) > 0) amount = Math.max(0, amount - Math.ceil(amount * 0.25));
     if ((target.statuses.vulnerable ?? 0) > 0) amount = Math.floor(amount * 1.5);
+  }
+  let reactiveBlock = 0;
+  if (kind === 'damage' && cardRange === 'melee' && target.side === 'enemy' && target.block > 0) {
+    const r = beforeMeleeDamageOnElite(st, target, amount);
+    amount = r.amount;
+    reactiveBlock = r.reactiveBlock;
   }
   const blocked = ignoreBlock ? 0 : Math.min(target.block, amount);
   const hpLoss = amount - blocked;
@@ -463,6 +482,7 @@ function applyDamage(
     if (target.hp <= 0) markFelled(st, target, actor);
     if (kind === 'recoil') runPowerTrigger(st, 'onRecoil');
   }
+  if (reactiveBlock > 0 && !target.dead) gainBlock(st, target, reactiveBlock);
   if (actor.side === 'enemy' && target.side === 'hero') raiseDread(st, DREAD_HIT);
 }
 
@@ -480,6 +500,7 @@ function markFelled(st: CombatState, u: Unit, attacker: Unit): void {
     u.block = 0;
     log(st, { type: 'death', id: u.id, name: u.name });
     fireRelics(st, 'onEnemyDeath', attacker.side === 'hero' ? attacker : undefined);
+    onEnemyDeathEliteRules(st, u, attacker, markFelled);
   }
 }
 
@@ -685,6 +706,7 @@ export function resolveOp(
   actor: Unit,
   chosen: Partial<Record<string, Unit>>,
   xPay: number,
+  cardRange?: CardRange,
 ): void {
   switch (op.op) {
     case 'draw':
@@ -720,7 +742,7 @@ export function resolveOp(
     const targets = targetUnits(st, op.target, actor, chosen);
     const single = op.target === 'chosen' || op.target === 'randomFoe';
     for (const t of targets) {
-      resolveTargetedOp(st, op, actor, t, xPay, single);
+      resolveTargetedOp(st, op, actor, t, xPay, single, cardRange);
     }
   }
 }
@@ -732,6 +754,7 @@ function resolveTargetedOp(
   t: Unit,
   xPay: number,
   redirect: boolean,
+  cardRange?: CardRange,
 ): void {
   switch (op.op) {
     case 'damage': {
@@ -739,7 +762,7 @@ function resolveTargetedOp(
       const hits = op.hits ?? 1;
       for (let i = 0; i < hits; i++) {
         if (t.dead || t.downed) break;
-        applyDamage(st, actor, t, amount, op.ignoreBlock ?? false, 'damage', redirect);
+        applyDamage(st, actor, t, amount, op.ignoreBlock ?? false, 'damage', redirect, cardRange);
       }
       break;
     }

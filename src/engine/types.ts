@@ -104,12 +104,34 @@ export interface Intent {
   ops: Op[];
 }
 
+export type EliteRuleKind = 'meleePlating' | 'broodFrenzy' | 'onNthCardPlay' | 'dreadThreshold';
+export interface EliteRuleDef {
+  id: string;
+  name: string;
+  summary: string;
+  kind: EliteRuleKind;
+  startTurnBlock?: number;
+  damageDelta?: number;
+  blockGain?: number;
+  chipOnAllyDeath?: number;
+  frenzyMinAllies?: number;
+  strengthGain?: number;
+  threshold?: number;
+  dreadAt?: number;
+  damageBonus?: number;
+}
+export interface EliteTurnState {
+  cardsPlayed: number;
+  unitFires: Record<string, number>;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
   kind: UnitKind;
   maxHp: number;
   hovers?: boolean;
+  eliteRule?: EliteRuleDef;
   pattern: Intent[];
   /** `cycle` (default) walks the pattern; `random` picks with the RNG. */
   patternMode?: 'cycle' | 'random';
@@ -200,6 +222,7 @@ export type EventType =
   | 'dread'
   | 'affliction'
   | 'phase'
+  | 'eliteRule'
   | 'relic'
   | 'win'
   | 'lose';
@@ -254,6 +277,7 @@ export interface CombatState {
   relicState?: Record<string, { turnMatches: number; turnFires: number }>;
   /** Energy gained outside the player turn, paid out at the next `startTurn`. */
   pendingEnergy?: number;
+  eliteState?: EliteTurnState;
 }
 
 export interface HeroState {

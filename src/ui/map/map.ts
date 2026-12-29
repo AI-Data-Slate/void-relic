@@ -108,8 +108,9 @@ export function mapScreen(j: Journey, data: GameData, onEnter: (id: string) => v
     b.disabled = !can;
     b.setAttribute(
       'aria-label',
-      `Floor ${n.floor}: ${nodeLabel(n.type, j.act)}${can ? ' (reachable)' : ''}`,
+      `Floor ${n.floor}: ${nodeLabel(n.type, j.act)}${n.type === 'elite' ? ' — Elite — signature rule active' : ''}${can ? ' (reachable)' : ''}`,
     );
+    if (n.type === 'elite') b.title = 'Elite — signature rule active';
     const glyph = n.type === 'boss' && j.act === 2 ? CHOIR_GLYPH : GLYPH[n.type];
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${glyph}</svg><span class="node-name">${nodeLabel(n.type, j.act)}</span>`;
     b.addEventListener('click', () => onEnter(n.id));

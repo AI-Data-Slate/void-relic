@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { createCombat, createRun, enemies, endTurn, playCard } from '../src/engine/combat';
+import type { CardInstance, CombatState, Content } from '../src/engine/types';
+import { buildGameData } from '../src/data';
+import { ENCOUNTERS } from '../src/data/encounters';
+import { CombatController } from '../src/ui/combat/controller';
+import { eliteRuleLine, intentDetail } from '../src/ui/combat/hud-info';
+
+function contentWithTestCards(): Content {
+  const content = buildGameData().content;
+  content.cards.testMelee = {
+    id: 'testMelee',
+    name: 'Test Melee',
+    owner: 'bastion',
+    cost: 1,
+    range: 'melee',
+    target: 'enemy',
+    count: 3,
+    ops: [{ op: 'damage', target: 'chosen', amount: 8 }],
+  };
+  content.cards.testRanged = {
+    id: 'testRanged',
+    name: 'Test Ranged',
+    owner: 'ferrum',
+    cost: 1,
+    range: 'ranged',
+    target: 'enemy',
+    count: 3,
+    ops: [{ op: 'damage', target: 'chosen', amount: 8 }],
+  };
+  content.cards.testChip = {
+    id: 'testChip',
+    name: 'Test Chip',
+    owner: 'ferrum',
+    cost: 1,
+    range: 'ranged',
+    target: 'enemy',
+    count: 5,
+    ops: [{ op: 'damage', target: 'chosen', amount: 1 }],
+  };
+  content.cards.testCorrode = {
+    id: 'testCorrode',
+    name: 'Test Corrode',
+    owner: 'ferrum',
+    cost: 1,
+    range: 'ranged',
+    target: 'enemy',
+    count: 1,
+    ops: [{ op: 'applyStatus', target: 'chosen', status: 'corrode', stacks: 1 }],
+  };
+  return content;
+}
+
+function make(slots: Parameters<typeof createCombat>[2], seed = 'elite-test') {
+  const content = contentWithTestCards();
+  const run = createRun(content, seed);
+  const st = createCombat(content, run, slots);
+  for (const u of st.units) if (u.side === 'hero') u.hp = u.maxHp = 999;
+  return { content, run, st };
+}
+
+function give(st: CombatState, cardId: string, energy = 5, iid = 1): CardInstance {
+  const card: CardInstance = { iid, cardId, owner: st.content.cards[cardId].owner };
+  st.hand = [card];
+  st.energy = energy;
+  return card;
+}
+
+describe('elite signature rules', () => {
+  it('Reactive Plating: Turn-1 start Block, melee mitigation and replating, ranged bypass', () => {
+    const { st } = make([
+      { enemy: 'carapaceBrute', rank: 1 },
+      { enemy: 'skitterling', rank: 2 },
+    ]);
+    const brute = enemies(st).find((u) => u.defId === 'carapaceBrute')!;
+    expect(brute.block).toBe(5);
+    expect(st.log.some((e) => e.type === 'eliteRule' && e.rule === 'reactive-plating')).toBe(true);
+    const hpBefore = brute.hp;
+    const r = playCard(st, give(st, 'testMelee'), brute.id);
+    expect(r.ok).toBe(true);
+    // 8 - 3 mitigation = 5, absorbed by Block 5: hp unchanged, then +1 replating.
+    expect(brute.hp).toBe(hpBefore);
+    expect(brute.block).toBe(1);
+    // Second melee hit that turn: no mitigation, no replating.
+    const r2 = playCard(st, give(st, 'testMelee', 3, 2), brute.id);
+    expect(r2.ok).toBe(true);
+    expect(brute.hp).toBe(hpBefore - 7);
+    expect(brute.block).toBe(0);
+    // Ranged hits are not mitigated.
+    st.units.forEach((u) => (u.block = u.defId === 'carapaceBrute' ? 6 : u.block));
+    const r3 = playCard(st, give(st, 'testRanged', 3, 3), brute.id);
+    expect(r3.ok).toBe(true);
+    expect(brute.block).toBe(0);
+  });
+
+  it('Reactive Plating: Corrode counterplay strips the start-turn Block', () => {
+    const { st } = make([{ enemy: 'carapaceBrute', rank: 1 }]);
+    const brute = enemies(st)[0];
+    expect(brute.block).toBe(5);
+    playCard(st, give(st, 'testCorrode'), brute.id);
+    expect(brute.statuses.corrode).toBe(1);
+    // Corrode makes gainBlock pay 1 less, so the +1 replating is fully corroded away.
+    const hpBefore = brute.hp;
+    playCard(st, give(st, 'testMelee', 3, 2), brute.id);
+    expect(brute.hp).toBe(hpBefore);
+    expect(brute.block).toBe(0);
+  });
+
+  it('Brood Frenzy: ally death chips through Block', () => {
+    const { st } = make(ENCOUNTERS.motherAndBrood.slots);
+    const mother = enemies(st).find((u) => u.defId === 'broodMother')!;
+    mother.block = 10;
+    const motherHp = mother.hp;
+    const skitter = enemies(st).find((u) => u.defId === 'skitterling')!;
+    skitter.hp = 1;
+    playCard(st, give(st, 'testRanged'), skitter.id);
+    expect(skitter.dead).toBe(true);
+    expect(mother.hp).toBe(motherHp - 4);
+    expect(mother.block).toBe(10);
+  });
+
+  it('Brood Frenzy: Strength stacks with allies and decays when cleared', () => {
+    const { st } = make(ENCOUNTERS.motherCourt.slots);
+    const mother = enemies(st).find((u) => u.defId === 'broodMother')!;
+    endTurn(st);
+    expect(mother.statuses.strength).toBe(1);
+    endTurn(st);
+    expect(mother.statuses.strength).toBe(1);
+    // Clear every other enemy, then end a turn: decay only.
+    for (const u of [...st.units]) {
+      if (u.side === 'enemy' && !u.dead && u.id !== mother.id) u.hp = 1;
+    }
+    for (const u of [...st.units]) {
+      if (u.side === 'enemy' && !u.dead && u.id !== mother.id)
+        playCard(st, give(st, 'testRanged', 5, u.id.length + 9), u.id);
+    }
+    endTurn(st);
+    expect(mother.statuses.strength ?? 0).toBe(0);
+  });
+
+  it('Crematory Rebuke: only the 4th card shields, and it shields against that card', () => {
+    const { st } = make(ENCOUNTERS.custodianWatch.slots);
+    const knight = enemies(st).find((u) => u.defId === 'ossifiedKnight')!;
+    knight.hp = knight.maxHp = 999;
+    const hpBefore = knight.hp;
+    for (let i = 1; i <= 5; i++) {
+      const r = playCard(st, give(st, 'testChip', 5, i), knight.id);
+      expect(r.ok).toBe(true);
+      if (i <= 3) expect(knight.block).toBe(0);
+      if (i === 4) expect(knight.block).toBe(4); // 5 granted, 1 absorbed by card #4 itself
+    }
+    expect(knight.block).toBe(3); // card #5: no re-trigger
+    expect(knight.hp).toBe(hpBefore - 3);
+  });
+
+  it('Dread Resonance: Block + live +2 chip at Dread 50, dropping below 50', () => {
+    const content = contentWithTestCards();
+    const run = createRun(content, 'weaver-test');
+    run.dread = 50;
+    const ctl = new CombatController(content, ENCOUNTERS.weaverChoir, run);
+    const weaver = ctl.st.units.find((u) => u.defId === 'psalmWeaver')!;
+    expect(weaver.block).toBe(5);
+    const chips = ctl.intentChips(weaver);
+    const dmg = chips.find((c) => c.kind === 'attack');
+    expect(dmg).toBeDefined();
+    const base = (weaver.intent!.ops.find((o) => o.op === 'damage') as { amount: number }).amount;
+    expect(dmg!.value).toBe(base + 2);
+    expect(intentDetail(ctl.st, weaver)!.lines.join(' ')).toContain(
+      'Dread Resonance: Active (+2 dmg)',
+    );
+    ctl.st.dread = 49;
+    expect(intentDetail(ctl.st, weaver)!.lines.join(' ')).toContain(
+      'Dread Resonance: Inactive (Dread < 50)',
+    );
+    expect(eliteRuleLine(ctl.st, weaver)).toContain('Inactive');
+  });
+
+  it('is deterministic for the same seed', () => {
+    const a = make(
+      [
+        { enemy: 'carapaceBrute', rank: 1 },
+        { enemy: 'skitterling', rank: 2 },
+      ],
+      'det',
+    );
+    const b = make(
+      [
+        { enemy: 'carapaceBrute', rank: 1 },
+        { enemy: 'skitterling', rank: 2 },
+      ],
+      'det',
+    );
+    expect(a.st.log).toEqual(b.st.log);
+    expect(enemies(a.st).map((u) => u.block)).toEqual(enemies(b.st).map((u) => u.block));
+  });
+});

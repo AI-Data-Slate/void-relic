@@ -1,3 +1,24 @@
+.badge.b-rule {
+  cursor: pointer;
+  min-width: 5.4rem;
+}
+
+.elite-rule-banner {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  padding: 0.1rem 0.4rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-height: 600px) {
+  .elite-rule-banner {
+    display: none;
+  }
+}
+
 /* Stage presence: how large each figure stands. Loaded after combat.css and before compact.css,
  * whose phone and short-screen rules win where both speak. A figure is drawn inside its own puppet
  * box, so no art lies on an intent, a name or the header. */

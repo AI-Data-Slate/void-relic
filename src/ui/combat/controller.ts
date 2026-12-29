@@ -4,6 +4,7 @@ import {
   createEncounter,
   endEncounterTurn,
   evalValue,
+  eliteAttackBonus,
   heroFor,
   playEncounterCard,
   playFailure,
@@ -157,7 +158,10 @@ export class CombatController {
     for (const op of intent.ops) {
       switch (op.op) {
         case 'damage': {
-          const base = evalValue(unit, 0, op.amount) + (unit.statuses.strength ?? 0);
+          const base =
+            evalValue(unit, 0, op.amount) +
+            (unit.statuses.strength ?? 0) +
+            eliteAttackBonus(this.st, unit);
           const value = Math.max(0, Math.floor(weak ? base * 0.75 : base));
           const hits = op.hits && op.hits > 1 ? op.hits : undefined;
           chips.push({
