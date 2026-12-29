@@ -1,6 +1,7 @@
 import './ui/theme/theme.css';
 import './style.css';
 import './ui/combat/cinematic.css';
+import './ui/combat/relic-callout.css';
 import './ui/endings.css';
 import './ui/audio/audio.css';
 import './ui/combat/combat.css';

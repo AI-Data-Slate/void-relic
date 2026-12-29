@@ -5,6 +5,7 @@ import { GAME_DATA as data } from '../src/data';
 import { SCENE_IDS, type SceneId } from '../src/ui/scenes/loader';
 
 const SCENES_DIR = 'public/scenes';
+const SHIP_ART_FILE = 'src/ui/map/ship-art.ts';
 const MAX_TOTAL_BYTES = 1_572_864;
 
 const REQUIRED_NON_EVENTS: readonly SceneId[] = [
@@ -13,15 +14,18 @@ const REQUIRED_NON_EVENTS: readonly SceneId[] = [
   'shrine',
   'reward',
   'interlude',
+  'ending-vault',
+  'ending-core',
+  'ending-defeat',
 ];
 
 const allEventIds = [...data.events, ...data.act2.events].map((ev) => ev.id);
 const requiredSceneIds = [...allEventIds, ...REQUIRED_NON_EVENTS];
 
 describe('place scene illustrations', () => {
-  it('maps every Act I & Act II event and non-event place to a scene SVG', () => {
+  it('maps every Act I & Act II event, non-event place, and ending to a scene SVG', () => {
     expect(allEventIds).toHaveLength(10);
-    expect(requiredSceneIds).toHaveLength(15);
+    expect(requiredSceneIds).toHaveLength(18);
     expect([...SCENE_IDS].sort()).toEqual([...requiredSceneIds].sort());
     expect(readdirSync(SCENES_DIR).sort()).toEqual(
       requiredSceneIds.map((id) => `${id}.svg`).sort(),
@@ -42,12 +46,15 @@ describe('place scene illustrations', () => {
     expect(svg).not.toContain('/void-relic/');
   });
 
-  it('stays well within the 1.5 MB raw scene asset budget', () => {
-    const total = readdirSync(SCENES_DIR).reduce(
+  it('stays well within the 1.5 MB raw scene + ship-art asset budget', () => {
+    const scenesBytes = readdirSync(SCENES_DIR).reduce(
       (sum, name) => sum + statSync(join(SCENES_DIR, name)).size,
       0,
     );
-    expect(total).toBeGreaterThan(0);
+    const shipArtBytes = statSync(SHIP_ART_FILE).size;
+    const total = scenesBytes + shipArtBytes;
+    expect(scenesBytes).toBeGreaterThan(0);
+    expect(shipArtBytes).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(MAX_TOTAL_BYTES);
   });
 });

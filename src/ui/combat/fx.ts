@@ -76,7 +76,8 @@ function floatHost(host: HTMLElement): HTMLElement {
 }
 
 /** Everything a label may not touch: the controls, plates and bars of the whole combat screen. */
-const FORBIDDEN = '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb';
+const FORBIDDEN =
+  '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb, [data-testid="relic-callout"]';
 
 function forbiddenBoxes(root: HTMLElement): Rect[] {
   const boxes = Array.from(root.querySelectorAll<HTMLElement>(FORBIDDEN))

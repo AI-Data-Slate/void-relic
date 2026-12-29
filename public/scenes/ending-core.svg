@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Silenced Choir Sanctum with Cracked Containment Rings</title>
+  <desc>Original hand-authored layered ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="ec-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#061214"/>
+      <stop offset="0.45" stop-color="#112f32"/>
+      <stop offset="0.82" stop-color="#0d2326"/>
+      <stop offset="1" stop-color="#060e10"/>
+    </linearGradient>
+    <radialGradient id="ec-halo" cx="50%" cy="46%" r="48%">
+      <stop offset="0" stop-color="#ebfffe" stop-opacity="0.92"/>
+      <stop offset="0.22" stop-color="#7ef2e6" stop-opacity="0.68"/>
+      <stop offset="0.54" stop-color="#2c8f88" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#061214" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ec-shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9cfbf0" stop-opacity="0.34"/>
+      <stop offset="0.7" stop-color="#5bc2b8" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#061214" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ec-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c4a4c"/>
+      <stop offset="0.35" stop-color="#0e2629"/>
+      <stop offset="1" stop-color="#061012"/>
+    </linearGradient>
+    <linearGradient id="ec-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9ed9d2"/>
+      <stop offset="0.45" stop-color="#4e7874"/>
+      <stop offset="1" stop-color="#1d2b2a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Cold serene Reliquary Core sanctum background -->
+  <rect width="640" height="360" fill="url(#ec-bg)"/>
+  <circle cx="320" cy="166" r="245" fill="url(#ec-halo)"/>
+
+  <!-- Descending shaft of calm pale light from the silent dome oculus -->
+  <path d="M250 0 H390 L488 308 H152 Z" fill="url(#ec-shaft)"/>
+
+  <!-- Tall silent Archivist Choir recessed niches and organ-like resonating pipes -->
+  <g stroke="#060c0e" stroke-width="2.4" stroke-linejoin="round">
+    <!-- Far pointed choir arches -->
+    <path d="M0 0 H640 V284 H0 Z M86 284 V98 Q138 36 190 98 V284 Z M218 284 V68 Q320 12 422 68 V284 Z M450 284 V98 Q502 36 554 98 V284 Z" fill="#0d2023" fill-rule="evenodd"/>
+    <!-- Silent left choir pipes -->
+    <g fill="#264749" stroke="#060c0e" stroke-width="1.6">
+      <rect x="108" y="106" width="12" height="178"/>
+      <rect x="126" y="88" width="12" height="196"/>
+      <rect x="144" y="88" width="12" height="196"/>
+      <rect x="162" y="106" width="12" height="178"/>
+    </g>
+    <!-- Silent right choir pipes -->
+    <g fill="#264749" stroke="#060c0e" stroke-width="1.6">
+      <rect x="466" y="106" width="12" height="178"/>
+      <rect x="484" y="88" width="12" height="196"/>
+      <rect x="502" y="88" width="12" height="196"/>
+      <rect x="520" y="106" width="12" height="178"/>
+    </g>
+    <!-- Still hanging extinguished choir censers -->
+    <path d="M62 0 V132" stroke="#4d6e6c" stroke-width="2"/>
+    <path d="M48 132 H76 L70 154 H54 Z" fill="#3a4c4b"/>
+    <path d="M578 0 V132" stroke="#4d6e6c" stroke-width="2"/>
+    <path d="M564 132 H592 L586 154 H570 Z" fill="#3a4c4b"/>
+  </g>
+
+  <!-- Ink cross-hatching framing upper corners -->
+  <g stroke="#040a0c" stroke-width="1.6" opacity="0.55">
+    <path d="M0 24 L36 0 M0 48 L72 0 M0 72 L108 0 M640 24 L604 0 M640 48 L568 0 M640 72 L532 0"/>
+  </g>
+
+  <!-- Circular inlaid sanctum floor and central dais -->
+  <g stroke="#060c0e" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0 284 H640 V360 H0 Z" fill="url(#ec-floor)"/>
+    <ellipse cx="320" cy="306" rx="236" ry="38" fill="#133336" stroke="#5b9691" stroke-width="2"/>
+    <ellipse cx="320" cy="300" rx="164" ry="26" fill="#1c4a4c" stroke="#a98347" stroke-width="2.2"/>
+    <ellipse cx="320" cy="296" rx="102" ry="16" fill="#0d2528" stroke="#7ef2e6" stroke-width="1.8"/>
+    <!-- Cracked central altar plinth -->
+    <path d="M276 296 L288 248 H352 L364 296 Z" fill="#2c4546"/>
+    <path d="M282 248 H358 V260 H282 Z" fill="#6b5c42"/>
+    <path d="M312 248 L322 268 L314 282 L326 296" fill="none" stroke="#9cfbf0" stroke-width="2"/>
+  </g>
+
+  <!-- Soft verdigris light reflected across the dais -->
+  <ellipse cx="320" cy="298" rx="116" ry="17" fill="#7ef2e6" opacity="0.32"/>
+
+  <!-- Three cracked, split-apart concentric containment rings hovering silently -->
+  <g stroke="#060c0e" stroke-width="2.6" stroke-linejoin="round" fill="none">
+    <!-- Outer cracked ring (4 broken arcs with clear fracture gaps) -->
+    <path d="M180 144 A146 146 0 0 1 286 24" stroke="url(#ec-ring)" stroke-width="12" stroke-linecap="butt"/>
+    <path d="M348 24 A146 146 0 0 1 460 132" stroke="url(#ec-ring)" stroke-width="12" stroke-linecap="butt"/>
+    <path d="M454 198 A146 146 0 0 1 356 276" stroke="url(#ec-ring)" stroke-width="12" stroke-linecap="butt"/>
+    <path d="M274 276 A146 146 0 0 1 182 204" stroke="url(#ec-ring)" stroke-width="12" stroke-linecap="butt"/>
+    <!-- Brass trim lines along broken outer arcs -->
+    <path d="M180 144 A146 146 0 0 1 286 24 M348 24 A146 146 0 0 1 460 132 M454 198 A146 146 0 0 1 356 276 M274 276 A146 146 0 0 1 182 204" stroke="#d4b06a" stroke-width="1.8"/>
+
+    <!-- Middle tilted elliptical ring, visibly snapped at upper-right and lower-left -->
+    <g transform="rotate(-18 320 162)">
+      <path d="M206 162 A114 48 0 0 1 398 128" stroke="#6aaea8" stroke-width="9"/>
+      <path d="M424 146 A114 48 0 0 1 236 198" stroke="#477a76" stroke-width="9"/>
+      <path d="M206 162 A114 48 0 0 1 398 128 M424 146 A114 48 0 0 1 236 198" stroke="#d9fffb" stroke-width="1.4" opacity="0.75"/>
+    </g>
+
+    <!-- Inner tilted ring, fractured with bright leaking seam -->
+    <g transform="rotate(24 320 162)">
+      <path d="M238 162 A82 32 0 0 1 372 138" stroke="#a98347" stroke-width="7"/>
+      <path d="M396 154 A82 32 0 0 1 264 186" stroke="#a98347" stroke-width="7"/>
+      <path d="M238 162 A82 32 0 0 1 372 138 M396 154 A82 32 0 0 1 264 186" stroke="#eafffc" stroke-width="1.3" opacity="0.8"/>
+    </g>
+  </g>
+
+  <!-- Subtle glowing fracture wisps escaping the cracked outer gaps -->
+  <g stroke="#b8fff7" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.85">
+    <path d="M294 22 L316 14 L340 24"/>
+    <path d="M460 142 L478 162 L462 186"/>
+    <path d="M174 156 L158 176 L176 194"/>
+    <path d="M286 276 L318 286 L346 276"/>
+  </g>
+
+  <!-- Shattered brass and glass shards resting calmly on the floor -->
+  <g stroke="#060c0e" stroke-width="1.8" stroke-linejoin="round">
+    <polygon points="178,312 204,306 210,320 184,324" fill="#6b5c42"/>
+    <polygon points="222,318 238,312 246,326 228,328" fill="#5bc2b8"/>
+    <polygon points="402,316 424,308 430,322 410,326" fill="#6b5c42"/>
+    <polygon points="442,312 462,306 458,324 438,322" fill="#5bc2b8"/>
+  </g>
+
+  <!-- Centerpiece glowing core relic floating serenely in cold verdigris light -->
+  <g stroke="#060c0e" stroke-width="2.4" stroke-linejoin="round">
+    <circle cx="320" cy="162" r="56" fill="url(#ec-halo)" stroke="none"/>
+    <!-- Outer diamond shell facets -->
+    <polygon points="320,96 364,162 320,228 276,162" fill="#329c94"/>
+    <polygon points="320,96 320,228 276,162" fill="#5bc2b8"/>
+    <polygon points="320,96 364,162 320,162" fill="#89f5eb"/>
+    <polygon points="320,162 364,162 320,228" fill="#1e6661"/>
+    <!-- Luminous inner heart facet -->
+    <polygon points="320,126 340,162 320,198 300,162" fill="#eafffc" stroke="#329c94" stroke-width="1.8"/>
+  </g>
+
+  <!-- Calm drifting luminous dust motes in the silenced sanctum -->
+  <g fill="#d9fffb">
+    <circle cx="238" cy="108" r="2.6" opacity="0.85"/>
+    <circle cx="408" cy="96" r="2.4" opacity="0.8"/>
+    <circle cx="196" cy="236" r="2.2" opacity="0.65"/>
+    <circle cx="446" cy="240" r="2.8" opacity="0.72"/>
+    <circle cx="320" cy="56" r="3" opacity="0.9"/>
+    <circle cx="272" cy="198" r="1.9" opacity="0.75"/>
+    <circle cx="372" cy="128" r="2.1" opacity="0.8"/>
+    <circle cx="144" cy="184" r="1.8" opacity="0.5"/>
+    <circle cx="496" cy="176" r="1.8" opacity="0.5"/>
+  </g>
+</svg>

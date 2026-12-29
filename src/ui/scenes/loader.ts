@@ -16,6 +16,9 @@ export const SCENE_IDS = [
   'shrine',
   'reward',
   'interlude',
+  'ending-vault',
+  'ending-core',
+  'ending-defeat',
 ] as const;
 
 export type SceneId = (typeof SCENE_IDS)[number];

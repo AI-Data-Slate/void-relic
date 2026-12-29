@@ -191,7 +191,7 @@ test('opening the record writes nothing; a typed seed is shown as text', async (
   await page.locator('.new-button').click();
   await loseFirstFight(page);
   await expect(page.locator('.end-seed b')).toHaveText(seed);
-  await expect(page.locator('.end-card img')).toHaveCount(0);
+  await expect(page.locator('.end-card img:not(.scene-img), .end-seed img')).toHaveCount(0);
   // Stand-ins for what another tab wrote after this run ended.
   await page.evaluate(
     (keys) => keys.forEach((k) => localStorage.setItem(k, 'newer')),

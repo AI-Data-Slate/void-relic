@@ -5,6 +5,7 @@ import { cardTile } from './cardtile';
 import { button, esc, h } from './dom';
 import { actName } from './map/map';
 import { relicIcon } from './relic-icons';
+import { mountScene, type SceneId } from './scenes/loader';
 import { gritDefs } from './theme/defs';
 
 export type EndingStep = 'reveal' | 'summary';
@@ -29,19 +30,22 @@ const EPITAPHS = [
   'The vault stays sealed. Nothing returns.',
 ];
 
-/** Heralds tapestry placeholder: two ink heralds holding a frame around the relic. */
-function heraldsFrame(): string {
-  return `<svg class="heralds" viewBox="0 0 460 190" aria-hidden="true" filter="url(#grit-ink)">
-    <path d="M20 172 H440 M36 172 V62 L74 32 L112 62 V172 M348 172 V62 L386 32 L424 62 V172"
-      fill="none" stroke="var(--brass)" stroke-width="3" />
-    <path d="M112 172 V28 H348 V172" fill="none" stroke="var(--rust)" stroke-width="3" />
-    <g fill="var(--ink-soft)" stroke="var(--brass)" stroke-width="2">
-      <circle cx="74" cy="52" r="15" /><path d="M56 172 L60 88 L88 88 L92 172 Z" />
-      <circle cx="386" cy="52" r="15" /><path d="M368 172 L372 88 L400 88 L404 172 Z" />
-    </g>
-    <path d="M230 62 L254 104 L230 158 L206 104 Z" fill="var(--torch)" opacity="0.9" />
-    <circle cx="230" cy="102" r="11" fill="var(--parchment)" />
-  </svg>`;
+/** Compact Heralds' Record header crest: warm brass (Act I), verdigris (Core), or dim iron (loss). */
+function summaryCrest(j: Journey): string {
+  const tone = trueVictory(j) ? 'core' : j.status === 'won' ? 'vault' : 'defeat';
+  const accent = tone === 'core' ? '#5bc2b8' : tone === 'vault' ? '#e8a33d' : '#7e211c';
+  const gem = tone === 'core' ? '#d9fffb' : tone === 'vault' ? '#fff3c4' : '#3a1a18';
+  return `<div class="summary-crest summary-crest-${tone}" aria-hidden="true">
+    <svg viewBox="0 0 240 40" focusable="false">
+      <path d="M8 20 H88 M152 20 H232" stroke="var(--ink)" stroke-width="2" opacity="0.65"/>
+      <path d="M26 20 H92 M148 20 H214" stroke="${accent}" stroke-width="1.6"/>
+      <path d="M96 20 L120 4 L144 20 L120 36 Z" fill="#18120e" stroke="${accent}" stroke-width="2.2"/>
+      <path d="M120 9 L134 20 L120 31 L106 20 Z" fill="${accent}" stroke="#0b0a09" stroke-width="1.2"/>
+      <circle cx="120" cy="20" r="4" fill="${gem}"/>
+      <circle cx="26" cy="20" r="2.6" fill="${accent}"/>
+      <circle cx="214" cy="20" r="2.6" fill="${accent}"/>
+    </svg>
+  </div>`;
 }
 
 /** Winning Act II is the whole voyage; an Act I-only run ends at the vault. */
@@ -56,8 +60,14 @@ export function endingScreen(opts: EndingOpts): HTMLElement {
   const card = h('section', 'end-card parchment-card');
   card.dataset.testid = 'ending';
   card.dataset.outcome = j.status;
+  const sceneId: SceneId = trueVictory(j) ? 'ending-core' : won ? 'ending-vault' : 'ending-defeat';
+  const sceneAlt = trueVictory(j)
+    ? 'Silenced Archivist Choir sanctum with cracked containment rings and a glowing verdigris core relic.'
+    : won
+      ? 'Breached vault doors and the recovered relic held aloft beneath the Heralds arch in warm torchlight.'
+      : 'Darkened bulkhead corridor with a guttering lantern and a fallen figure in shadow.';
   card.innerHTML = `
-    <div class="herald-frame">${heraldsFrame()}</div>
+    <figure class="herald-frame"></figure>
     <h1 class="end-title">${
       trueVictory(j)
         ? 'The Core Is Silent'
@@ -82,6 +92,7 @@ export function endingScreen(opts: EndingOpts): HTMLElement {
       step === 'reveal' ? 'Read the record' : 'New Run'
     }</button>`;
   card.querySelector('.end-seed b')!.textContent = j.seed;
+  mountScene(card.querySelector<HTMLElement>('.herald-frame')!, sceneId, sceneAlt);
   card.querySelector('button')?.addEventListener('click', () => {
     if (step === 'reveal') opts.onContinue();
     else opts.onNewRun(j.seed);
@@ -165,6 +176,7 @@ export function summaryScreen(opts: SummaryOpts): HTMLElement {
       ? `<p class="summary-mode" data-testid="summary-mode">Daily Voyage · ${esc(j.dailyDate ?? '')}</p>`
       : '';
   card.innerHTML = `
+    ${summaryCrest(j)}
     <h1 class="end-title">Heralds' Record</h1>
     <p class="end-flavour">${
       trueVictory(j)

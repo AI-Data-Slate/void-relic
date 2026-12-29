@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Breached Vault Doors and Relic Held Aloft in Torchlight</title>
+  <desc>Original hand-authored layered ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="ev-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17100a"/>
+      <stop offset="0.38" stop-color="#4e2e14"/>
+      <stop offset="0.72" stop-color="#9e6222"/>
+      <stop offset="1" stop-color="#2b190c"/>
+    </linearGradient>
+    <radialGradient id="ev-sun" cx="50%" cy="44%" r="48%">
+      <stop offset="0" stop-color="#fff8d6" stop-opacity="0.96"/>
+      <stop offset="0.22" stop-color="#f7c85c" stop-opacity="0.78"/>
+      <stop offset="0.52" stop-color="#c97222" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#140c07" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ev-relic-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.3" stop-color="#ffe082" stop-opacity="0.75"/>
+      <stop offset="0.65" stop-color="#e89a2c" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#e89a2c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ev-door-l" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#261c14"/>
+      <stop offset="0.65" stop-color="#4b3a29"/>
+      <stop offset="1" stop-color="#6b5034"/>
+    </linearGradient>
+    <linearGradient id="ev-door-r" x1="1" y1="0" x2="0" y2="0.2">
+      <stop offset="0" stop-color="#261c14"/>
+      <stop offset="0.65" stop-color="#4b3a29"/>
+      <stop offset="1" stop-color="#6b5034"/>
+    </linearGradient>
+    <linearGradient id="ev-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c5228"/>
+      <stop offset="0.32" stop-color="#3a2515"/>
+      <stop offset="1" stop-color="#150e09"/>
+    </linearGradient>
+    <linearGradient id="ev-arch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6d5439"/>
+      <stop offset="0.5" stop-color="#3d2f21"/>
+      <stop offset="1" stop-color="#1d1610"/>
+    </linearGradient>
+    <radialGradient id="ev-flame" cx="50%" cy="65%" r="55%">
+      <stop offset="0" stop-color="#fff9db"/>
+      <stop offset="0.45" stop-color="#ffbb42"/>
+      <stop offset="1" stop-color="#c44f1a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Warm triumphant vault interior backdrop -->
+  <rect width="640" height="360" fill="url(#ev-sky)"/>
+  <circle cx="320" cy="158" r="240" fill="url(#ev-sun)"/>
+
+  <!-- Radiating golden torchlight shafts behind the Heralds' arch -->
+  <g fill="#ffdf8a" opacity="0.22">
+    <path d="M320 120 L165 0 H245 Z"/>
+    <path d="M320 120 L282 0 H358 Z"/>
+    <path d="M320 120 L395 0 H475 Z"/>
+    <path d="M320 120 L80 42 L135 0 Z"/>
+    <path d="M320 120 L505 0 L560 42 Z"/>
+    <path d="M320 120 L54 155 L72 95 Z"/>
+    <path d="M320 120 L568 95 L586 155 Z"/>
+  </g>
+
+  <!-- Grand outer Heralds' stone and brass arch -->
+  <g stroke="#0b0a09" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M0 0 H640 V284 H0 Z M172 284 V156 A148 148 0 0 1 468 156 V284 Z" fill="url(#ev-arch)" fill-rule="evenodd"/>
+    <!-- Inner gilded trim arch -->
+    <path d="M188 284 V158 A132 132 0 0 1 452 158 V284" fill="none" stroke="#c89a4c" stroke-width="8"/>
+    <path d="M188 284 V158 A132 132 0 0 1 452 158 V284" fill="none" stroke="#0b0a09" stroke-width="2"/>
+    <!-- Voussoir radial masonry seams -->
+    <path d="M172 156 L190 158 M182 104 L204 114 M218 58 L234 74 M268 24 L276 42 M372 24 L364 42 M422 58 L406 74 M458 104 L436 114 M468 156 L450 158" stroke="#18120c" stroke-width="2"/>
+    <!-- Heralds' carved keystone crest at apex -->
+    <path d="M294 8 H346 L334 52 L320 62 L306 52 Z" fill="#b88d42"/>
+    <path d="M320 16 L332 34 L320 50 L308 34 Z" fill="#f7d581" stroke="#0b0a09" stroke-width="1.8"/>
+    <circle cx="320" cy="34" r="4" fill="#3a2515"/>
+  </g>
+
+  <!-- Hanging ceremonial vault banners flanking the arch -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M58 28 H108 V168 L83 148 L58 168 Z" fill="#6f281f"/>
+    <path d="M68 42 H98 M83 56 L94 78 L83 102 L72 78 Z" fill="#e8b85c" stroke="#0b0a09" stroke-width="1.5"/>
+    <path d="M532 28 H582 V168 L557 148 L532 168 Z" fill="#6f281f"/>
+    <path d="M542 42 H572 M557 56 L568 78 L557 102 L546 78 Z" fill="#e8b85c" stroke="#0b0a09" stroke-width="1.5"/>
+  </g>
+
+  <!-- Perspective stone threshold deck with golden pool of light -->
+  <g stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0 284 H640 V360 H0 Z" fill="url(#ev-floor)"/>
+    <!-- Raised stone dais steps -->
+    <path d="M180 284 H460 L492 308 H148 Z" fill="#7c5630"/>
+    <path d="M150 308 H490 L536 336 H104 Z" fill="#523720"/>
+    <path d="M104 336 H536 L584 360 H56 Z" fill="#312013"/>
+    <!-- Deck seam lines -->
+    <path d="M240 284 L190 360 M320 284 V360 M400 284 L450 360" stroke="#18110b" stroke-width="1.8" opacity="0.7"/>
+  </g>
+
+  <!-- Warm light pool cast down onto the steps -->
+  <ellipse cx="320" cy="306" rx="142" ry="26" fill="#f7c85c" opacity="0.28"/>
+
+  <!-- Twin breached armored Vault blast doors swung wide open -->
+  <g stroke="#0b0a09" stroke-width="2.8" stroke-linejoin="round">
+    <!-- Left door panel swung outward -->
+    <path d="M106 72 L198 106 V292 L106 322 Z" fill="url(#ev-door-l)"/>
+    <path d="M120 96 L186 122 V276 L120 296 Z" fill="none" stroke="#a98347" stroke-width="4.5"/>
+    <!-- Locking bars and rivets -->
+    <path d="M106 164 L198 182 M106 232 L198 242" stroke="#c89a4c" stroke-width="7"/>
+    <path d="M106 164 L198 182 M106 232 L198 242" stroke="#0b0a09" stroke-width="1.6"/>
+    <!-- Right door edge highlight from torchlight -->
+    <path d="M192 108 V290" stroke="#f7d378" stroke-width="3.5" opacity="0.75"/>
+    <!-- Heavy rivets -->
+    <g fill="#d9a94e" stroke="#0b0a09" stroke-width="1.2">
+      <circle cx="118" cy="116" r="3.5"/><circle cx="182" cy="138" r="3.5"/>
+      <circle cx="118" cy="204" r="3.5"/><circle cx="182" cy="212" r="3.5"/>
+      <circle cx="118" cy="278" r="3.5"/><circle cx="182" cy="268" r="3.5"/>
+    </g>
+    <!-- Jagged breach gouges -->
+    <path d="M168 188 L196 196 L176 208 L198 214" fill="none" stroke="#19100a" stroke-width="2.4"/>
+
+    <!-- Right door panel swung outward -->
+    <path d="M534 72 L442 106 V292 L534 322 Z" fill="url(#ev-door-r)"/>
+    <path d="M520 96 L454 122 V276 L520 296 Z" fill="none" stroke="#a98347" stroke-width="4.5"/>
+    <path d="M534 164 L442 182 M534 232 L442 242" stroke="#c89a4c" stroke-width="7"/>
+    <path d="M534 164 L442 182 M534 232 L442 242" stroke="#0b0a09" stroke-width="1.6"/>
+    <path d="M448 108 V290" stroke="#f7d378" stroke-width="3.5" opacity="0.75"/>
+    <g fill="#d9a94e" stroke="#0b0a09" stroke-width="1.2">
+      <circle cx="522" cy="116" r="3.5"/><circle cx="458" cy="138" r="3.5"/>
+      <circle cx="522" cy="204" r="3.5"/><circle cx="458" cy="212" r="3.5"/>
+      <circle cx="522" cy="278" r="3.5"/><circle cx="458" cy="268" r="3.5"/>
+    </g>
+    <path d="M472 192 L444 202 L462 214 L442 220" fill="none" stroke="#19100a" stroke-width="2.4"/>
+  </g>
+
+  <!-- Twin roaring brass wall braziers flanking the arch -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <!-- Left brazier -->
+    <circle cx="144" cy="158" r="46" fill="url(#ev-flame)" stroke="none"/>
+    <path d="M126 178 H162 L156 196 H132 Z" fill="#a98347"/>
+    <path d="M140 196 H148 V292 H140 Z" fill="#5e462b"/>
+    <path d="M124 292 H164 V302 H124 Z" fill="#8b6532"/>
+    <path d="M144 128 C156 146 164 158 154 176 H134 C124 158 134 146 144 128 Z" fill="#f59a28" stroke="#0b0a09" stroke-width="1.8"/>
+    <path d="M144 144 C150 156 152 164 148 175 H140 C136 164 138 156 144 144 Z" fill="#fff3b8" stroke="none"/>
+
+    <!-- Right brazier -->
+    <circle cx="496" cy="158" r="46" fill="url(#ev-flame)" stroke="none"/>
+    <path d="M478 178 H514 L508 196 H484 Z" fill="#a98347"/>
+    <path d="M492 196 H500 V292 H492 Z" fill="#5e462b"/>
+    <path d="M476 292 H516 V302 H476 Z" fill="#8b6532"/>
+    <path d="M496 128 C508 146 516 158 506 176 H486 C476 158 486 146 496 128 Z" fill="#f59a28" stroke="#0b0a09" stroke-width="1.8"/>
+    <path d="M496 144 C502 156 504 164 500 175 H492 C488 164 490 156 496 144 Z" fill="#fff3b8" stroke="none"/>
+  </g>
+
+  <!-- Broken heavy vault chains draped on the floor thresholds -->
+  <g fill="none" stroke="#1b140e" stroke-width="5" stroke-linecap="round">
+    <path d="M196 294 Q224 316 206 334"/>
+    <path d="M444 294 Q416 316 436 336"/>
+  </g>
+  <g fill="none" stroke="#b88d42" stroke-width="2" stroke-dasharray="6 5">
+    <path d="M196 294 Q224 316 206 334"/>
+    <path d="M444 294 Q416 316 436 336"/>
+  </g>
+
+  <!-- Ground shadow under the triumphant hero -->
+  <ellipse cx="320" cy="306" rx="46" ry="9" fill="#120b06" opacity="0.72"/>
+
+  <!-- Heroic central silhouette holding the recovered relic high aloft -->
+  <g stroke="#0b0a09" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Radiant halo behind the hoisted relic -->
+    <circle cx="320" cy="126" r="68" fill="url(#ev-relic-glow)" stroke="none"/>
+    <!-- Billowing cloak catching warm golden rim light -->
+    <path d="M294 202 L262 292 L292 284 L306 300 L334 300 L348 284 L378 292 L346 202 Z" fill="#2c2119"/>
+    <path d="M294 202 L266 286 M346 202 L374 286" stroke="#f7d378" stroke-width="2.4" opacity="0.8"/>
+    <!-- Armored torso & shoulder pauldrons -->
+    <path d="M296 196 H344 L340 248 H300 Z" fill="#3a2c22"/>
+    <path d="M284 196 Q296 184 308 196 L304 210 H286 Z" fill="#8b6532"/>
+    <path d="M332 196 Q344 184 356 196 L354 210 H336 Z" fill="#8b6532"/>
+    <!-- Head & rim-lit hood/helm looking upward -->
+    <path d="M306 196 L308 174 Q320 164 332 174 L334 196 Z" fill="#221912"/>
+    <path d="M308 176 Q320 164 332 176" fill="none" stroke="#ffdf8a" stroke-width="2.5"/>
+    <!-- Both arms raised triumphantly upward -->
+    <path d="M290 198 L280 156 L304 134" fill="none" stroke="#3a2c22" stroke-width="14"/>
+    <path d="M290 198 L280 156 L304 134" fill="none" stroke="#0b0a09" stroke-width="2.4"/>
+    <path d="M350 198 L360 156 L336 134" fill="none" stroke="#3a2c22" stroke-width="14"/>
+    <path d="M350 198 L360 156 L336 134" fill="none" stroke="#0b0a09" stroke-width="2.4"/>
+    <circle cx="304" cy="134" r="6" fill="#a98347"/>
+    <circle cx="336" cy="134" r="6" fill="#a98347"/>
+
+    <!-- Hoisted recovered relic: gilded halo ring + glowing turquoise diamond core -->
+    <circle cx="320" cy="126" r="24" fill="none" stroke="#f7d378" stroke-width="4"/>
+    <path d="M320 96 L340 126 L320 156 L300 126 Z" fill="#5bc2b8" stroke="#0b0a09" stroke-width="2.4"/>
+    <path d="M320 106 L331 126 L320 146 L309 126 Z" fill="#d9fffb" stroke="none"/>
+  </g>
+
+  <!-- Crisp starburst gleams & rising golden embers -->
+  <g fill="#fff8d6">
+    <path d="M320 68 L323 84 L338 87 L323 90 L320 104 L317 90 L302 87 L317 84 Z"/>
+    <path d="M254 118 L256 126 L264 128 L256 130 L254 138 L252 130 L244 128 L252 126 Z" opacity="0.88"/>
+    <path d="M388 108 L390 116 L398 118 L390 120 L388 128 L386 120 L378 118 L386 116 Z" opacity="0.88"/>
+    <circle cx="218" cy="158" r="2.6" opacity="0.8"/>
+    <circle cx="236" cy="212" r="2.2" opacity="0.7"/>
+    <circle cx="404" cy="176" r="2.8" opacity="0.85"/>
+    <circle cx="426" cy="236" r="2.1" opacity="0.65"/>
+    <circle cx="176" cy="112" r="2.4" opacity="0.8"/>
+    <circle cx="468" cy="108" r="2.4" opacity="0.8"/>
+  </g>
+</svg>
