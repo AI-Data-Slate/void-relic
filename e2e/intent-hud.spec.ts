@@ -164,6 +164,9 @@ test.describe('desktop 1440x900', () => {
     await expect(first).toHaveClass(/targeted/);
     await page.keyboard.press('Shift+Tab');
     await expect(close).toBeFocused();
+    // The keyboard stop needs an outline even before another key refreshes the panel.
+    const outline = await close.evaluate((el) => getComputedStyle(el).outlineWidth);
+    expect(parseFloat(outline)).toBeGreaterThanOrEqual(2);
     await expect(first).toHaveClass(/targeted/);
     await page.keyboard.press('Shift+Tab');
     await expect(last).toHaveClass(/targeted/);

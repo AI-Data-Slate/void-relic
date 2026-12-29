@@ -313,6 +313,12 @@
   cursor: pointer;
 }
 
+/* Tab moves focus here explicitly; WebKit may not apply :focus-visible on that first stop. */
+.detail-close:focus {
+  outline: 0.2rem solid var(--bone);
+  outline-offset: 0.1rem;
+}
+
 .console {
   position: relative;
   z-index: 2;
