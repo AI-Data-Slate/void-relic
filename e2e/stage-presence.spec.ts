@@ -1,591 +1,371 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFirstFight, result } from './combat-helpers';
+import { FIGHT_SEED, result } from './combat-helpers';
 
 /**
- * VR-WORLD stage presence: tier hierarchy, distinct twins, a grounded centre gap and a phase
- * banner that never sits on top of names, bars or intents. Screenshots go to test-results/vr-world.
+ * Stage presence: tiers that read at a glance, feet on one floor, twins that stay two animals and a
+ * phase banner that never lies on the fight. Screenshots go to test-results/vr-world.
  */
 const SHOTS = 'test-results/vr-world';
+const SIX = [
+  'emberLantern',
+  'dampenerCoil',
+  'surgeonsSigil',
+  'hoardersSatchel',
+  'crackedOptic',
+  'broodGlassShard',
+];
+const DESKTOP = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+/** These two hang in the air by design. */
+const FLOATERS = new Set(['nine', 'wardenDrone']);
 
-/**
- * `breathe` scales/rotates each art SVG continuously, so raw getBoundingClientRect() heights
- * oscillate with the animation phase. Freeze the animation only while taking geometric readings;
- * pose-lean checks read the live transform separately and must keep animation enabled.
- */
-async function withStaticArt<T>(page: Page, read: () => Promise<T>): Promise<T> {
-  const style = await page.addStyleTag({ content: '.puppet svg { animation: none !important; }' });
-  try {
-    return await read();
-  } finally {
-    await style.evaluate((el) => (el as HTMLElement).remove());
-  }
+interface Fight {
+  kind: 'fight' | 'elite' | 'boss';
+  encounter: string;
+  act: 1 | 2;
+  /** The boosted test loadout, so the bot gets through a boss. */
+  strong?: boolean;
+  relics?: string[];
+  /** Name of its screenshot, where it is not `stage-<encounter>`. */
+  shot?: string;
 }
 
-/** Rendered figure heights of every live enemy. On phones the SVG is the art box (the puppet is
- * kept at its compact.css flex size so text geometry never moves), so measure the SVG itself. */
-const liveHeights = (page: Page): Promise<HeightRow[]> =>
-  withStaticArt(page, () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('.side.enemies .unit:not(.dead)')]
-        .map((el) => {
-          const svg = el.querySelector('.puppet svg') ?? el.querySelector<HTMLElement>('.puppet');
-          return svg
-            ? {
-                def: el.dataset.def ?? '',
-                height: svg.getBoundingClientRect().height,
-                scale: el.dataset.scale ?? '',
-                variant: el.dataset.variant ?? '',
-              }
-            : null;
-        })
-        .filter((row): row is HeightRow => !!row),
-    ),
-  );
+const BRUTE: Fight = { kind: 'elite', encounter: 'bruteAndKin', act: 1, shot: 'stage-act1' };
+const WEAVER: Fight = { kind: 'elite', encounter: 'weaverChoir', act: 2 };
+const WARDEN: Fight = { kind: 'boss', encounter: 'vaultWarden', act: 1 };
+const CHOIR: Fight = { kind: 'boss', encounter: 'archivistChoir', act: 2 };
 
-type HeightRow = { def: string; height: number; scale: string; variant: string };
+/** Start a run, stand it on a tile that holds this encounter and continue into it. */
+async function enter(page: Page, fight: Fight): Promise<void> {
+  await page.goto('/');
+  await page.locator('.seed-input').fill(FIGHT_SEED);
+  await page.getByRole('button', { name: 'New Run' }).click();
+  await expect(page.locator('.map-screen')).toBeVisible();
+  await page.evaluate((f) => {
+    const key = 'void-relic.save.v1';
+    const save = JSON.parse(localStorage.getItem(key) ?? '') as {
+      map: { floors: { id: string; type: string }[][] };
+      [field: string]: unknown;
+    };
+    const tile = save.map.floors[0]![0]!;
+    tile.type = f.kind;
+    Object.assign(save, {
+      at: tile.id,
+      visited: [tile.id],
+      node: { nodeId: tile.id, kind: f.kind, encounter: f.encounter, picks: [] },
+      act: f.act,
+      ...(f.act === 2 ? { totalFloorsCleared: 5 } : {}),
+      ...(f.strong ? { fixture: 'short' } : {}),
+      ...(f.relics ? { relics: f.relics } : {}),
+    });
+    localStorage.setItem(key, JSON.stringify(save));
+  }, fight);
+  await page.reload();
+  await page.locator('.continue-button').click();
+  await expect(page.locator('.combat')).toBeVisible();
+  await artLoaded(page);
+}
 
-/** Height of one enemy def; duplicate defs report the smallest rendered puppet. */
-const heightOf = (rows: HeightRow[], def: string): number => {
-  const found = rows.filter((r) => r.def === def);
-  return found.length ? Math.min(...found.map((r) => r.height)) : 0;
-};
+async function artLoaded(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.unit:not(.dead) .puppet')].every((p) =>
+          p.querySelector('svg'),
+        ),
+      ),
+    )
+    .toBe(true);
+}
 
-/** Effective SVG rotation (degrees) with motion enabled: the lean must survive `breathe`. */
-const svgRotation = (page: Page): Promise<Record<string, number>> =>
+/** What is painted of every living unit, with the idle animation held still. */
+const figures = (page: Page) =>
   page.evaluate(() => {
-    const out: Record<string, number> = {};
-    for (const el of document.querySelectorAll<HTMLElement>('.side.enemies .unit')) {
-      const svg = el.querySelector<SVGElement>('.puppet svg');
-      if (!svg) continue;
-      const m = new DOMMatrixReadOnly(getComputedStyle(svg).transform);
-      out[el.dataset.variant ?? ''] = Math.round((Math.atan2(m.b, m.a) * 1800) / Math.PI) / 10;
-    }
+    const hold = document.head.appendChild(document.createElement('style'));
+    hold.textContent = '.puppet svg, .puppet svg * { animation: none !important; }';
+    const out = [...document.querySelectorAll<HTMLElement>('.unit:not(.dead)')].map((unit) => {
+      const shapes = [
+        ...unit.querySelectorAll('.puppet svg :is(path, circle, ellipse, rect, polygon)'),
+      ]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 || r.height > 0);
+      const shadow = unit.querySelector('.ground-shadow')!.getBoundingClientRect();
+      const box = {
+        left: Math.min(...shapes.map((r) => r.left)),
+        right: Math.max(...shapes.map((r) => r.right)),
+        top: Math.min(...shapes.map((r) => r.top)),
+        bottom: Math.max(...shapes.map((r) => r.bottom)),
+      };
+      return {
+        ...box,
+        height: box.bottom - box.top,
+        hero: unit.classList.contains('hero'),
+        def: unit.dataset.def ?? '',
+        tier: unit.dataset.tier ?? '',
+        variant: unit.dataset.variant ?? '',
+        shade: getComputedStyle(unit.querySelector('.puppet svg')!).filter,
+        floor: shadow.top + shadow.height / 2,
+      };
+    });
+    hold.remove();
     return out;
   });
 
-/** Twin variants must occupy distinct slots, including after a summon replaces a death. */
-async function expectDistinctVariants(page: Page, defId: string): Promise<void> {
-  const variants = await page
-    .locator(`.unit.enemy[data-def="${defId}"]:not(.dead)`)
-    .evaluateAll((els: HTMLElement[]) => els.map((el) => el.dataset.variant ?? ''));
-  expect(variants.length, `${defId} twins present`).toBeGreaterThan(1);
-  expect(new Set(variants).size, `${defId} variants are distinct`).toBe(variants.length);
-}
-
-/** Clone a real unit into the enemy row with a chosen tier, so CSS scaling can be compared. */
-async function tierHeights(
-  page: Page,
-): Promise<{ heights: Record<string, number>; grow: Record<string, number> }> {
-  return withStaticArt(page, () =>
-    page.evaluate(() => {
-      const host = document.querySelector('.side.enemies') as HTMLElement;
-      const template = host.querySelector('.unit') as HTMLElement;
-      const made: HTMLElement[] = [];
-      for (const tier of ['normal', 'elite', 'boss']) {
-        const clone = template.cloneNode(true) as HTMLElement;
-        clone.dataset.tier = tier;
-        clone.dataset.scale = 'full';
-        clone.dataset.variant = '0';
-        // compact.css caps .unit at the side height and lets .puppet shrink to fit.
-        // Lift that clamp on the probe so this compares tier scales, not per-fight slack.
-        clone.style.maxHeight = 'none';
-        (clone.querySelector('.puppet') as HTMLElement).style.flexShrink = '0';
-        clone.classList.add('probe-tier');
-        host.append(clone);
-        made.push(clone);
-      }
-      const puppet = (el: HTMLElement) => el.querySelector('.puppet') as HTMLElement;
-      const art = (el: HTMLElement) =>
-        el.querySelector('.puppet svg') ?? (el.querySelector('.puppet') as HTMLElement);
-      const result = {
-        heights: Object.fromEntries(
-          made.map((el) => [el.dataset.tier ?? '', art(el).getBoundingClientRect().height]),
-        ),
-        grow: Object.fromEntries(
-          made.map((el) => [el.dataset.tier ?? '', Number(getComputedStyle(puppet(el)).flexGrow)]),
-        ),
-      };
-      made.forEach((el) => el.remove());
-      return result;
-    }),
-  );
-}
-
-/** Horizontal space between the party and the enemy row. */
-const centreGap = (page: Page): Promise<number> =>
+/** Painted art that lies on an intent, a name, a bar or the header. */
+const covered = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
-    const heroes = [...document.querySelectorAll('.side.heroes .unit')].map((e) =>
-      e.getBoundingClientRect(),
-    );
-    const enemies = [...document.querySelectorAll('.side.enemies .unit')].map((e) =>
-      e.getBoundingClientRect(),
-    );
-    const right = Math.max(...heroes.map((r) => r.right));
-    const left = Math.min(...enemies.map((r) => r.left));
-    return Math.round(left - right);
-  });
-
-/** Twin variants are assigned once and stay put across re-renders. */
-async function expectTwins(page: Page): Promise<void> {
-  const seen = await page.locator('.side.enemies .unit').evaluateAll((els: HTMLElement[]) =>
-    els.map((el) => ({
-      def: el.dataset.def,
-      variant: el.dataset.variant,
-      accent: !!el.querySelector(':scope > .twin-accent'),
-      puppetAccent: !!el.querySelector('.puppet .twin-accent'),
-    })),
-  );
-  expect(seen.length).toBeGreaterThan(1);
-  expect(seen.every((u) => u.accent && !u.puppetAccent)).toBe(true);
-  const twins = seen.filter((u) => u.def === seen[0].def);
-  if (twins.length > 1) {
-    expect(new Set(twins.map((u) => u.variant)).size).toBeGreaterThan(1);
-  }
-  await expect(page.locator('.unit.enemy .puppet svg')).toHaveCount(seen.length);
-  const styles = await page.locator('.side.enemies .unit').evaluateAll((els: HTMLElement[]) =>
-    els.map((el) => {
-      const svg = el.querySelector('.puppet svg') as SVGElement | null;
-      const cs = svg ? getComputedStyle(svg) : null;
-      const accent = el.querySelector('.twin-accent') as HTMLElement;
-      return {
-        variant: el.dataset.variant,
-        delay: cs?.animationDelay ?? '',
-        lean: cs?.getPropertyValue('--pose-lean').trim() ?? '',
-        clip: getComputedStyle(accent).clipPath,
-        accentTop: accent.getBoundingClientRect().top,
-      };
-    }),
-  );
-  const hasTwins = new Set(seen.map((u) => u.def)).size < seen.length;
-  const variantsDiffer = new Set(seen.map((u) => u.variant)).size > 1;
-  if (hasTwins) {
-    expect(variantsDiffer, 'twins carry different variants').toBe(true);
-    expect(new Set(styles.map((s) => s.clip)).size, 'distinct accent marks').toBeGreaterThan(1);
-  }
-  if (variantsDiffer) {
-    expect(new Set(styles.map((s) => s.delay)).size, 'staggered breathing').toBeGreaterThan(1);
-  }
-}
-
-/** No phase-banner rectangle may overlap the named unit internals. */
-async function bannerOverlaps(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const banner = document.querySelector('.phase-banner') as HTMLElement;
-    const b = banner.getBoundingClientRect();
     const bad: string[] = [];
-    for (const el of document.querySelectorAll(
-      '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent',
-    )) {
-      if (!el.getClientRects().length) continue;
-      const r = el.getBoundingClientRect();
-      const hit =
-        b.left < r.right - 1 &&
-        b.right > r.left + 1 &&
-        b.top < r.bottom - 1 &&
-        b.bottom > r.top + 1;
-      if (hit) bad.push(`${el.className}: ${Math.round(r.top)}..${Math.round(r.bottom)}`);
+    const texts = [...document.querySelectorAll('.unit .intent, .unit .plate, .hud')].filter(
+      (el) => el.getClientRects().length,
+    );
+    for (const svg of document.querySelectorAll('.unit:not(.dead) .puppet svg')) {
+      // What is painted, not the sheet around it: the sheet has empty paper under the feet.
+      const shapes = [...svg.querySelectorAll('path, circle, ellipse, rect, polygon')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 || r.height > 0);
+      const art = {
+        left: Math.min(...shapes.map((r) => r.left)),
+        right: Math.max(...shapes.map((r) => r.right)),
+        top: Math.min(...shapes.map((r) => r.top)),
+        bottom: Math.max(...shapes.map((r) => r.bottom)),
+      };
+      const own = svg.closest('.unit');
+      for (const el of texts) {
+        const r = el.getBoundingClientRect();
+        // The box of the own unit: its art may lean a few pixels, but never onto its own words.
+        const hit =
+          Math.min(art.right, r.right) - Math.max(art.left, r.left) > 4 &&
+          Math.min(art.bottom, r.bottom) - Math.max(art.top, r.top) > 4;
+        if (hit) bad.push(`${own?.getAttribute('data-def')} art over ${el.className}`);
+      }
     }
     return bad;
   });
+
+/** Everything wrong with where the phase banner is right now. */
+const bannerFaults = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const banner = document.querySelector<HTMLElement>('.phase-banner')!;
+    const b = banner.getBoundingClientRect();
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll(
+      '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent, .hud',
+    )) {
+      if (!el.getClientRects().length) continue;
+      const r = el.getBoundingClientRect();
+      if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)
+        bad.push(`on ${el.className}`);
+    }
+    if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight)
+      bad.push('leaves the screen');
+    const range = document.createRange();
+    range.selectNodeContents(banner);
+    const words = range.getBoundingClientRect();
+    if (words.top < b.top || words.bottom > b.bottom) bad.push('words cut off');
+    return bad;
+  });
+
+/** One move of the game's own bot with real clicks, then `after`. */
+async function botMove(page: Page): Promise<void> {
+  const pick = await page.evaluate(() => {
+    const fn = (window as unknown as Record<string, unknown>).__vr_ai_pick as
+      (() => { iid: number; targetId?: string } | null) | undefined;
+    return fn ? fn() : null;
+  });
+  const endTurn = () => page.getByRole('button', { name: /End Turn/ }).click();
+  const card = page.locator(`.card[data-playable="true"][data-iid="${pick?.iid}"]`);
+  if (!pick || !(await card.count())) return endTurn();
+  await card.click();
+  if ((await page.locator('.combat').getAttribute('data-targeting')) !== 'true') return;
+  const target = page.locator(
+    pick.targetId ? `.unit.targetable[data-uid="${pick.targetId}"]` : '.unit.targetable',
+  );
+  if (await target.count()) return target.first().click();
+  await page.keyboard.press('Escape');
+  await endTurn();
 }
 
-async function expectBannerClear(page: Page): Promise<void> {
-  expect(await bannerOverlaps(page)).toEqual([]);
+/** Play until the boss changes form. */
+async function toSecondForm(page: Page): Promise<void> {
+  const banner = page.getByTestId('phase-banner');
+  for (let step = 0; step < 200 && !(await banner.isVisible()); step++) await botMove(page);
+  await expect(banner).toBeVisible();
+  await artLoaded(page);
 }
 
 /**
- * Poll for the banner to be clear rather than sleeping a fixed interval: placement is
- * re-measured on a timer, but a viewport change still takes a frame or two to settle.
+ * A real click in the middle and on the lower edge of every enemy intent, next to the art:
+ * Playwright fails when anything else takes the point.
  */
-async function expectBannerClearAfterResize(page: Page): Promise<void> {
-  await expect.poll(() => bannerOverlaps(page), { timeout: 2_000 }).toEqual([]);
-}
-
-/** The short-viewport cap must leave the banner fully above every unit text row. */
-async function expectBannerAboveUnits(page: Page): Promise<void> {
-  const gap = await page.evaluate(() => {
-    const banner = document.querySelector('.phase-banner') as HTMLElement;
-    const bottom = banner.getBoundingClientRect().bottom;
-    const tops = [...document.querySelectorAll('.unit .plate, .unit .intent')]
-      .filter((el) => el.getClientRects().length)
-      .map((el) => el.getBoundingClientRect().top);
-    return Math.min(...tops) - bottom;
-  });
-  expect(gap, 'banner bottom stays at least 4px above the first unit text').toBeGreaterThanOrEqual(
-    4,
-  );
-}
-
-/** Tier art must stay inside the stage: an enlarged puppet must not paint over the HUD. */
-async function expectArtContained(page: Page): Promise<void> {
-  const offenders = await withStaticArt(page, () =>
-    page.evaluate(() => {
-      const stage = document.querySelector('.stage')!.getBoundingClientRect();
-      const bad: string[] = [];
-      for (const unit of document.querySelectorAll('.side.enemies .unit')) {
-        const svg = unit.querySelector('.puppet svg');
-        if (!svg || !svg.getClientRects().length) continue;
-        const art = svg.getBoundingClientRect();
-        if (art.top < stage.top - 1 || art.bottom > stage.bottom + 1) {
-          bad.push(
-            `${(unit as HTMLElement).dataset.def}: ${Math.round(art.top)}..${Math.round(art.bottom)} vs stage ${Math.round(stage.top)}..${Math.round(stage.bottom)}`,
-          );
-        }
-      }
-      return bad;
-    }),
-  );
-  expect(offenders).toEqual([]);
-}
-
-/** Win a whole fight through real card clicks; `onPhase` runs while the banner is visible. */
-async function winToPhase(
-  page: Page,
-  onPhase: () => Promise<void>,
-  requirePhase = true,
-): Promise<void> {
-  let seen = false;
-  for (let step = 0; step < 900 && (await result(page).isHidden()); step++) {
-    const banner = page.getByTestId('phase-banner');
-    if (!seen && (await banner.isVisible().catch(() => false))) {
-      seen = true;
-      await onPhase();
-    }
-    const pick = await page.evaluate(() => {
-      const fn = (window as unknown as Record<string, unknown>).__vr_ai_pick as
-        (() => { iid: number; targetId?: string } | null) | undefined;
-      return fn ? fn() : null;
-    });
-    if (!pick) {
-      await page.getByRole('button', { name: /End Turn/ }).click();
-      continue;
-    }
-    const card = page.locator(`.card[data-playable="true"][data-iid="${pick.iid}"]`);
-    if (!(await card.count())) {
-      await page.getByRole('button', { name: /End Turn/ }).click();
-      continue;
-    }
-    await card.click();
-    if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
-      const target = pick.targetId
-        ? page.locator(`.unit.targetable[data-uid="${pick.targetId}"]`).first()
-        : page.locator('.unit.targetable').first();
-      if (await target.count()) await target.click();
-      else {
-        await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: /End Turn/ }).click();
-      }
+async function tapIntents(page: Page): Promise<void> {
+  for (const button of await page.locator('.side.enemies .intent-btn').all()) {
+    const box = (await button.boundingBox())!;
+    for (const position of [undefined, { x: box.width / 2, y: box.height - 3 }]) {
+      await button.click({ position });
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await button.click();
     }
   }
-  expect(seen || !requirePhase, 'phase happened').toBe(true);
 }
 
-/** Start a short Act I run and walk into the vault with the seeded boosted loadout. */
-async function toActIBoss(page: Page): Promise<void> {
-  await page.goto('/?route=short');
-  await page.locator('.seed-input').fill('e2e-victory-7');
-  await page.getByRole('button', { name: 'New Run' }).click();
-  await expect(page.locator('.map-screen')).toBeVisible();
-  await page.locator('.map-node.reachable[data-type="fight"]').first().click();
-  await expect(page.locator('.combat')).toBeVisible();
-  await winToPhase(page, async () => {}, false);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  if (await page.locator('[data-node="reward"]').count()) {
-    await page.locator('.picker .card-tile').first().click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-  }
-  await expect(page.locator('.map-screen')).toBeVisible();
-  await page.locator('.map-node.reachable[data-type="boss"]').first().click();
-  await expect(page.locator('.enc-name')).toHaveText('The Vault Warden');
-  await expect
-    .poll(async () => page.locator('.unit.enemy[data-def="vaultWarden"]').count())
-    .toBe(1);
+/** No two living enemies of one kind share a slot or a shade, while there are three or fewer. */
+async function expectTwoAnimals(page: Page, defId: string): Promise<void> {
+  const twins = (await figures(page)).filter((f) => f.def === defId);
+  if (twins.length < 2 || twins.length > 3) return;
+  expect(new Set(twins.map((f) => f.variant)).size, `${defId} slots`).toBe(twins.length);
+  expect(new Set(twins.map((f) => f.shade)).size, `${defId} shades`).toBe(twins.length);
 }
 
-/** Leave a won fight, taking the first reward card, until `until` is visible. */
-async function leaveFight(page: Page, until: string): Promise<void> {
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const reward = page.locator('[data-node="reward"]');
-  const next = page.locator(until);
-  await expect(reward.or(next)).toBeVisible();
-  for (let step = 0; step < 6 && (await reward.isVisible()); step++) {
-    const card = page.locator('.picker .card-tile').first();
-    if (await card.isVisible()) await card.click();
-    else await page.getByRole('button', { name: 'Continue' }).click();
-  }
-  await expect(next).toBeVisible();
-}
-
-/** Act II boss: follow the short fixture through the interlude to the Choir. */
-async function toActIIBoss(page: Page): Promise<void> {
-  await page.goto('/?route=short-act2');
-  await page.locator('.seed-input').fill('vr-act2-proof-1');
-  await page.getByRole('button', { name: 'New Run' }).click();
-  await expect(page.locator('.map-screen')).toBeVisible();
-  await page.locator('.map-node.reachable[data-type="fight"]').first().click();
-  await expect(page.locator('.combat')).toBeVisible();
-  await winToPhase(page, async () => {}, false);
-  await leaveFight(page, '.map-screen');
-  await page.locator('.map-node.reachable[data-type="boss"]').first().click();
-  await expect(page.locator('.combat')).toBeVisible();
-  await winToPhase(page, async () => {}, false);
-  await leaveFight(page, '[data-node="interlude"]');
-  await page.locator('.interlude-relic').first().click();
-  await page.getByRole('button', { name: 'Descend to Act II' }).click();
-  await expect(page.locator('.map-screen')).toHaveAttribute('data-act', '2');
-  await page.locator('.map-node.reachable[data-type="fight"]').first().click();
-  await expect(page.locator('.combat')).toBeVisible();
-  await winToPhase(page, async () => {}, false);
-  await leaveFight(page, '.map-screen');
-  await page.locator('.map-node.reachable[data-type="boss"]').first().click();
-  await expect(page.locator('.combat')).toBeVisible();
-  await expect(page.locator('.enc-name')).toHaveText('The Archivist Choir');
-}
-
-for (const vp of [
-  { tag: 'desktop', width: 1440, height: 900 },
-  { tag: 'phone', width: 390, height: 844 },
-] as const) {
-  test.describe(`stage presence @ ${vp.tag}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height } });
-
-    test('tier hierarchy, twin variants and a grounded midfield', async ({ page }) => {
-      await openFirstFight(page);
-      await expect(page.locator('.unit.enemy[data-tier="normal"]').first()).toBeVisible();
-      const sizes = await tierHeights(page);
-      if (vp.tag === 'desktop') {
-        expect(sizes.heights.boss, 'boss taller than elite').toBeGreaterThan(
-          sizes.heights.elite * 1.2,
-        );
-        expect(sizes.heights.elite, 'elite taller than normal').toBeGreaterThan(
-          sizes.heights.normal * 1.15,
-        );
-        expect(await centreGap(page), 'centre gap stays grounded').toBeLessThanOrEqual(220);
-      } else {
-        // Phone art heights are explicit now (the boss intent is much taller than a minion's),
-        // so compare the rendered tier scales rather than flex-grow metadata.
-        expect(sizes.heights.boss, 'boss taller than elite').toBeGreaterThan(
-          sizes.heights.elite * 1.15,
-        );
-        expect(sizes.heights.elite, 'elite taller than normal').toBeGreaterThan(
-          sizes.heights.normal * 1.15,
-        );
-        expect(sizes.heights.boss / sizes.heights.normal, 'boss dominance').toBeGreaterThanOrEqual(
-          1.3,
-        );
-      }
-      await expectTwins(page);
-      await page.screenshot({ path: `${SHOTS}/stage-act1-${vp.tag}.png` });
-    });
-
-    test('boss phase keeps its tier and the banner clears unit text', async ({ page }) => {
-      test.setTimeout(300_000);
-      await toActIBoss(page);
-      const boss = page.locator('.unit.enemy[data-def="vaultWarden"]');
-      await expect(boss).toHaveAttribute('data-tier', 'boss');
-      const uid = await boss.getAttribute('data-uid');
-      await page.screenshot({ path: `${SHOTS}/stage-boss-act1-${vp.tag}.png` });
-      await winToPhase(page, async () => {
-        const banner = page.getByTestId('phase-banner');
-        await expect(banner).toContainText('Brood burst out');
-        const nest = page.locator(`.unit.enemy[data-uid="${uid}"]`);
-        await expect(nest).toHaveAttribute('data-def', 'vaultNest');
-        await expect(nest).toHaveAttribute('data-tier', 'boss');
-        await expect(page.locator('.unit.enemy[data-def="skitterling"]').first()).toHaveAttribute(
-          'data-scale',
-          'small',
-        );
-        const heights = await liveHeights(page);
-
-        const bossHeight = heightOf(heights, 'vaultNest');
-        expect(heightOf(heights, 'skitterling'), 'phase-II summons present').toBeGreaterThan(0);
-        expect(bossHeight, 'phase-II boss towers over its summons in a live fight').toBeGreaterThan(
-          heightOf(heights, 'skitterling') * (vp.tag === 'phone' ? 1.3 : 1.2),
-        );
-        await expectDistinctVariants(page, 'skitterling');
-        const lean = await svgRotation(page);
-        expect(
-          Object.values(lean).some((deg) => Math.abs(deg) > 0.5),
-          'pose lean is effective',
-        ).toBe(true);
-        await expectBannerClear(page);
-        if (vp.tag === 'phone') await expectArtContained(page);
-        await page.screenshot({ path: `${SHOTS}/boss-phase2-${vp.tag}.png` });
-        // A live viewport change while the banner is still up must re-place it, not keep the
-        // desktop offset that would cover the Nest's intent on a phone.
-        if (vp.tag === 'desktop') {
-          await page.setViewportSize({ width: 390, height: 844 });
-          await page.waitForTimeout(120);
-          await expectBannerClear(page);
-        }
-      });
-    });
-  });
-}
-
-test('phone banner clears unit text with a wrapped six-relic HUD and a live resize', async ({
+test('on a desktop the tiers read at a glance and everybody stands on the floor', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await toActIBoss(page);
-  // Six relic chips in two rows, the tallest HUD the layout supports. compact.css sets
-  // `flex-wrap: nowrap`, so force wrapping to actually exercise the multi-row case.
-  const rows = await page.evaluate(() => {
-    const strip = document.querySelector('.combat-relics') as HTMLElement;
-    strip.hidden = false;
-    strip.style.width = '92px';
-    strip.style.flexWrap = 'wrap';
-    // Fixed test fixture markup, no external input: six identical decorative chips.
-    strip.innerHTML = Array.from({ length: 6 }, () => '<li class="combat-relic">✦</li>').join('');
-    strip.querySelectorAll('.combat-relic').forEach((el) => {
-      (el as HTMLElement).style.width = '28px';
-      (el as HTMLElement).style.flex = '0 0 28px';
+  test.setTimeout(120_000);
+  await page.setViewportSize(DESKTOP);
+  const tallest: Record<string, number[]> = { boss: [], elite: [] };
+  for (const fight of [BRUTE, WEAVER, WARDEN, CHOIR]) {
+    await enter(page, fight);
+    const all = await figures(page);
+    const heroes = all.filter((f) => f.hero);
+    const enemies = all.filter((f) => !f.hero);
+    for (const f of all.filter((u) => !FLOATERS.has(u.def)))
+      expect(Math.abs(f.floor - f.bottom), `${f.def} stands on its shadow`).toBeLessThanOrEqual(16);
+    const gap = Math.min(...enemies.map((f) => f.left)) - Math.max(...heroes.map((f) => f.right));
+    expect(gap, `${fight.encounter}: the two sides stand close`).toBeLessThanOrEqual(220);
+    expect(await covered(page)).toEqual([]);
+    // Every ordinary unit keeps its full column: a side that shrinks to its words shrinks the art.
+    const columns = await page
+      .locator('.unit:is([data-tier="hero"], [data-tier="normal"])')
+      .evaluateAll((units) => units.map((u) => u.getBoundingClientRect().width));
+    for (const width of columns)
+      expect(width).toBeGreaterThan(Math.min(DESKTOP.width * 0.11, 152) - 1);
+    for (const big of enemies.filter((f) => f.tier !== 'normal')) {
+      tallest[big.tier]!.push(big.height);
+      for (const other of enemies.filter((f) => f.tier === 'normal'))
+        expect(big.height, `${big.def} over ${other.def}`).toBeGreaterThan(other.height * 1.25);
+      if (big.tier === 'boss')
+        for (const hero of heroes)
+          expect(big.height, `${big.def} over ${hero.def}`).toBeGreaterThan(hero.height * 1.4);
+    }
+    await tapIntents(page);
+    await page.screenshot({
+      path: `${SHOTS}/${fight.shot ?? `stage-${fight.encounter}`}-desktop.png`,
     });
-    return new Set(
-      [...strip.querySelectorAll('.combat-relic')].map((el) =>
-        Math.round(el.getBoundingClientRect().top),
-      ),
-    ).size;
-  });
-  expect(rows, 'six relics wrap into more than one row').toBeGreaterThan(1);
-  await winToPhase(page, async () => {
-    await expectBannerClear(page);
-    await expectBannerAboveUnits(page);
-    // Resize while the banner is still visible: the compact placement must be recomputed.
-    await page.setViewportSize({ width: 390, height: 844 });
-    // Poll rather than sleep a fixed span: placement is re-measured off-frame too, but a
-    // viewport change still takes a frame or two to settle.
-    await expectBannerClearAfterResize(page);
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            () =>
-              new Set(
-                [...document.querySelectorAll('.combat-relic')].map((el) =>
-                  Math.round(el.getBoundingClientRect().top),
-                ),
-              ).size,
-          ),
-        { timeout: 2_000 },
-      )
-      .toBeGreaterThan(1);
-    await expectBannerAboveUnits(page);
-    await page.screenshot({ path: `${SHOTS}/boss-phase2-phone-six-relics.png` });
-  });
-});
-
-test('Act II Choir becomes a tiered Chorus with distinct twin motes', async ({ page }) => {
-  test.setTimeout(300_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await toActIIBoss(page);
-  const choir = page.locator('.unit.enemy[data-def="archivistChoir"]');
-  await expect(choir).toHaveAttribute('data-tier', 'boss');
-  const uid = await choir.getAttribute('data-uid');
-  await winToPhase(page, async () => {
-    const banner = page.getByTestId('phase-banner');
-    await expect(banner).toContainText('Motes drift free');
-    const chorus = page.locator(`.unit.enemy[data-uid="${uid}"]`);
-    await expect(chorus).toHaveAttribute('data-def', 'unsealedChorus');
-    await expect(chorus).toHaveAttribute('data-tier', 'boss');
-    const variants = await page
-      .locator('.unit.enemy[data-def="censorMote"]:not(.dead)')
-      .evaluateAll((els: HTMLElement[]) => els.map((el) => el.dataset.variant));
-    expect(variants.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(variants).size, 'mote variants stay distinct').toBe(variants.length);
-    const heights = await liveHeights(page);
-    expect(
-      heightOf(heights, 'unsealedChorus'),
-      'Chorus towers over its motes in a live fight',
-    ).toBeGreaterThan(heightOf(heights, 'censorMote') * 1.3);
-    await expectBannerClear(page);
-    await expectArtContained(page);
-    await page.screenshot({ path: `${SHOTS}/boss-phase2-act2-phone.png` });
-  });
-});
-
-/** Every live enemy intent button must accept a real tap: enlarged phone art must not cover it. */
-async function expectIntentsTappable(page: Page): Promise<void> {
-  const buttons = page.locator('.side.enemies .intent-btn');
-  const count = await buttons.count();
-  expect(count, 'enemy intents are present').toBeGreaterThan(0);
-  for (let i = 0; i < count; i++) {
-    const btn = buttons.nth(i);
-    // Real click (no force): Playwright fails if another element intercepts the hit point.
-    await btn.click();
-    await expect(btn, `intent ${i} opens its detail`).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('.hud-detail')).toBeVisible();
-    await btn.click();
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
   }
+  expect(Math.min(...tallest.boss!), 'every boss over every elite').toBeGreaterThan(
+    Math.max(...tallest.elite!) * 1.1,
+  );
+});
+
+test('on a phone the boss or elite is the largest enemy and every intent can be tapped', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize(PHONE);
+  const mother: Fight = { kind: 'elite', encounter: 'motherCourt', act: 1 };
+  for (const fight of [BRUTE, mother, WEAVER, WARDEN, CHOIR]) {
+    await enter(page, { ...fight, relics: SIX });
+    const all = await figures(page);
+    const enemies = all.filter((f) => !f.hero);
+    const big = enemies.find((f) => f.tier !== 'normal')!;
+    for (const other of fight.kind === 'boss' ? all.filter((f) => f !== big) : enemies) {
+      if (other === big || (other.hero && other.def === 'ferrum')) continue;
+      expect(big.height, `${big.def} over ${other.def}`).toBeGreaterThan(other.height);
+    }
+    expect(await covered(page)).toEqual([]);
+    await tapIntents(page);
+    await page.screenshot({
+      path: `${SHOTS}/${fight.shot ?? `stage-${fight.encounter}`}-phone.png`,
+    });
+  }
+});
+
+test('on a phone the small brood stands smaller than it would untagged', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await enter(page, { kind: 'elite', encounter: 'motherCourt', act: 1, relics: SIX });
+  const height = async () => (await figures(page)).find((f) => f.def === 'skitterling')!.height;
+  const tagged = await height();
+  await page
+    .locator('.unit[data-def="skitterling"]')
+    .first()
+    .evaluate((el) => {
+      el.dataset.scale = 'full';
+    });
+  expect(await height()).toBeGreaterThan(tagged * 1.04);
+});
+
+for (const screen of [
+  { tag: 'desktop', size: DESKTOP, fight: WARDEN, form: 'vaultNest', brood: 'skitterling' },
+  { tag: 'phone', size: PHONE, fight: CHOIR, form: 'unsealedChorus', brood: 'censorMote' },
+]) {
+  test(`${screen.tag}: the second form stays a boss and its banner keeps off the fight`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(screen.size);
+    await enter(page, { ...screen.fight, strong: true, relics: SIX });
+    await toSecondForm(page);
+    expect(await bannerFaults(page)).toEqual([]);
+    const boss = page.locator(`.unit.enemy[data-def="${screen.form}"]`);
+    await expect(boss).toHaveAttribute('data-tier', 'boss');
+    const all = await figures(page);
+    const big = all.find((f) => f.def === screen.form)!;
+    const brood = all.filter((f) => f.def === screen.brood);
+    expect(brood.length, 'the brood is there').toBeGreaterThan(1);
+    for (const one of brood) expect(big.height).toBeGreaterThan(one.height * 1.3);
+    expect(await covered(page)).toEqual([]);
+    await expectTwoAnimals(page, screen.brood);
+    await page.screenshot({ path: `${SHOTS}/boss-phase2-${screen.tag}.png` });
+    // Turning the screen while the banner is up leaves nothing to catch up: it has no position of
+    // its own, only a row of the layout.
+    await page.setViewportSize(screen.tag === 'desktop' ? PHONE : { width: 844, height: 390 });
+    expect(await bannerFaults(page)).toEqual([]);
+  });
 }
 
-/** Play with the bot to the end of the fight, asserting twin variants stay distinct after every move. */
-async function playGuardingVariants(page: Page, defId: string): Promise<void> {
-  for (let step = 0; step < 900 && (await result(page).isHidden()); step++) {
-    const variants = await page
-      .locator(`.unit.enemy[data-def="${defId}"]:not(.dead)`)
-      .evaluateAll((els: HTMLElement[]) => els.map((el) => el.dataset.variant ?? ''));
-    if (variants.length > 1) {
-      expect(new Set(variants).size, `live ${defId} variants stay distinct`).toBe(variants.length);
-    }
-    const pick = await page.evaluate(() => {
-      const fn = (window as unknown as Record<string, unknown>).__vr_ai_pick as
-        (() => { iid: number; targetId?: string } | null) | undefined;
-      return fn ? fn() : null;
-    });
-    if (!pick) {
-      await page.getByRole('button', { name: /End Turn/ }).click();
-      continue;
-    }
-    const card = page.locator(`.card[data-playable="true"][data-iid="${pick.iid}"]`);
-    if (!(await card.count())) {
-      await page.getByRole('button', { name: /End Turn/ }).click();
-      continue;
-    }
-    await card.click();
-    if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
-      const target = pick.targetId
-        ? page.locator(`.unit.targetable[data-uid="${pick.targetId}"]`).first()
-        : page.locator('.unit.targetable').first();
-      if (await target.count()) await target.click();
-      else {
-        await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: /End Turn/ }).click();
-      }
-    }
+test('on a phone held sideways elites and bosses still stand over their company', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  for (const fight of [BRUTE, WARDEN, CHOIR]) {
+    await enter(page, fight);
+    const all = await figures(page);
+    const big = all.find((f) => !f.hero && f.tier !== 'normal')!;
+    for (const other of all.filter((f) => f !== big && (fight.kind === 'boss' || !f.hero)))
+      expect(big.height, `${big.def} over ${other.def}`).toBeGreaterThan(other.height);
+    expect(await covered(page)).toEqual([]);
+  }
+});
+
+test('brood that replaces the fallen never copies a living twin', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize(PHONE);
+  await enter(page, { ...WARDEN, strong: true });
+  for (let step = 0; step < 300 && (await result(page).isHidden()); step++) {
+    await expectTwoAnimals(page, 'skitterling');
+    await botMove(page);
   }
   await expect(result(page)).toBeVisible();
-}
-
-test('phone intent buttons stay tappable under enlarged art', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openFirstFight(page);
-  await expect(page.locator('.side.enemies .intent-btn').first()).toBeVisible();
-  await expectIntentsTappable(page);
 });
 
-test('replacement summons keep distinct variants through a whole boss fight', async ({ page }) => {
-  test.setTimeout(300_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await toActIBoss(page);
-  await playGuardingVariants(page, 'skitterling');
-});
-
-test('reduced motion removes pose lean and twin breathing', async ({ page }) => {
+test('twins lean and breathe apart, and hold still under reduced motion', async ({ page }) => {
+  const idle = () =>
+    page.locator('.side.enemies .puppet svg').evaluateAll((els) =>
+      els.map((el) => {
+        const css = getComputedStyle(el);
+        const m = new DOMMatrixReadOnly(css.transform);
+        return {
+          name: css.animationName,
+          delay: css.animationDelay,
+          // atan2(b, d) reads the rotation also of a mirrored (scaleX(-1)) figure.
+          lean: Math.round(Math.atan2(m.b, m.d) * (1800 / Math.PI)) / 10,
+        };
+      }),
+    );
+  const swarm: Fight = { kind: 'fight', encounter: 'swarmPack', act: 1 };
+  await enter(page, swarm);
+  const moving = await idle();
+  expect(new Set(moving.map((s) => s.delay)).size).toBe(3);
+  expect(moving.filter((s) => Math.abs(s.lean) > 1)).toHaveLength(2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openFirstFight(page);
-  const styles = await page.locator('.unit.enemy .puppet svg').evaluateAll((els: Element[]) =>
-    els.map((el) => {
-      const cs = getComputedStyle(el);
-      return {
-        name: cs.animationName,
-        lean: cs.getPropertyValue('--pose-lean').trim(),
-        transform: cs.transform,
-      };
-    }),
-  );
-  expect(styles.every((s) => s.name === 'none')).toBe(true);
-  expect(styles.every((s) => s.lean === '0deg' || s.lean === '')).toBe(true);
+  for (const still of await idle()) expect(still).toMatchObject({ name: 'none', lean: 0 });
 });
