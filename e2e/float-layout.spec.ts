@@ -69,18 +69,21 @@ const HARNESS = `
               at: performance.now(),
             });
     }).observe(document.body, { subtree: true, childList: true });
+    // A hit shakes the whole stage, and a new enemy bursts in: for those few frames boxes are drawn
+    // away from their places, so the frames say nothing about layout and are not sampled. Ask the
+    // animations, not the classes that start them: a class that is left on must not hide frames.
+    const displaced = () =>
+      Array.from(document.querySelectorAll('.combat .stage, .combat .unit')).some((e) =>
+        e.getAnimations().some((x) => x.animationName === 'shake' || x.animationName === 'burst-in'),
+      );
     // Sample after the frame's own callbacks (the app's re-placing watcher runs in a rAF too):
     // the timer runs once every rAF callback has returned, so what is measured is the state the
     // browser is about to paint, not a mid-frame state a later callback is about to fix.
     const sample = () => {
       if (!P.sampling) return;
       const floats = Array.from(document.querySelectorAll('.combat .float'));
-      // A hit beat shakes the whole stage: every box (labels and UI together) is displaced for
-      // those few frames, so they say nothing about layout and are not sampled.
-      const shaking =
-        (document.querySelector('.stage')?.classList.contains('shake') ?? false) ||
-        document.querySelector('.unit.arrives') !== null;
-      if (floats.length && !shaking) {
+      const shake = displaced();
+      if (floats.length && !shake) {
         const f = floats.map((e) => {
           const cs = getComputedStyle(e);
           const lineHeight = parseFloat(cs.lineHeight) || 16;
@@ -122,9 +125,7 @@ const HARNESS = `
           floats: f,
           ui,
           units,
-          shake:
-            (document.querySelector('.stage')?.classList.contains('shake') ?? false) ||
-            document.querySelector('.unit.arrives') !== null,
+          shake,
         });
       }
       setTimeout(frame, 0);
@@ -448,6 +449,140 @@ for (const width of [320, 390]) {
     await page.screenshot({ path: `test-results/float-layout/reduced-${width}.png` });
   });
 }
+
+/** This fight starts with two enemies, and a Burrower joins them on turn 2. */
+const JOIN_SEED = 'brood-5';
+
+/** End the turn in which the Burrower joins, and wait until it is on the stage. */
+async function letBurrowerJoin(page: Page): Promise<void> {
+  const enemies = page.locator('.side.enemies .unit');
+  const before = await enemies.count();
+  await page.locator('.end-turn').click();
+  await expect(enemies, 'somebody joined').toHaveCount(before + 1);
+}
+
+test('words keep clear of the UI when an enemy joins, and after that', async ({ page }) => {
+  await startFight(page, JOIN_SEED);
+  await startSampling(page);
+  await letBurrowerJoin(page);
+  await page.waitForTimeout(900);
+  for (let turn = 0; turn < 3 && !(await isOver(page)); turn++) {
+    for (let i = 0; i < 6 && !(await isOver(page)); i++) {
+      const card = page.locator('.card[data-playable="true"]').first();
+      if (!(await card.count())) break;
+      await playCard(page, card);
+      await page.waitForTimeout(140);
+    }
+    if (await isOver(page)) break;
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(420);
+  }
+  await page.waitForTimeout(400);
+  const probe = await stopSampling(page);
+  expect(probe.shown.length, 'many words floated').toBeGreaterThan(5);
+  expectClean(probe.frames, probe, 'with a new enemy');
+});
+
+/**
+ * Start a beat by its class, push a word that is up onto the name of its own figure, and count the
+ * frames until it is clear again (30 at most).
+ */
+const pushWord = (page: Page, on: string, beat: string): Promise<number> =>
+  page.evaluate(
+    ([on, beat]) => {
+      const box = document.querySelector(on);
+      const word = document.querySelector<HTMLElement>('.side.heroes .float');
+      const name = word?.closest('.unit')?.querySelector('.unit-name');
+      if (!box || !word || !name) throw new Error('no word is up');
+      const covers = (): boolean => {
+        const a = word.getBoundingClientRect();
+        const b = name.getBoundingClientRect();
+        return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      };
+      const from = word.getBoundingClientRect();
+      const to = name.getBoundingClientRect();
+      word.style.left = `${word.offsetLeft + to.left - from.left}px`;
+      word.style.top = `${word.offsetTop + to.top - from.top}px`;
+      if (!covers()) throw new Error('the word was not pushed onto the name');
+      box.classList.add(beat);
+      return new Promise<number>((done) => {
+        let frames = 0;
+        const look = (): void => {
+          frames++;
+          if (covers() && frames < 30) {
+            requestAnimationFrame(look);
+            return;
+          }
+          box.classList.remove(beat);
+          done(frames);
+        };
+        requestAnimationFrame(look);
+      });
+    },
+    [on, beat],
+  );
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`a covered name is free again at once, whatever the stage is doing (motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await startFight(page, JOIN_SEED);
+    await playCard(page, page.locator('.card[data-card="plateUp"]').first());
+    await expect(page.locator('.side.heroes .float').first()).toBeAttached();
+    const shake = await pushWord(page, '.combat .stage', 'shake');
+    const burst = await pushWord(page, '.side.enemies .unit', 'arrives');
+    expect(shake, 'frames while the stage shakes').toBeLessThanOrEqual(3);
+    expect(burst, 'frames while an enemy bursts in').toBeLessThanOrEqual(3);
+  });
+}
+
+/** Note the animation events of every burst-in, and hold up the first frame of a new enemy. */
+const watchBursts = (page: Page, holdUpMs: number): Promise<void> =>
+  page.evaluate((holdUpMs) => {
+    const seen: string[] = [];
+    (window as unknown as { __bursts: string[] }).__bursts = seen;
+    for (const type of ['animationstart', 'animationend', 'animationcancel'] as const)
+      document.addEventListener(type, (e) => {
+        if (e.animationName === 'burst-in') seen.push(type);
+      });
+    const joined = new MutationObserver(() => {
+      joined.disconnect();
+      const until = performance.now() + holdUpMs;
+      while (performance.now() < until);
+    });
+    joined.observe(document.querySelector('.side.enemies') as Element, { childList: true });
+  }, holdUpMs);
+
+const bursts = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __bursts: string[] }).__bursts);
+
+test('a new enemy bursts in to the end, even after a late first frame, and only once', async ({
+  page,
+}) => {
+  await startFight(page, JOIN_SEED);
+  await watchBursts(page, 250);
+  await letBurrowerJoin(page);
+  await expect.poll(() => bursts(page)).toEqual(['animationstart', 'animationend']);
+  await expect(page.locator('.unit.arrives')).toHaveCount(0);
+  // When somebody dies the others move up, and a box that is moved starts its animations anew.
+  await page.evaluate(() => {
+    const row = document.querySelector('.side.enemies') as Element;
+    row.append(...Array.from(row.children));
+  });
+  await page.waitForTimeout(300);
+  expect(await bursts(page), 'nobody bursts in again').toEqual(['animationstart', 'animationend']);
+});
+
+test('under reduced motion a new enemy is simply there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startFight(page, JOIN_SEED);
+  await watchBursts(page, 0);
+  await letBurrowerJoin(page);
+  expect(await page.locator('.unit.arrives').count(), 'nothing is marked').toBe(0);
+  await page.waitForTimeout(300);
+  expect(await bursts(page)).toEqual([]);
+});
 
 test('the float watcher stops its animation loop when the screen goes quiet', async ({ page }) => {
   await startFight(page);
