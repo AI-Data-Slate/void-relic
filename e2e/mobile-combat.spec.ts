@@ -52,7 +52,6 @@ async function swipe(
     await new Promise((r) => setTimeout(r, 12));
   }
   await send('touchEnd');
-  await new Promise((r) => setTimeout(r, 250));
 }
 
 async function swipeHand(page: Page, cdp: CDPSession, dir: 'left' | 'right'): Promise<void> {
@@ -62,7 +61,20 @@ async function swipeHand(page: Page, cdp: CDPSession, dir: 'left' | 'right'): Pr
   const half = Math.min(120, box.width / 2 - 20);
   const a = { x: mid + half, y };
   const b = { x: mid - half, y };
-  await (dir === 'left' ? swipe(cdp, a, b) : swipe(cdp, b, a));
+  // A fixed pause can expire while the hand is still snapping. Chromium consumes
+  // the following tap to stop a fling instead of selecting the card under it.
+  const settled = await page.locator('.hand').evaluateHandle((el, dir) => {
+    const edge = dir === 'left' ? el.scrollWidth - el.clientWidth : 0;
+    const state = { done: Math.abs(el.scrollLeft - edge) < 1 };
+    if (!state.done) el.addEventListener('scrollend', () => (state.done = true), { once: true });
+    return state;
+  }, dir);
+  try {
+    await (dir === 'left' ? swipe(cdp, a, b) : swipe(cdp, b, a));
+    await page.waitForFunction((s) => s.done, settled, { timeout: 3000 });
+  } finally {
+    await settled.dispose();
+  }
 }
 
 const handScroll = (page: Page) =>
@@ -113,10 +125,11 @@ async function expectLayoutInBounds(page: Page, vw: number, vh: number): Promise
     expect(b.b, `${b.s} bottom`).toBeLessThanOrEqual(vh + 0.5);
     expect(b.t, `${b.s} top`).toBeGreaterThanOrEqual(-0.5);
   }
+  const message = m.boxes.find((b) => b.s === '.status-line')!;
   for (const u of m.units) {
     expect(u.l, `unit ${u.id} left`).toBeGreaterThanOrEqual(-0.5);
     expect(u.r, `unit ${u.id} right`).toBeLessThanOrEqual(vw + 0.5);
-    expect(u.b, `unit ${u.id} bottom`).toBeLessThanOrEqual(vh + 0.5);
+    expect(u.b, `unit ${u.id} above the message`).toBeLessThanOrEqual(message.t + 0.5);
   }
   const end = m.boxes.find((b) => b.s === '.end-turn')!;
   expect(end.w).toBeGreaterThanOrEqual(44);

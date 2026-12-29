@@ -168,7 +168,17 @@
   border-radius: 0.2rem;
 }
 
+.combat-sign {
+  display: block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
 .b-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
   background: #33434d;
   border-color: #7f9bab;
 }
@@ -282,10 +292,6 @@
   border-radius: 0.8rem;
 }
 
-.chip i {
-  font-style: normal;
-}
-
 .chip .num {
   font-family: var(--font-display);
   font-size: 0.9rem;
@@ -327,6 +333,7 @@
 }
 
 .unit.targetable .puppet {
+  position: relative;
   filter: drop-shadow(0 0 0.5rem var(--torch));
 }
 
@@ -334,15 +341,15 @@
   border-color: var(--torch);
 }
 
-.unit.targeted::before {
-  content: '\25BC';
+.unit.targeted .puppet::before {
+  content: '';
   position: absolute;
-  top: -0.9rem;
-  left: 50%;
+  top: 0.1rem;
+  left: 0.7rem;
   transform: translateX(-50%);
-  font-size: 1.5rem;
-  color: var(--torch);
-  text-shadow: 0 0 0.5rem #000;
+  border-inline: 0.5rem solid transparent;
+  border-top: 0.65rem solid var(--torch);
+  pointer-events: none;
   animation: bounce 0.8s ease-in-out infinite alternate;
   z-index: 3;
 }

@@ -56,6 +56,7 @@ export function mountCombat(
         <div class="dread-bar"><div class="dread-fill"></div></div>
         <b class="dread-num"></b>
         <p class="dread-note"></p>
+        <p class="dread-brief">At ${DREAD_MAX} Dread, a hero gains an Affliction.</p>
       </div>
       <ul class="combat-relics" aria-label="Relics"></ul>
     </header>
@@ -135,6 +136,7 @@ export function mountCombat(
     dread.setAttribute('aria-valuenow', String(st.dread));
     q('.dread-fill').style.width = `${Math.min(100, (st.dread / DREAD_MAX) * 100)}%`;
     q('.dread-num').textContent = `${st.dread}/${DREAD_MAX}`;
+    q<HTMLElement>('.dread-label').dataset.state = dreadState(st.dread);
     q('.dread-note').textContent = dreadNote(st.dread);
     dread.setAttribute('aria-valuetext', `${st.dread} of ${DREAD_MAX}, ${dreadState(st.dread)}`);
     syncStage(refs, ctl);
