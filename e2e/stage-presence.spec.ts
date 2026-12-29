@@ -168,8 +168,8 @@ async function expectTwins(page: Page): Promise<void> {
 }
 
 /** No phase-banner rectangle may overlap the named unit internals. */
-async function expectBannerClear(page: Page): Promise<void> {
-  const overlaps = await page.evaluate(() => {
+async function bannerOverlaps(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
     const banner = document.querySelector('.phase-banner') as HTMLElement;
     const b = banner.getBoundingClientRect();
     const bad: string[] = [];
@@ -187,7 +187,18 @@ async function expectBannerClear(page: Page): Promise<void> {
     }
     return bad;
   });
-  expect(overlaps).toEqual([]);
+}
+
+async function expectBannerClear(page: Page): Promise<void> {
+  expect(await bannerOverlaps(page)).toEqual([]);
+}
+
+/**
+ * Poll for the banner to be clear rather than sleeping a fixed interval: placement is
+ * re-measured on a timer, but a viewport change still takes a frame or two to settle.
+ */
+async function expectBannerClearAfterResize(page: Page): Promise<void> {
+  await expect.poll(() => bannerOverlaps(page), { timeout: 2_000 }).toEqual([]);
 }
 
 /** The short-viewport cap must leave the banner fully above every unit text row. */
@@ -443,17 +454,23 @@ test('phone banner clears unit text with a wrapped six-relic HUD and a live resi
     await expectBannerAboveUnits(page);
     // Resize while the banner is still visible: the compact placement must be recomputed.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(120);
-    const phoneRows = await page.evaluate(
-      () =>
-        new Set(
-          [...document.querySelectorAll('.combat-relic')].map((el) =>
-            Math.round(el.getBoundingClientRect().top),
+    // Poll rather than sleep a fixed span: placement is re-measured off-frame too, but a
+    // viewport change still takes a frame or two to settle.
+    await expectBannerClearAfterResize(page);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              new Set(
+                [...document.querySelectorAll('.combat-relic')].map((el) =>
+                  Math.round(el.getBoundingClientRect().top),
+                ),
+              ).size,
           ),
-        ).size,
-    );
-    expect(phoneRows, 'the HUD is still wrapped at phone width').toBeGreaterThan(1);
-    await expectBannerClear(page);
+        { timeout: 2_000 },
+      )
+      .toBeGreaterThan(1);
     await expectBannerAboveUnits(page);
     await page.screenshot({ path: `${SHOTS}/boss-phase2-phone-six-relics.png` });
   });

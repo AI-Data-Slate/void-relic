@@ -74,6 +74,10 @@ export function playPhaseCinematic(root: HTMLElement, into: string, spawns = 0):
 
   // The viewport can change while the banner is still up (rotation, responsive devtools), and
   // the HUD can wrap when relics change. Keep clearing unit text for the whole visible window.
+  // ResizeObserver and the window resize event are both frame-driven and can lag behind a
+  // viewport change (measured: still carrying desktop geometry 120ms after a live resize), so
+  // also re-measure on a timer: cheap for a 1-2.6s banner, and it converges regardless of
+  // whether the compositor is producing frames.
   const reposition = (): void => {
     if (!banner.hidden) placeBanner(root, banner);
   };
@@ -82,10 +86,12 @@ export function playPhaseCinematic(root: HTMLElement, into: string, spawns = 0):
   const relics = root.querySelector('.combat-relics');
   if (relics) observer.observe(relics);
   window.addEventListener('resize', reposition);
+  const poll = window.setInterval(reposition, 80);
   window.setTimeout(() => {
     banner.hidden = true;
     banner.classList.remove('phase-show');
     observer.disconnect();
     window.removeEventListener('resize', reposition);
+    window.clearInterval(poll);
   }, hold);
 }
