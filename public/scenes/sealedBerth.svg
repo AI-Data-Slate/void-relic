@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Welded Bulkhead Berth Door</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="sb-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0a09"/>
+      <stop offset="0.6" stop-color="#1e1712"/>
+      <stop offset="1" stop-color="#0f0c0a"/>
+    </linearGradient>
+    <linearGradient id="sb-door" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4e4338"/>
+      <stop offset="0.55" stop-color="#332b24"/>
+      <stop offset="1" stop-color="#1c1713"/>
+    </linearGradient>
+    <radialGradient id="sb-lamp" cx="50%" cy="16%" r="55%">
+      <stop offset="0" stop-color="#e8a33d" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#8a452b" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#0b0a09" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#sb-wall)"/>
+  <rect width="640" height="360" fill="url(#sb-lamp)"/>
+
+  <!-- Heavy side corridor bulkhead ribs -->
+  <g stroke="#0b0a09" stroke-width="2.4">
+    <path d="M0 0 H152 V360 H0 Z M488 0 H640 V360 H488 Z" fill="#18120e"/>
+    <path d="M126 0 V360 M514 0 V360" stroke="#3b2f24" stroke-width="6"/>
+    <path d="M0 296 H640 V360 H0 Z" fill="#15110d"/>
+    <path d="M0 296 H640" stroke="#5a4632" stroke-width="2"/>
+  </g>
+
+  <!-- Overhead amber warning bulkhead lamp -->
+  <rect x="284" y="14" width="72" height="18" rx="4" fill="#2c241b" stroke="#0b0a09" stroke-width="2"/>
+  <rect x="294" y="18" width="52" height="10" rx="2" fill="#e8a33d"/>
+
+  <!-- Armored crew berth hatch frame -->
+  <g stroke="#0b0a09" stroke-width="3" stroke-linejoin="round">
+    <path d="M174 304 V88 Q174 44 218 44 H422 Q466 44 466 88 V304 Z" fill="#26201a"/>
+    <path d="M196 300 V98 Q196 66 228 66 H412 Q444 66 444 98 V300 Z" fill="url(#sb-door)"/>
+    <!-- Thick inner panel bevel -->
+    <path d="M214 282 V106 Q214 84 236 84 H404 Q426 84 426 106 V282 Z" fill="none" stroke="#18130f" stroke-width="3"/>
+    <!-- Narrow reinforced viewport slit (dark inside) -->
+    <rect x="278" y="106" width="84" height="22" rx="4" fill="#090706" stroke="#a98347" stroke-width="2.4"/>
+    <path d="M298 106 V128 M342 106 V128" stroke="#3b3228" stroke-width="2.6"/>
+  </g>
+
+  <!-- Heavy jagged weld seams sealing the door shut! -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left vertical weld bead -->
+    <path d="M196 98 L192 128 L200 162 L193 196 L199 234 L194 274 L198 298" fill="none" stroke="#140f0c" stroke-width="11"/>
+    <path d="M196 98 L192 128 L200 162 L193 196 L199 234 L194 274 L198 298" fill="none" stroke="#a98347" stroke-width="5"/>
+    <path d="M196 108 L194 140 L199 178 M196 224 L194 260" fill="none" stroke="#f0c86d" stroke-width="1.8" opacity="0.7"/>
+    <!-- Right vertical weld bead -->
+    <path d="M444 98 L448 134 L440 172 L447 210 L441 248 L446 290" fill="none" stroke="#140f0c" stroke-width="11"/>
+    <path d="M444 98 L448 134 L440 172 L447 210 L441 248 L446 290" fill="none" stroke="#a98347" stroke-width="5"/>
+    <!-- Diagonal welded steel cross-braces -->
+    <path d="M188 184 L452 146" fill="none" stroke="#0b0a09" stroke-width="14"/>
+    <path d="M188 184 L452 146" fill="none" stroke="#5b4d3e" stroke-width="9"/>
+    <path d="M188 184 L452 146" fill="none" stroke="#d8a24a" stroke-width="1.6" opacity="0.45"/>
+    <path d="M188 228 L452 264" fill="none" stroke="#0b0a09" stroke-width="14"/>
+    <path d="M188 228 L452 264" fill="none" stroke="#5b4d3e" stroke-width="9"/>
+    <!-- Bright red-amber hot weld rivets along crossbars -->
+    <circle cx="204" cy="182" r="4.5" fill="#e8a33d" stroke="#0b0a09" stroke-width="1.6"/>
+    <circle cx="436" cy="148" r="4.5" fill="#e8a33d" stroke="#0b0a09" stroke-width="1.6"/>
+    <circle cx="204" cy="230" r="4.5" fill="#e8a33d" stroke="#0b0a09" stroke-width="1.6"/>
+    <circle cx="436" cy="262" r="4.5" fill="#e8a33d" stroke="#0b0a09" stroke-width="1.6"/>
+  </g>
+
+  <!-- Central heavy brass locking wheel -->
+  <g transform="translate(320 202)" stroke="#0b0a09" stroke-width="2.6">
+    <circle cx="0" cy="0" r="34" fill="none" stroke="#0b0a09" stroke-width="11"/>
+    <circle cx="0" cy="0" r="34" fill="none" stroke="#a98347" stroke-width="6"/>
+    <path d="M0 -34 V34 M-34 0 H34" stroke="#8b6532" stroke-width="5"/>
+    <circle cx="0" cy="0" r="10" fill="#c89442"/>
+  </g>
+
+  <!-- Deep parallel claw / scratch gouges across the steel -->
+  <g fill="none" stroke="#0b0a09" stroke-width="4" stroke-linecap="round">
+    <path d="M232 238 L274 268 M244 234 L286 264 M256 230 L298 260"/>
+    <path d="M362 104 L394 128 M374 100 L406 124 M386 96 L418 120"/>
+  </g>
+  <g fill="none" stroke="#d8c7a4" stroke-width="1.6" stroke-linecap="round" opacity="0.65">
+    <path d="M233 237 L275 267 M245 233 L287 263 M257 229 L299 259"/>
+    <path d="M363 103 L395 127 M375 99 L407 123 M387 95 L419 119"/>
+  </g>
+
+  <!-- Stamped brass/parchment warning plaque bolted diagonally -->
+  <g transform="translate(260 154) rotate(-6)" stroke="#0b0a09" stroke-width="2.2">
+    <rect x="0" y="0" width="120" height="32" rx="2" fill="#d8c7a4"/>
+    <rect x="4" y="4" width="112" height="24" fill="none" stroke="#7e211c" stroke-width="1.8"/>
+    <path d="M16 14 H104 M24 21 H96" stroke="#7e211c" stroke-width="3"/>
+    <circle cx="7" cy="16" r="2" fill="#0b0a09"/>
+    <circle cx="113" cy="16" r="2" fill="#0b0a09"/>
+  </g>
+
+  <!-- Hazard chevron band on deck threshold -->
+  <g stroke="#0b0a09" stroke-width="2">
+    <rect x="174" y="294" width="292" height="14" fill="#a98347"/>
+    <path d="M196 294 L182 308 H200 L214 294 Z M234 294 L220 308 H238 L252 294 Z M272 294 L258 308 H276 L290 294 Z M310 294 L296 308 H314 L328 294 Z M348 294 L334 308 H352 L366 294 Z M386 294 L372 308 H390 L404 294 Z M424 294 L410 308 H428 L442 294 Z" fill="#171310"/>
+  </g>
+</svg>

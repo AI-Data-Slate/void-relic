@@ -8,6 +8,7 @@ import './ui/combat/stage-presence.css';
 import './ui/combat/compact.css';
 import './ui/map/map.css';
 import './ui/nodes/nodes.css';
+import './ui/nodes/places.css';
 import './ui/combat/card-art.css';
 import { GAME_DATA } from './data';
 import { FIXTURES } from './game/types';

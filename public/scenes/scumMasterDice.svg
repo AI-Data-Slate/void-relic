@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Loaded Bone Dice on an Ammo Box</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="smd-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#090807"/>
+      <stop offset="0.6" stop-color="#211811"/>
+      <stop offset="1" stop-color="#120d09"/>
+    </linearGradient>
+    <radialGradient id="smd-lamp" cx="52%" cy="56%" r="48%">
+      <stop offset="0" stop-color="#f5c96f" stop-opacity="0.72"/>
+      <stop offset="0.4" stop-color="#e8a33d" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#0b0908" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="smd-box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5d4c34"/>
+      <stop offset="1" stop-color="#292017"/>
+    </linearGradient>
+    <linearGradient id="smd-bone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0e4c8"/>
+      <stop offset="1" stop-color="#b9a37e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background corridor & hanging lamp cord -->
+  <rect width="640" height="360" fill="url(#smd-bg)"/>
+  <path d="M0 78 H640 M0 112 H640" stroke="#18120e" stroke-width="10"/>
+  <path d="M320 0 V68" stroke="#2c2219" stroke-width="4"/>
+  <!-- Low shaded brass lamp -->
+  <path d="M276 86 L320 56 L364 86 Z" fill="#8b6532" stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round"/>
+  <ellipse cx="320" cy="86" rx="44" ry="8" fill="#f7d378" stroke="#0b0a09" stroke-width="2"/>
+  <path d="M276 86 L110 360 H530 L364 86 Z" fill="url(#smd-lamp)"/>
+
+  <!-- Scum Master leaning behind the table -->
+  <g stroke="#0b0a09" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M180 232 L198 158 Q254 128 320 126 Q386 128 442 158 L460 232 Z" fill="#2d1c14"/>
+    <path d="M250 132 L320 198 L390 132" fill="#1e130e"/>
+    <path d="M242 132 L226 102 Q320 84 414 102 L396 136 L320 156 Z" fill="#3a2319"/>
+    <!-- Hood & face -->
+    <path d="M266 122 Q272 68 320 66 Q368 68 374 122 L346 144 L294 144 Z" fill="#251610"/>
+    <path d="M286 102 Q320 86 354 102 L352 134 Q320 152 288 134 Z" fill="#d3c09d"/>
+    <!-- Brass goggles -->
+    <circle cx="303" cy="94" r="9" fill="#a98347"/>
+    <circle cx="303" cy="94" r="5.5" fill="#2c3d3a"/>
+    <circle cx="337" cy="94" r="9" fill="#a98347"/>
+    <circle cx="337" cy="94" r="5.5" fill="#2c3d3a"/>
+    <!-- Glinting eyes and broad smirk -->
+    <path d="M294 114 L310 116 M330 116 L346 114" stroke="#0b0a09" stroke-width="2.6"/>
+    <circle cx="304" cy="117" r="2" fill="#e8a33d" stroke="none"/>
+    <circle cx="336" cy="117" r="2" fill="#e8a33d" stroke="none"/>
+    <path d="M298 130 Q320 144 344 128 Q320 134 298 130 Z" fill="#0b0a09"/>
+    <path d="M306 132 L308 137 M315 134 L316 139 M325 134 L325 139 M334 132 L333 137" stroke="#f0e2bf" stroke-width="2"/>
+  </g>
+
+  <!-- Upturned ammo box table -->
+  <g stroke="#0b0a09" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M74 236 L146 202 H494 L566 236 L546 350 H94 Z" fill="url(#smd-box)"/>
+    <!-- Top flat surface -->
+    <path d="M74 236 L146 202 H494 L566 236 Z" fill="#6f5a3e"/>
+    <path d="M96 232 L154 209 H486 L544 232 Z" fill="#463726" stroke="#a98347" stroke-width="1.4" opacity="0.6"/>
+    <!-- Ammo box front lip and clasp -->
+    <rect x="74" y="236" width="492" height="22" fill="#3b2f21"/>
+    <rect x="292" y="234" width="56" height="44" fill="#8b6532"/>
+    <rect x="306" y="248" width="28" height="20" fill="#2b2117"/>
+    <!-- Stenciled corner markings -->
+    <path d="M126 286 H224 M126 300 H198 M430 286 H512 M450 300 H512" stroke="#d8c7a4" stroke-width="2" opacity="0.35"/>
+    <circle cx="102" cy="247" r="2.6" fill="#c89442"/>
+    <circle cx="538" cy="247" r="2.6" fill="#c89442"/>
+  </g>
+
+  <!-- Leather dice cup tipped across table -->
+  <g stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M150 184 L208 164 L224 222 L166 236 Z" fill="#4f3321"/>
+    <ellipse cx="216" cy="193" rx="12" ry="30" transform="rotate(-14 216 193)" fill="#18110c" stroke="#a98347" stroke-width="2.4"/>
+    <path d="M168 180 L182 230 M188 172 L202 224" stroke="#2c1b12" stroke-width="1.5"/>
+    <!-- Gloved hand releasing cup -->
+    <path d="M122 162 L176 168 L188 190 L166 202 L144 190 Z" fill="#221915"/>
+    <circle cx="174" cy="186" r="3" fill="#c89442"/>
+  </g>
+
+  <!-- Motion streaks behind tumbling bone dice -->
+  <g stroke="#f5cf76" stroke-width="2" stroke-linecap="round" opacity="0.6">
+    <path d="M236 186 Q262 174 282 184"/>
+    <path d="M234 204 Q256 198 274 206"/>
+    <path d="M244 220 Q276 218 296 226"/>
+  </g>
+
+  <!-- Three large readable bone dice (hero focal objects) -->
+  <!-- Die 1 (mid-air tilt) -->
+  <g transform="translate(274 166) rotate(-18)" stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0 10 L18 0 L38 8 L38 30 L20 40 L0 32 Z" fill="url(#smd-bone)"/>
+    <path d="M0 10 L20 18 L38 8 M20 18 V40" fill="none" stroke="#6b563c" stroke-width="1.6"/>
+    <circle cx="19" cy="9" r="2.2" fill="#0b0a09"/>
+    <circle cx="7" cy="18" r="2.1" fill="#0b0a09"/>
+    <circle cx="13" cy="27" r="2.1" fill="#0b0a09"/>
+    <circle cx="29" cy="24" r="2.1" fill="#7e211c"/>
+  </g>
+  <!-- Die 2 (landed center) -->
+  <g transform="translate(324 192)" stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0 12 L22 0 L46 10 L46 34 L24 46 L0 36 Z" fill="url(#smd-bone)"/>
+    <path d="M0 12 L24 22 L46 10 M24 22 V46" fill="none" stroke="#6b563c" stroke-width="1.6"/>
+    <circle cx="16" cy="11" r="2.2" fill="#0b0a09"/>
+    <circle cx="30" cy="11" r="2.2" fill="#0b0a09"/>
+    <circle cx="8" cy="24" r="2.2" fill="#0b0a09"/>
+    <circle cx="16" cy="34" r="2.2" fill="#0b0a09"/>
+    <circle cx="35" cy="28" r="2.6" fill="#7e211c"/>
+  </g>
+  <!-- Die 3 (foreground brass-weighted edge) -->
+  <g transform="translate(382 180) rotate(22)" stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0 10 L16 0 L34 8 L34 26 L18 36 L0 28 Z" fill="url(#smd-bone)"/>
+    <path d="M0 10 L18 18 L34 8 M18 18 V36" fill="none" stroke="#6b563c" stroke-width="1.6"/>
+    <circle cx="17" cy="9" r="2" fill="#0b0a09"/>
+    <circle cx="6" cy="20" r="2" fill="#0b0a09"/>
+    <circle cx="25" cy="22" r="2" fill="#0b0a09"/>
+    <circle cx="27" cy="16" r="2" fill="#0b0a09"/>
+  </g>
+
+  <!-- Stacks of scrap coins & hidden pocketknife glint -->
+  <g stroke="#0b0a09" stroke-width="2">
+    <ellipse cx="458" cy="222" rx="18" ry="6" fill="#a98347"/>
+    <ellipse cx="458" cy="214" rx="18" ry="6" fill="#d9a94e"/>
+    <ellipse cx="484" cy="226" rx="14" ry="5" fill="#8b6532"/>
+    <ellipse cx="484" cy="220" rx="14" ry="5" fill="#d9a94e"/>
+    <ellipse cx="484" cy="214" rx="14" ry="5" fill="#f0c86d"/>
+  </g>
+
+  <!-- Right gloved hand tapping table edge -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M472 194 L444 210 L432 222 L456 226 L486 212 Z" fill="#221915"/>
+    <circle cx="446" cy="214" r="3.2" fill="#c89442"/>
+  </g>
+</svg>

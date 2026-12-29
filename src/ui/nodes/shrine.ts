@@ -9,7 +9,7 @@ import { pickerView } from './picker';
 export function shrineScreen(j: Journey, data: GameData, act: Act): HTMLElement {
   const node = j.node;
   if (!node) throw new Error('shrineScreen: no active shrine');
-  const { root, panel } = nodeFrame(j, data, 'shrine', 'Shrine');
+  const { root, panel } = nodeFrame(j, data, 'shrine', 'Shrine', 'shrine');
   panel.append(
     h(
       'p',

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Split Containment Casket with Floating Pages</title>
+  <desc>Original hand-authored ink illustration for Void Relic Act II.</desc>
+  <defs>
+    <linearGradient id="cr-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#040a0a"/>
+      <stop offset="0.55" stop-color="#0d1e1e"/>
+      <stop offset="1" stop-color="#071211"/>
+    </linearGradient>
+    <radialGradient id="cr-rift" cx="50%" cy="50%" r="48%">
+      <stop offset="0" stop-color="#baf7ef" stop-opacity="0.9"/>
+      <stop offset="0.28" stop-color="#5bc2b8" stop-opacity="0.65"/>
+      <stop offset="0.65" stop-color="#295a55" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#040a0a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cr-stone" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3a4345"/>
+      <stop offset="0.6" stop-color="#262c2e"/>
+      <stop offset="1" stop-color="#171b1c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#cr-bg)"/>
+  <!-- Recessed ossuary arch behind casket -->
+  <path d="M120 300 V130 Q120 18 320 14 Q520 18 520 130 V300" fill="#071313" stroke="#295a55" stroke-width="5"/>
+  <path d="M168 300 V142 Q168 58 320 52 Q472 58 472 142 V300" fill="#0a1a19" stroke="#1c3d3a" stroke-width="3"/>
+  <!-- Vertical archive shelf silhouettes flanking -->
+  <path d="M36 60 H98 V298 H36 Z M542 60 H604 V298 H542 Z" fill="#091514" stroke="#1c3b38" stroke-width="2"/>
+  <path d="M46 110 H88 M46 164 H88 M46 218 H88 M552 110 H594 M552 164 H594 M552 218 H594" stroke="#295a55" stroke-width="3"/>
+
+  <!-- Deck floor -->
+  <path d="M0 294 H640 V360 H0 Z" fill="#0a1716"/>
+  <path d="M0 294 H640" stroke="#5bc2b8" stroke-width="2" opacity="0.4"/>
+
+  <!-- Blinding cold verdigris glow pouring through the seam -->
+  <ellipse cx="320" cy="176" rx="220" ry="165" fill="url(#cr-rift)"/>
+  <!-- Diagonal light shafts -->
+  <path d="M312 108 L150 288 L206 300 L318 140 Z M328 118 L480 286 L422 300 L322 148 Z" fill="#7be0d4" opacity="0.14"/>
+
+  <!-- Stone plinth -->
+  <path d="M188 286 H452 L476 318 H164 Z" fill="#1e2426" stroke="#040808" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M198 296 H442" stroke="#6fa89d" stroke-width="2"/>
+
+  <!-- Left half of the split containment casket -->
+  <g stroke="#040808" stroke-width="2.8" stroke-linejoin="round">
+    <path d="M214 286 L220 96 L282 54 L314 58 L302 112 L316 146 L296 188 L314 226 L300 286 Z" fill="url(#cr-stone)"/>
+    <!-- Brass/verdigris band straps -->
+    <path d="M218 134 H308 M216 202 H302 M214 256 H306" stroke="#6fa89d" stroke-width="6"/>
+    <path d="M218 134 H308 M216 202 H302 M214 256 H306" stroke="#040808" stroke-width="1.4"/>
+    <!-- Bright inner glowing crack lip -->
+    <path d="M314 58 L302 112 L316 146 L296 188 L314 226 L300 286" fill="none" stroke="#c7fff7" stroke-width="3.5"/>
+  </g>
+
+  <!-- Right half of the split containment casket (shifted & canted outward) -->
+  <g transform="translate(14 4) rotate(3 380 280)" stroke="#040808" stroke-width="2.8" stroke-linejoin="round">
+    <path d="M334 56 L360 54 L420 96 L426 286 L326 286 L342 224 L322 186 L340 146 L326 110 Z" fill="url(#cr-stone)"/>
+    <path d="M332 134 H422 M334 202 H424 M328 256 H426" stroke="#a98347" stroke-width="5.5"/>
+    <path d="M332 134 H422 M334 202 H424 M328 256 H426" stroke="#040808" stroke-width="1.4"/>
+    <path d="M334 56 L326 110 L340 146 L322 186 L342 224 L326 286" fill="none" stroke="#c7fff7" stroke-width="3.5"/>
+    <!-- Recessed reliquary eye sigil -->
+    <circle cx="380" cy="168" r="14" fill="#142b29" stroke="#6fa89d" stroke-width="2.4"/>
+    <circle cx="380" cy="168" r="5" fill="#5bc2b8"/>
+  </g>
+
+  <!-- Central bright seam core -->
+  <path d="M322 68 L314 114 L328 148 L308 188 L328 228 L314 282" fill="none" stroke="#ebfffc" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Loose parchment manuscript pages drifting out of the glowing rift -->
+  <g stroke="#0b0a09" stroke-width="2" stroke-linejoin="round">
+    <g transform="translate(232 96) rotate(-22)">
+      <path d="M0 0 Q18 -6 36 0 V46 Q18 40 0 46 Z" fill="#e7ddc8"/>
+      <path d="M6 12 H30 M6 22 H26 M6 32 H28" stroke="#295a55" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(362 72) rotate(18)">
+      <path d="M0 0 Q20 6 40 0 V50 Q20 56 0 50 Z" fill="#d8c7a4"/>
+      <path d="M7 12 H33 M7 22 H28 M7 32 H31" stroke="#295a55" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(454 146) rotate(32)">
+      <path d="M0 0 Q16 -5 32 0 V42 Q16 38 0 42 Z" fill="#e7ddc8"/>
+      <path d="M6 12 H26 M6 22 H22" stroke="#295a55" stroke-width="1.6"/>
+    </g>
+    <g transform="translate(154 198) rotate(-28)">
+      <path d="M0 0 Q16 6 32 0 V40 Q16 46 0 40 Z" fill="#d8c7a4"/>
+      <path d="M6 12 H26 M6 22 H22" stroke="#295a55" stroke-width="1.6"/>
+    </g>
+    <!-- Fallen page on floor -->
+    <g transform="translate(236 292) rotate(6)">
+      <path d="M0 6 L34 0 L48 16 L14 22 Z" fill="#d8c7a4"/>
+      <path d="M10 10 L32 6 M14 15 L36 11" stroke="#295a55" stroke-width="1.4"/>
+    </g>
+  </g>
+
+  <!-- Floating pale teal specks -->
+  <g fill="#c2fff6" opacity="0.82">
+    <circle cx="318" cy="92" r="2.2"/>
+    <circle cx="292" cy="148" r="1.8"/>
+    <circle cx="348" cy="172" r="2"/>
+    <circle cx="274" cy="218" r="1.5"/>
+    <circle cx="390" cy="116" r="1.6"/>
+  </g>
+</svg>

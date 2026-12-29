@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Mechanical Repair Cradle</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="mc-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0908"/>
+      <stop offset="0.58" stop-color="#221911"/>
+      <stop offset="1" stop-color="#130f0b"/>
+    </linearGradient>
+    <radialGradient id="mc-light" cx="50%" cy="40%" r="48%">
+      <stop offset="0" stop-color="#f7d378" stop-opacity="0.62"/>
+      <stop offset="0.45" stop-color="#e8a33d" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#0b0a09" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mc-steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d5244"/>
+      <stop offset="0.5" stop-color="#3c342b"/>
+      <stop offset="1" stop-color="#231e19"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#mc-bg)"/>
+  <!-- Workshop wall beams & tool pegboard silhouettes -->
+  <path d="M60 0 V284 M580 0 V284 M0 112 H640" stroke="#16110c" stroke-width="14"/>
+  <rect x="86" y="138" width="96" height="90" fill="#1b1510" stroke="#3b2f23" stroke-width="2.5"/>
+  <path d="M104 152 V210 M126 152 V198 M148 152 V216 M168 152 V190" stroke="#4f4031" stroke-width="5" stroke-linecap="round"/>
+  <!-- Overhead gantry lamp casting warm cone -->
+  <path d="M320 0 V26" stroke="#2c241b" stroke-width="5"/>
+  <path d="M254 44 L320 20 L386 44 Z" fill="#8b6532" stroke="#0b0a09" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M256 44 L100 320 H540 L384 44 Z" fill="url(#mc-light)"/>
+
+  <!-- Floor plating -->
+  <path d="M0 284 H640 V360 H0 Z" fill="#171310"/>
+  <path d="M0 284 H640" stroke="#6f5335" stroke-width="2.2" opacity="0.6"/>
+  <!-- Hazard base bolts -->
+  <g stroke="#0b0a09" stroke-width="2.4">
+    <path d="M142 292 H498 L524 316 H116 Z" fill="#2c251d"/>
+    <rect x="142" y="274" width="356" height="18" fill="#a98347"/>
+    <path d="M170 274 L156 292 H178 L192 274 Z M218 274 L204 292 H226 L240 274 Z M266 274 L252 292 H274 L288 274 Z M314 274 L300 292 H322 L336 274 Z M362 274 L348 292 H370 L384 274 Z M410 274 L396 292 H418 L432 274 Z M458 274 L444 292 H466 L480 274 Z" fill="#191410"/>
+  </g>
+
+  <!-- Central vertical gantry frame & chest harness cradle -->
+  <g stroke="#0b0a09" stroke-width="2.8" stroke-linejoin="round">
+    <!-- Left & right structural pillars -->
+    <path d="M196 274 L208 82 H234 L224 274 Z" fill="url(#mc-steel)"/>
+    <path d="M444 274 L432 82 H406 L416 274 Z" fill="url(#mc-steel)"/>
+    <!-- Top arch crossbar -->
+    <path d="M188 82 Q320 48 452 82 L448 106 Q320 76 192 106 Z" fill="#4f4337"/>
+    <!-- Central padded maintenance cradle seat/backplate -->
+    <path d="M276 262 L268 128 H372 L364 262 Z" fill="#2c2620"/>
+    <path d="M292 140 H348 V210 H292 Z" fill="#473a2c"/>
+    <path d="M286 218 H354 V252 H286 Z" fill="#3a2f25"/>
+    <!-- Brass restraining caliper clamps -->
+    <path d="M244 156 H292 L298 172 H244 Z M396 156 H348 L342 172 H396 Z" fill="#a98347"/>
+    <path d="M250 206 H294 V222 H250 Z M390 206 H346 V222 H390 Z" fill="#8b6532"/>
+    <!-- Central diagnostic brass dial -->
+    <circle cx="320" cy="174" r="18" fill="#1d2420" stroke="#c89442" stroke-width="3"/>
+    <path d="M320 174 L331 164" stroke="#e8a33d" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="320" cy="174" r="3" fill="#d8c7a4"/>
+    <!-- Footrest stirrups -->
+    <rect x="262" y="258" width="116" height="16" rx="3" fill="#3b3228"/>
+  </g>
+
+  <!-- Articulated robotic welding arm (left) -->
+  <g stroke="#0b0a09" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="212" cy="134" r="14" fill="#a98347"/>
+    <path d="M204 128 L152 174 L164 188 L216 144 Z" fill="#4d4338"/>
+    <circle cx="158" cy="180" r="10" fill="#8b6532"/>
+    <path d="M160 186 L232 214 L238 200 L166 172 Z" fill="#5e5143"/>
+    <!-- Welding torch tip & bright spark burst -->
+    <path d="M234 206 L252 212 L248 220 L230 214 Z" fill="#231d18"/>
+    <g stroke="#f7d378" stroke-width="2">
+      <path d="M254 214 L268 202 M256 218 L274 220 M252 222 L264 234 M248 210 L256 196"/>
+    </g>
+    <circle cx="254" cy="216" r="5" fill="#fff5cf" stroke="none"/>
+  </g>
+
+  <!-- Articulated wrench/gauge arm (right) -->
+  <g stroke="#0b0a09" stroke-width="2.5" stroke-linejoin="round">
+    <circle cx="428" cy="128" r="14" fill="#a98347"/>
+    <path d="M420 124 L478 158 L470 174 L412 140 Z" fill="#4d4338"/>
+    <circle cx="474" cy="166" r="10" fill="#8b6532"/>
+    <path d="M472 172 L408 196 L402 182 L466 158 Z" fill="#5e5143"/>
+    <path d="M402 180 L386 176 L382 192 L400 198 Z" fill="#a98347"/>
+  </g>
+
+  <!-- Paint-flaked warning placard on side pillar -->
+  <g transform="translate(468 208) rotate(3)" stroke="#0b0a09" stroke-width="2">
+    <rect x="0" y="0" width="76" height="54" rx="2" fill="#d8c7a4"/>
+    <path d="M10 14 H66 M10 26 H58 M10 38 H62" stroke="#7e211c" stroke-width="2.5"/>
+    <circle cx="38" cy="8" r="2.2" fill="#0b0a09"/>
+  </g>
+
+  <!-- Hydraulic oil pan on deck -->
+  <path d="M266 300 H374 L366 314 H274 Z" fill="#18130f" stroke="#5b4d3e" stroke-width="2"/>
+  <ellipse cx="320" cy="300" rx="46" ry="5" fill="#3a2a16" stroke="#0b0a09" stroke-width="1.5"/>
+</svg>

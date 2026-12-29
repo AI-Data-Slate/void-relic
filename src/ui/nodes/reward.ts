@@ -8,7 +8,7 @@ import { pickerView } from './picker';
 export function rewardScreen(j: Journey, data: GameData, act: Act): HTMLElement {
   const node = j.node;
   if (!node?.reward) throw new Error('rewardScreen: no reward');
-  const { root, panel } = nodeFrame(j, data, 'reward', 'Salvage');
+  const { root, panel } = nodeFrame(j, data, 'reward', 'Salvage', 'reward');
   const relic = data.relics.find((r) => r.id === node.reward?.relic);
   panel.append(
     h(

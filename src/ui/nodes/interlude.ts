@@ -9,7 +9,7 @@ import { nodeFrame, type Act } from './frame';
 export function interludeScreen(j: Journey, data: GameData, act: Act): HTMLElement {
   const interlude = j.node?.interlude;
   if (!interlude) throw new Error('interludeScreen: no interlude');
-  const { root, panel } = nodeFrame(j, data, 'interlude', 'Vault Breached');
+  const { root, panel } = nodeFrame(j, data, 'interlude', 'Vault Breached', 'interlude');
   root.classList.add('interlude-screen');
   delete root.dataset.node;
   panel.dataset.node = 'interlude';

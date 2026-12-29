@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Whispering Iron Wall Vent</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="wv-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0a0a"/>
+      <stop offset="0.55" stop-color="#1f1b17"/>
+      <stop offset="1" stop-color="#110e0b"/>
+    </linearGradient>
+    <radialGradient id="wv-duct" cx="50%" cy="50%" r="55%">
+      <stop offset="0" stop-color="#030303"/>
+      <stop offset="0.65" stop-color="#0f0e0d"/>
+      <stop offset="1" stop-color="#2c241c"/>
+    </radialGradient>
+    <linearGradient id="wv-smoke" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d8c7a4" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#d8c7a4" stop-opacity="0.52"/>
+      <stop offset="0.7" stop-color="#9cb09e" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#d8c7a4" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="wv-torch" cx="14%" cy="50%" r="36%">
+      <stop offset="0" stop-color="#e8a33d" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#0b0a09" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#wv-bg)"/>
+  <!-- Riveted bulkhead wall plating -->
+  <g stroke="#0b0a09" stroke-width="2.2">
+    <path d="M0 90 H640 M0 270 H640 M120 0 V360 M520 0 V360" fill="none"/>
+    <path d="M124 94 H516 V266 H124 Z" fill="#2a231c"/>
+  </g>
+  <!-- Left & right side pipes -->
+  <rect x="44" y="0" width="28" height="360" fill="#241c15" stroke="#0b0a09" stroke-width="2.2"/>
+  <path d="M48 0 V360" stroke="#a98347" stroke-width="2" opacity="0.28"/>
+  <rect x="568" y="0" width="22" height="360" fill="#241c15" stroke="#0b0a09" stroke-width="2.2"/>
+  <rect x="40" y="128" width="36" height="14" fill="#3b2f23" stroke="#0b0a09" stroke-width="2"/>
+  <rect x="564" y="218" width="30" height="14" fill="#3b2f23" stroke="#0b0a09" stroke-width="2"/>
+
+  <!-- Subtle warm rim glow from an offscreen sconce -->
+  <rect width="640" height="360" fill="url(#wv-torch)"/>
+
+  <!-- Heavy iron wall vent recess -->
+  <g stroke="#0b0a09" stroke-width="3" stroke-linejoin="round">
+    <rect x="174" y="58" width="292" height="244" rx="10" fill="#3e3328"/>
+    <rect x="192" y="76" width="256" height="208" rx="4" fill="url(#wv-duct)"/>
+    <!-- Corner anchor bolts -->
+    <circle cx="184" cy="68" r="4" fill="#a98347"/>
+    <circle cx="456" cy="68" r="4" fill="#a98347"/>
+    <circle cx="184" cy="292" r="4" fill="#a98347"/>
+    <circle cx="456" cy="292" r="4" fill="#a98347"/>
+  </g>
+
+  <!-- Faint eerie eyes / brass plaque glinting deep inside shaft -->
+  <g opacity="0.48">
+    <ellipse cx="300" cy="176" rx="4.5" ry="2.2" fill="#e7ddc8"/>
+    <ellipse cx="338" cy="174" rx="4.5" ry="2.2" fill="#e7ddc8"/>
+  </g>
+
+  <!-- Slatted iron grate bars (one middle slat bent outward!) -->
+  <g stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <rect x="192" y="96" width="256" height="16" fill="#4f4337"/>
+    <rect x="192" y="130" width="256" height="16" fill="#473b30"/>
+    <!-- Bent slat pried ajar -->
+    <path d="M192 166 Q320 148 448 168 V184 Q320 166 192 182 Z" fill="#5c4c3c"/>
+    <path d="M192 204 Q320 220 448 202 V218 Q320 236 192 220 Z" fill="#473b30"/>
+    <rect x="192" y="242" width="256" height="16" fill="#3b3127"/>
+    <!-- Center vertical support rib -->
+    <rect x="312" y="76" width="16" height="208" fill="#382e25" opacity="0.88"/>
+    <!-- Brass sheen on bent slat edges -->
+    <path d="M204 166 Q320 149 436 168 M204 205 Q320 221 436 203" fill="none" stroke="#c89442" stroke-width="1.6" opacity="0.55"/>
+  </g>
+
+  <!-- Swirling pale whisper vapor curling out through the bent slats -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M226 176 C268 158 310 132 360 156 C414 182 472 126 558 148" stroke="url(#wv-smoke)" stroke-width="22"/>
+    <path d="M402 194 C354 178 292 214 236 196 C174 176 122 218 68 192" stroke="url(#wv-smoke)" stroke-width="18"/>
+    <path d="M276 170 C318 146 376 188 432 152 C476 124 516 106 566 108" stroke="#e7ddc8" stroke-width="2.4" opacity="0.52"/>
+    <path d="M360 210 C316 238 256 202 204 232 C156 260 112 252 62 270" stroke="#e7ddc8" stroke-width="2" opacity="0.45"/>
+    <path d="M254 186 C296 174 342 198 386 184 C432 170 468 192 526 174" stroke="#b6c9b8" stroke-width="2.2" opacity="0.4"/>
+  </g>
+
+  <!-- Hanging torn warning tag on top corner -->
+  <g transform="translate(152 102) rotate(-9)" stroke="#0b0a09" stroke-width="1.8">
+    <path d="M18 0 V18" stroke="#a98347" stroke-width="2"/>
+    <path d="M0 18 H38 V66 H0 Z" fill="#d8c7a4"/>
+    <path d="M6 30 H32 M6 40 H26 M6 50 H30" stroke="#7e211c" stroke-width="2"/>
+  </g>
+
+  <!-- Hatching shadows along outer frame -->
+  <g stroke="#0b0a09" stroke-width="1.6" opacity="0.45">
+    <path d="M150 306 L172 288 M164 316 L190 296 M464 302 L486 320 M450 310 L470 326"/>
+  </g>
+</svg>
