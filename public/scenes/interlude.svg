@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Breached Circular Vault Door Leading Downward</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="in-warm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#140e09"/>
+      <stop offset="0.58" stop-color="#3a2515"/>
+      <stop offset="1" stop-color="#1f150e"/>
+    </linearGradient>
+    <radialGradient id="in-abyss" cx="50%" cy="62%" r="55%">
+      <stop offset="0" stop-color="#87fff2" stop-opacity="0.88"/>
+      <stop offset="0.34" stop-color="#5bc2b8" stop-opacity="0.62"/>
+      <stop offset="0.72" stop-color="#123836" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#040b0b"/>
+    </radialGradient>
+    <linearGradient id="in-door" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5e5140"/>
+      <stop offset="0.5" stop-color="#3a332a"/>
+      <stop offset="1" stop-color="#1e1c1a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm brass derelict corridor surrounding the breached vault -->
+  <rect width="640" height="360" fill="url(#in-warm)"/>
+  <path d="M0 0 H148 V360 H0 Z M492 0 H640 V360 H492 Z" fill="#1b140e" stroke="#0b0a09" stroke-width="2.4"/>
+  <!-- Overhead warm corridor lamps -->
+  <rect x="64" y="96" width="22" height="58" rx="4" fill="#e8a33d" opacity="0.65" stroke="#0b0a09" stroke-width="2"/>
+  <rect x="554" y="96" width="22" height="58" rx="4" fill="#e8a33d" opacity="0.65" stroke="#0b0a09" stroke-width="2"/>
+
+  <!-- Cold verdigris light spilling out across the warm deck -->
+  <path d="M180 284 H460 L610 360 H30 Z" fill="#5bc2b8" opacity="0.22"/>
+  <path d="M0 284 H640" stroke="#0b0a09" stroke-width="3"/>
+
+  <!-- Massive circular armored vault ring frame -->
+  <g stroke="#0b0a09" stroke-width="3.2" stroke-linejoin="round">
+    <circle cx="320" cy="180" r="158" fill="#2c251f"/>
+    <circle cx="320" cy="180" r="138" fill="#4f4234"/>
+    <!-- Heavy perimeter locking lugs -->
+    <g fill="#a98347">
+      <rect x="308" y="28" width="24" height="22"/>
+      <rect x="308" y="310" width="24" height="22"/>
+      <rect x="168" y="169" width="22" height="22"/>
+      <rect x="450" y="169" width="22" height="22"/>
+    </g>
+    <!-- Cold humming Reliquary Core shaft glowing inside the open ring -->
+    <circle cx="320" cy="180" r="118" fill="url(#in-abyss)"/>
+  </g>
+
+  <!-- Descending iron stairwell leading down into the cold teal depths -->
+  <g stroke="#040b0b" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M248 286 L284 186 H356 L392 286 Z" fill="#0d2624"/>
+    <!-- Illuminated perspective steps -->
+    <path d="M254 274 H386 M262 254 H378 M270 236 H370 M276 220 H364 M281 206 H359 M284 194 H356" stroke="#8ad9ce" stroke-width="3.4"/>
+    <!-- Stair handrails -->
+    <path d="M248 266 L284 176 M392 266 L356 176" stroke="#5bc2b8" stroke-width="4"/>
+    <!-- Distant concentric containment rings deep below -->
+    <ellipse cx="320" cy="144" rx="54" ry="14" fill="none" stroke="#baf7ef" stroke-width="2.5" opacity="0.72"/>
+    <ellipse cx="320" cy="116" rx="34" ry="9" fill="none" stroke="#5bc2b8" stroke-width="2" opacity="0.6"/>
+  </g>
+
+  <!-- Two massive pried-open curved vault blast door halves framing the breach -->
+  <g stroke="#0b0a09" stroke-width="3" stroke-linejoin="round">
+    <!-- Left blast door swung outward/left -->
+    <path d="M202 180 A118 118 0 0 1 268 74 L242 180 L268 286 A118 118 0 0 1 202 180 Z" fill="url(#in-door)"/>
+    <path d="M126 112 L228 84 L212 276 L126 248 Z" fill="url(#in-door)"/>
+    <path d="M150 130 H206 M150 230 H206" stroke="#a98347" stroke-width="5"/>
+    <!-- Right blast door swung outward/right -->
+    <path d="M438 180 A118 118 0 0 0 372 74 L398 180 L372 286 A118 118 0 0 0 438 180 Z" fill="url(#in-door)"/>
+    <path d="M514 112 L412 84 L428 276 L514 248 Z" fill="url(#in-door)"/>
+    <path d="M434 130 H490 M434 230 H490" stroke="#a98347" stroke-width="5"/>
+  </g>
+
+  <!-- Floor shards & steam mist curling out over the warm threshold -->
+  <g fill="#a6f2e8" opacity="0.34">
+    <ellipse cx="320" cy="290" rx="140" ry="18"/>
+    <ellipse cx="320" cy="306" rx="190" ry="20"/>
+  </g>
+</svg>

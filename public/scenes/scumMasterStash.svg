@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Corridor Trader with Lantern</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="sms-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0908"/>
+      <stop offset="0.55" stop-color="#221912"/>
+      <stop offset="1" stop-color="#140f0b"/>
+    </linearGradient>
+    <radialGradient id="sms-glow" cx="56%" cy="46%" r="44%">
+      <stop offset="0" stop-color="#f5c96f" stop-opacity="0.72"/>
+      <stop offset="0.35" stop-color="#e8a33d" stop-opacity="0.34"/>
+      <stop offset="0.72" stop-color="#8a452b" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#0b0908" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sms-crate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d8c7a4"/>
+      <stop offset="0.6" stop-color="#9f8964"/>
+      <stop offset="1" stop-color="#5d4c34"/>
+    </linearGradient>
+    <linearGradient id="sms-coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4e3123"/>
+      <stop offset="1" stop-color="#20140f"/>
+    </linearGradient>
+    <linearGradient id="sms-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e2318"/>
+      <stop offset="1" stop-color="#0c0a08"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Corridor background and perspective ribs -->
+  <rect width="640" height="360" fill="url(#sms-wall)"/>
+  <path d="M90 0 V270 L0 315 V0 Z M550 0 V270 L640 315 V0 Z" fill="#120d0a" stroke="#0b0a09" stroke-width="2"/>
+  <path d="M165 268 V110 Q165 20 320 12 Q475 20 475 110 V268" fill="#17110d" stroke="#3b2b1d" stroke-width="6"/>
+  <path d="M210 268 V126 Q210 52 320 46 Q430 52 430 126 V268" fill="#1b140f" stroke="#2c2016" stroke-width="4"/>
+  <!-- Overhead conduit pipes -->
+  <rect x="0" y="34" width="640" height="14" fill="#19130f" stroke="#0b0a09" stroke-width="2"/>
+  <path d="M0 36 H640" stroke="#a98347" stroke-width="1.2" opacity="0.35"/>
+  <rect x="120" y="29" width="12" height="24" fill="#2c2016" stroke="#0b0a09" stroke-width="1.8"/>
+  <rect x="508" y="29" width="12" height="24" fill="#2c2016" stroke="#0b0a09" stroke-width="1.8"/>
+  <!-- Corridor floor -->
+  <path d="M0 268 H640 V360 H0 Z" fill="url(#sms-floor)"/>
+  <path d="M0 268 H640" stroke="#6f5335" stroke-width="2" opacity="0.5"/>
+  <path d="M0 302 H640 M0 336 H640 M180 268 L90 360 M460 268 L550 360 M320 268 V360" stroke="#0b0a09" stroke-width="2" opacity="0.5"/>
+
+  <!-- Warm lantern glow cast over trader and crates -->
+  <circle cx="364" cy="164" r="245" fill="url(#sms-glow)"/>
+
+  <!-- Background stacked salvage crates -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M72 224 L158 214 L184 226 L184 294 L98 308 L72 292 Z" fill="#3a2d20"/>
+    <path d="M72 224 L98 238 L184 226" fill="none" stroke="#6d5235" stroke-width="1.6"/>
+    <path d="M98 238 V308" fill="none"/>
+    <path d="M476 238 L556 228 L586 242 L586 298 L508 312 L476 296 Z" fill="#2f2419"/>
+    <path d="M476 238 L508 252 L586 242 M508 252 V312" fill="none" stroke="#5d4630" stroke-width="1.6"/>
+  </g>
+
+  <!-- Main stolen medical crate (foreground perch) -->
+  <g stroke="#0b0a09" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M180 232 L392 232 L416 248 L416 322 L200 322 L180 304 Z" fill="#5e4f3b"/>
+    <path d="M180 232 L392 232 L392 322 L180 322 Z" fill="url(#sms-crate)"/>
+    <path d="M392 232 L416 248 L416 322 L392 322 Z" fill="#463a2b"/>
+    <!-- Steel corner bands and latches -->
+    <path d="M180 232 H392 V246 H180 Z M180 308 H392 V322 H180 Z" fill="#3b3228"/>
+    <path d="M236 230 V254 M336 230 V254" stroke="#a98347" stroke-width="6"/>
+    <path d="M236 230 V254 M336 230 V254" stroke="#0b0a09" stroke-width="1.6"/>
+    <!-- Faded red medical cross emblem -->
+    <path d="M276 259 H296 V272 H309 V292 H296 V305 H276 V292 H263 V272 H276 Z" fill="#7e211c"/>
+    <path d="M204 268 H240 M204 282 H234 M328 274 H370 M328 286 H356" stroke="#3b3228" stroke-width="1.6" opacity="0.65"/>
+    <!-- Brass rivets -->
+    <circle cx="192" cy="239" r="2.2" fill="#c89442"/>
+    <circle cx="380" cy="239" r="2.2" fill="#c89442"/>
+    <circle cx="192" cy="315" r="2.2" fill="#c89442"/>
+    <circle cx="380" cy="315" r="2.2" fill="#c89442"/>
+  </g>
+
+  <!-- Scum Master perched on the crate -->
+  <g stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Boots dangling down crate front -->
+    <path d="M214 232 L206 276 L222 280 L232 232 Z" fill="#231a15"/>
+    <path d="M204 276 L228 278 L224 292 L196 289 Z" fill="#17120f"/>
+    <path d="M254 232 L262 272 L278 268 L272 232 Z" fill="#231a15"/>
+    <path d="M262 268 L286 266 L290 279 L259 282 Z" fill="#17120f"/>
+
+    <!-- Layered salvage pack peeking behind shoulder -->
+    <path d="M196 146 L236 128 L256 202 L208 214 Z" fill="#5e4a31"/>
+    <path d="M204 166 L246 156 M212 186 L252 178" stroke="#a98347" stroke-width="3"/>
+
+    <!-- Slouched high-collared coat -->
+    <path d="M222 236 L216 152 Q242 126 278 124 Q314 128 326 158 L334 218 L296 238 Z" fill="url(#sms-coat)"/>
+    <!-- Coat lapel folds and ink hatching -->
+    <path d="M242 140 L264 202 L292 140" fill="#261812"/>
+    <path d="M264 202 L270 236" stroke="#a98347" stroke-width="2.6"/>
+    <path d="M232 180 L248 188 M234 196 L252 204 M298 184 L318 178 M302 200 L322 194" stroke="#0b0a09" stroke-width="1.5" opacity="0.7"/>
+    <!-- Brass shoulder clasp & strap -->
+    <path d="M226 152 Q272 170 318 148" fill="none" stroke="#a98347" stroke-width="5"/>
+    <circle cx="272" cy="160" r="6" fill="#d9a94e"/>
+    <!-- High upturned collar -->
+    <path d="M236 128 L224 94 Q276 82 322 96 L310 132 L276 146 Z" fill="#3a2319"/>
+    <path d="M238 126 L228 98" stroke="#e8a33d" stroke-width="1.4" opacity="0.45"/>
+
+    <!-- Hood and grinning face -->
+    <path d="M238 112 Q240 54 282 52 Q324 56 322 114 L298 134 L256 130 Z" fill="#2a1912"/>
+    <!-- Hood rim highlight -->
+    <path d="M250 64 Q282 50 314 66" fill="none" stroke="#a98347" stroke-width="2" opacity="0.5"/>
+    <!-- Pale face inside shadow -->
+    <path d="M256 88 Q278 72 304 86 L306 116 Q282 134 258 118 Z" fill="#d6c5a3"/>
+    <!-- Brass goggles resting on hood forehead -->
+    <circle cx="268" cy="78" r="9.5" fill="#a98347"/>
+    <circle cx="268" cy="78" r="6" fill="#2f3f3c"/>
+    <circle cx="266" cy="76" r="2" fill="#d8c7a4" stroke="none"/>
+    <circle cx="294" cy="78" r="9.5" fill="#a98347"/>
+    <circle cx="294" cy="78" r="6" fill="#2f3f3c"/>
+    <circle cx="292" cy="76" r="2" fill="#d8c7a4" stroke="none"/>
+    <path d="M277 78 H285" stroke="#0b0a09" stroke-width="2.4"/>
+    <!-- Sharp squinting eyes & toothy grin -->
+    <path d="M262 96 L274 99 M288 99 L300 95" stroke="#0b0a09" stroke-width="2.6"/>
+    <circle cx="270" cy="99" r="1.8" fill="#e8a33d" stroke="none"/>
+    <circle cx="293" cy="99" r="1.8" fill="#e8a33d" stroke="none"/>
+    <path d="M280 96 L284 106 L277 108" fill="none" stroke="#0b0a09" stroke-width="2"/>
+    <path d="M261 112 Q284 128 303 109 Q285 117 261 112 Z" fill="#0b0a09"/>
+    <path d="M267 113 L269 118 M274 115 L275 120 M282 115 L282 120 M290 114 L289 119 M296 112 L295 116" stroke="#f0e2bf" stroke-width="2"/>
+
+    <!-- Outstretched right arm holding the lit ember lantern -->
+    <path d="M312 142 L352 136 L364 118 L374 124 L358 156 L316 168 Z" fill="#43291d"/>
+    <!-- Gloved hand clutching handle -->
+    <path d="M361 114 L378 112 L382 126 L364 128 Z" fill="#1f1814"/>
+    <path d="M372 118 V128" stroke="#a98347" stroke-width="1.5"/>
+
+    <!-- Other arm gesturing slyly toward the crate -->
+    <path d="M222 152 L202 198 L224 218 L236 206 L220 192 L236 162 Z" fill="#3a2319"/>
+    <path d="M222 206 L242 204 L244 216 L224 220 Z" fill="#1f1814"/>
+  </g>
+
+  <!-- Hanging lit brass lantern -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M372 126 Q372 138 372 144" fill="none" stroke="#c89442" stroke-width="2.6"/>
+    <path d="M352 148 L372 138 L392 148 L388 156 H356 Z" fill="#a98347"/>
+    <path d="M356 156 L388 156 L384 198 H360 Z" fill="#f7d378"/>
+    <!-- Inner flame core -->
+    <path d="M372 162 Q362 178 372 192 Q382 178 372 162 Z" fill="#fff2c2" stroke="none"/>
+    <path d="M360 156 V198 M372 156 V198 M384 156 V198" stroke="#1b140d" stroke-width="2"/>
+    <path d="M354 198 H390 L386 208 H358 Z" fill="#8b6532"/>
+  </g>
+
+  <!-- Small loose salvage trinkets on the crate -->
+  <g stroke="#0b0a09" stroke-width="1.8">
+    <circle cx="332" cy="227" r="7" fill="#c89442"/>
+    <circle cx="344" cy="229" r="5" fill="#a98347"/>
+    <path d="M356 232 L378 214 L388 220 L368 232 Z" fill="#6f8c82"/>
+  </g>
+
+  <!-- Warm dust/ember specks -->
+  <g fill="#f5cf76" opacity="0.72">
+    <circle cx="342" cy="126" r="1.8"/>
+    <circle cx="404" cy="144" r="2.1"/>
+    <circle cx="418" cy="182" r="1.4"/>
+    <circle cx="394" cy="212" r="1.7"/>
+    <circle cx="328" cy="106" r="1.3"/>
+    <circle cx="432" cy="124" r="1.5"/>
+  </g>
+</svg>

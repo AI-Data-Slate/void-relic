@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Nervous Trader Between Containment Rings</title>
+  <desc>Original hand-authored ink illustration for Void Relic Act II.</desc>
+  <defs>
+    <linearGradient id="smc-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#040a0a"/>
+      <stop offset="0.55" stop-color="#0e2221"/>
+      <stop offset="1" stop-color="#081414"/>
+    </linearGradient>
+    <radialGradient id="smc-core" cx="50%" cy="48%" r="52%">
+      <stop offset="0" stop-color="#5bc2b8" stop-opacity="0.62"/>
+      <stop offset="0.48" stop-color="#295a55" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#050b0c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="smc-case" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f5d98a" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#5bc2b8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#5bc2b8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#smc-bg)"/>
+  <circle cx="320" cy="176" r="280" fill="url(#smc-core)"/>
+
+  <!-- Towering vertical coolant conduits flanking background -->
+  <g stroke="#040808" stroke-width="2.4">
+    <rect x="44" y="0" width="24" height="360" fill="#0b1817"/>
+    <rect x="53" y="0" width="6" height="360" fill="#5bc2b8" opacity="0.32" stroke="none"/>
+    <rect x="572" y="0" width="24" height="360" fill="#0b1817"/>
+    <rect x="581" y="0" width="6" height="360" fill="#5bc2b8" opacity="0.32" stroke="none"/>
+  </g>
+
+  <!-- Two massive humming verdigris containment rings flanking the trader -->
+  <g fill="none">
+    <!-- Left containment ring -->
+    <ellipse cx="144" cy="182" rx="76" ry="158" stroke="#060f0f" stroke-width="24"/>
+    <ellipse cx="144" cy="182" rx="76" ry="158" stroke="#295a55" stroke-width="14"/>
+    <ellipse cx="144" cy="182" rx="76" ry="158" stroke="#5bc2b8" stroke-width="3" opacity="0.8"/>
+    <ellipse cx="144" cy="182" rx="60" ry="132" stroke="#8ad9ce" stroke-width="2" stroke-dasharray="10 14" opacity="0.65"/>
+    <!-- Right containment ring -->
+    <ellipse cx="496" cy="182" rx="76" ry="158" stroke="#060f0f" stroke-width="24"/>
+    <ellipse cx="496" cy="182" rx="76" ry="158" stroke="#295a55" stroke-width="14"/>
+    <ellipse cx="496" cy="182" rx="76" ry="158" stroke="#5bc2b8" stroke-width="3" opacity="0.8"/>
+    <ellipse cx="496" cy="182" rx="60" ry="132" stroke="#8ad9ce" stroke-width="2" stroke-dasharray="10 14" opacity="0.65"/>
+  </g>
+
+  <!-- Deck floor & verdigris seam -->
+  <path d="M0 286 H640 V360 H0 Z" fill="#091514"/>
+  <path d="M0 286 H640" stroke="#5bc2b8" stroke-width="2" opacity="0.45"/>
+
+  <!-- Small folded stall rug & lead-lined chest silhouette at feet -->
+  <path d="M212 288 H428 L452 324 H188 Z" fill="#212d2b" stroke="#040808" stroke-width="2"/>
+
+  <!-- Scum Master nervously hunched between the humming rings -->
+  <g stroke="#0b0a09" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Long salvage coat flared by static hum -->
+    <path d="M242 294 L250 154 Q282 126 320 124 Q358 126 390 154 L398 294 Z" fill="#3a2319"/>
+    <path d="M282 136 L320 206 L358 136" fill="#21140f"/>
+    <path d="M248 158 Q320 176 392 158" fill="none" stroke="#a98347" stroke-width="4.5"/>
+    <!-- High upturned collar -->
+    <path d="M262 136 L248 94 Q320 80 392 94 L378 136 L320 152 Z" fill="#462b1f"/>
+    <path d="M250 96 Q320 82 390 96" fill="none" stroke="#5bc2b8" stroke-width="1.8" opacity="0.7"/>
+
+    <!-- Hood & anxious wide-eyed grinning face -->
+    <path d="M274 118 Q276 58 320 56 Q364 58 366 118 L342 138 L298 138 Z" fill="#291811"/>
+    <path d="M292 92 Q320 76 348 92 L348 124 Q320 140 292 124 Z" fill="#d3c5aa"/>
+    <!-- Brass goggles glowing teal in reflection -->
+    <circle cx="305" cy="83" r="9.5" fill="#a98347"/>
+    <circle cx="305" cy="83" r="6" fill="#5bc2b8"/>
+    <circle cx="335" cy="83" r="9.5" fill="#a98347"/>
+    <circle cx="335" cy="83" r="6" fill="#5bc2b8"/>
+    <!-- Sweat drops on temple -->
+    <path d="M352 96 Q356 105 352 109 Q348 105 352 96 Z" fill="#9ee8df" stroke="#0b0a09" stroke-width="1.2"/>
+    <path d="M286 104 Q289 111 286 114 Q283 111 286 104 Z" fill="#9ee8df" stroke="#0b0a09" stroke-width="1.2"/>
+    <!-- Raised worried brows, forced grin -->
+    <path d="M298 102 L312 97 M328 97 L342 102" stroke="#0b0a09" stroke-width="2.4"/>
+    <circle cx="306" cy="105" r="2.2" fill="#0b0a09" stroke="none"/>
+    <circle cx="334" cy="105" r="2.2" fill="#0b0a09" stroke="none"/>
+    <path d="M300 119 Q320 132 340 119 Q320 123 300 119 Z" fill="#0b0a09"/>
+    <path d="M307 120 L308 124 M316 121 L316 125 M325 121 L325 125 M333 120 L332 124" stroke="#f0e2bf" stroke-width="2"/>
+
+    <!-- Hands cradling an open lead-lined case -->
+    <path d="M250 172 L240 232 L276 238 L280 218 L260 214 L268 184 Z" fill="#3a2319"/>
+    <path d="M390 172 L400 232 L364 238 L360 218 L380 214 L372 184 Z" fill="#3a2319"/>
+    <path d="M258 214 L382 214 L376 270 H264 Z" fill="#363c42"/>
+    <!-- Open hinged lid facing up -->
+    <path d="M258 214 L248 182 H392 L382 214 Z" fill="#23282e"/>
+    <path d="M268 208 H372" stroke="#a98347" stroke-width="3"/>
+    <!-- Radiant rare relic core inside open case -->
+    <ellipse cx="320" cy="202" rx="54" ry="26" fill="url(#smc-case)" stroke="none"/>
+    <path d="M320 172 L336 200 L320 226 L304 200 Z" fill="#a8f5eb" stroke="#0b0a09" stroke-width="2"/>
+    <path d="M320 180 L329 200 L320 218 L311 200 Z" fill="#fff4d1" stroke="none"/>
+    <!-- Brass case latches -->
+    <rect x="282" y="214" width="12" height="18" fill="#a98347"/>
+    <rect x="346" y="214" width="12" height="18" fill="#a98347"/>
+  </g>
+
+  <!-- Static energy arcs crackling between containment rings and coat -->
+  <g fill="none" stroke="#8ad9ce" stroke-width="2" stroke-linecap="round" opacity="0.72">
+    <path d="M214 140 L236 146 L228 158 L248 162"/>
+    <path d="M426 146 L402 152 L410 166 L392 170"/>
+    <path d="M210 232 L228 228 L224 242 L240 240"/>
+  </g>
+</svg>

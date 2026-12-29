@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Open Salvage Chest Among Wreckage</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="rw-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0907"/>
+      <stop offset="0.58" stop-color="#221911"/>
+      <stop offset="1" stop-color="#120d09"/>
+    </linearGradient>
+    <radialGradient id="rw-beam" cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#fff0b3" stop-opacity="0.78"/>
+      <stop offset="0.38" stop-color="#e8a33d" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#0b0a09" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rw-lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b5234"/>
+      <stop offset="1" stop-color="#332518"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#rw-bg)"/>
+  <!-- Overhead warm shaft of light pouring down onto the open chest -->
+  <path d="M236 0 H404 L518 320 H122 Z" fill="url(#rw-beam)"/>
+  <!-- Wrecked bulkhead plates & bent steel debris -->
+  <g stroke="#0b0a09" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0 248 L128 214 L182 288 L0 326 Z" fill="#2a221b"/>
+    <path d="M640 236 L502 204 L452 292 L640 330 Z" fill="#261f18"/>
+    <path d="M0 288 H640 V360 H0 Z" fill="#17120e"/>
+    <path d="M0 288 H640" stroke="#6f5335" stroke-width="2" opacity="0.5"/>
+  </g>
+
+  <!-- Open armored salvage chest -->
+  <g stroke="#0b0a09" stroke-width="2.8" stroke-linejoin="round">
+    <!-- Hinged lid thrown open backward -->
+    <path d="M206 190 L236 108 H404 L434 190 Z" fill="url(#rw-lid)"/>
+    <path d="M222 184 L244 122 H396 L418 184 Z" fill="#1d140d"/>
+    <!-- Brass lid straps -->
+    <path d="M254 114 L236 186 M386 114 L404 186" stroke="#a98347" stroke-width="8"/>
+    <path d="M254 114 L236 186 M386 114 L404 186" stroke="#0b0a09" stroke-width="1.6"/>
+
+    <!-- Glowing golden treasure heap inside open box -->
+    <ellipse cx="320" cy="196" rx="108" ry="26" fill="#f7d378" stroke="none"/>
+    <circle cx="268" cy="194" r="14" fill="#d9a94e"/>
+    <circle cx="294" cy="186" r="16" fill="#f5c04e"/>
+    <circle cx="348" cy="188" r="15" fill="#d9a94e"/>
+    <circle cx="376" cy="196" r="13" fill="#f5c04e"/>
+    <!-- Radiant floating relic amulet rising gently above the chest -->
+    <g transform="translate(320 144)">
+      <path d="M0 -30 L24 0 L0 30 L-24 0 Z" fill="#5bc2b8" stroke="#0b0a09" stroke-width="2.4"/>
+      <path d="M0 -18 L12 0 L0 18 L-12 0 Z" fill="#e7fffb" stroke="none"/>
+      <circle cx="0" cy="-36" r="6" fill="none" stroke="#f0c86d" stroke-width="3.5"/>
+    </g>
+
+    <!-- Main chest lower body -->
+    <path d="M196 196 H444 L434 298 H206 Z" fill="#463525"/>
+    <path d="M196 196 H444 V216 H196 Z" fill="#8b6532"/>
+    <path d="M242 196 V298 M398 196 V298" stroke="#a98347" stroke-width="12"/>
+    <path d="M242 196 V298 M398 196 V298" stroke="#0b0a09" stroke-width="1.8"/>
+    <!-- Broken front padlock hasp -->
+    <rect x="300" y="206" width="40" height="44" rx="4" fill="#c89442"/>
+    <circle cx="320" cy="228" r="7" fill="#18120d"/>
+    <path d="M320 228 V240" stroke="#18120d" stroke-width="4"/>
+  </g>
+
+  <!-- Scattered scrap gears, bolts, and brass bars on the deck -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <!-- Left gear -->
+    <circle cx="152" cy="296" r="24" fill="#a98347"/>
+    <circle cx="152" cy="296" r="10" fill="#17120e"/>
+    <!-- Right brass bars -->
+    <path d="M462 292 L506 286 L516 300 L472 306 Z" fill="#d9a94e"/>
+    <path d="M476 280 L520 274 L528 286 L484 292 Z" fill="#f0c86d"/>
+    <!-- Scattered coins -->
+    <circle cx="204" cy="312" r="8" fill="#f5c04e"/>
+    <circle cx="222" cy="318" r="6" fill="#d9a94e"/>
+    <circle cx="436" cy="310" r="8" fill="#f5c04e"/>
+    <circle cx="452" cy="320" r="7" fill="#a98347"/>
+  </g>
+
+  <!-- Sparkles rising from the salvage -->
+  <g fill="#fff5cc" opacity="0.9">
+    <path d="M276 116 L280 128 L292 132 L280 136 L276 148 L272 136 L260 132 L272 128 Z"/>
+    <path d="M366 106 L370 116 L380 120 L370 124 L366 134 L362 124 L352 120 L362 116 Z"/>
+    <circle cx="320" cy="84" r="3"/>
+    <circle cx="256" cy="166" r="2.2"/>
+    <circle cx="386" cy="158" r="2.2"/>
+  </g>
+</svg>

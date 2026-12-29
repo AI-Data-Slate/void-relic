@@ -5,13 +5,23 @@ import type { Journey, PendingPick } from '../../game/types';
 import { cardTile } from '../cardtile';
 import { button, h } from '../dom';
 import type { Act } from './frame';
+import { markShopDeal } from './shop';
 
 /** The card picker for the first pending pick: offer (choose 1 or skip), remove, or upgrade. */
 export function pickerView(j: Journey, data: GameData, pick: PendingPick, act: Act): HTMLElement {
   const box = h('div', 'picker');
   box.dataset.pick = pick.kind;
   const done = (arg: Parameters<typeof resolvePick>[2]): void => {
-    if (resolvePick(data, j, arg)) act.commit();
+    const nodeId = j.node?.nodeId;
+    const isShopRemoval =
+      j.node?.kind === 'shop' &&
+      pick.kind === 'remove' &&
+      !('skip' in arg && arg.skip) &&
+      nodeId !== undefined;
+    if (resolvePick(data, j, arg)) {
+      if (isShopRemoval) markShopDeal(nodeId);
+      act.commit();
+    }
   };
   const grid = h('div', 'tile-row');
   if (pick.kind === 'offer') {

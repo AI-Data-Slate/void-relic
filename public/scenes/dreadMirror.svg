@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Cracked Obsidian Mirror with Ghostly Reflections</title>
+  <desc>Original hand-authored ink illustration for Void Relic Act II.</desc>
+  <defs>
+    <linearGradient id="dm-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050b0c"/>
+      <stop offset="0.58" stop-color="#0f2322"/>
+      <stop offset="1" stop-color="#071110"/>
+    </linearGradient>
+    <radialGradient id="dm-aura" cx="50%" cy="50%" r="45%">
+      <stop offset="0" stop-color="#5bc2b8" stop-opacity="0.48"/>
+      <stop offset="0.55" stop-color="#295a55" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#050b0c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dm-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#193b39"/>
+      <stop offset="0.4" stop-color="#0b1d1c"/>
+      <stop offset="0.72" stop-color="#173835"/>
+      <stop offset="1" stop-color="#070e0e"/>
+    </linearGradient>
+    <linearGradient id="dm-frame" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c6239"/>
+      <stop offset="0.5" stop-color="#a98347"/>
+      <stop offset="1" stop-color="#4e3d24"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#dm-bg)"/>
+  <!-- Chamber ribs & stone floor -->
+  <path d="M90 0 V300 M550 0 V300" stroke="#081413" stroke-width="20"/>
+  <path d="M96 0 V300 M544 0 V300" stroke="#295a55" stroke-width="2" opacity="0.45"/>
+  <path d="M0 298 H640 V360 H0 Z" fill="#091514"/>
+  <path d="M0 298 H640" stroke="#5bc2b8" stroke-width="2" opacity="0.35"/>
+
+  <ellipse cx="320" cy="182" rx="220" ry="158" fill="url(#dm-aura)"/>
+
+  <!-- Ornate arched brass & iron mirror frame -->
+  <g stroke="#0b0a09" stroke-width="3" stroke-linejoin="round">
+    <!-- Base pedestal feet -->
+    <path d="M188 300 H452 L468 320 H172 Z" fill="#23282a"/>
+    <path d="M204 294 V308 M436 294 V308" stroke="#a98347" stroke-width="6"/>
+    <!-- Outer arched frame -->
+    <path d="M202 300 V138 Q202 32 320 26 Q438 32 438 138 V300 Z" fill="url(#dm-frame)"/>
+    <!-- Crest ornament at top -->
+    <path d="M320 8 L338 30 L320 48 L302 30 Z" fill="#5bc2b8" stroke="#0b0a09" stroke-width="2.4"/>
+    <circle cx="320" cy="30" r="5" fill="#d9fff9" stroke="none"/>
+    <!-- Inner dark glass bevel -->
+    <path d="M224 288 V142 Q224 54 320 48 Q416 54 416 142 V288 Z" fill="url(#dm-glass)"/>
+  </g>
+
+  <!-- Three ghostly out-of-phase hero silhouettes reflected inside the glass -->
+  <g opacity="0.78">
+    <!-- Left reflection: hulking armored figure -->
+    <path d="M238 286 L242 204 L256 176 L278 176 L290 202 L292 286 Z" fill="#467c76" opacity="0.58"/>
+    <rect x="256" y="152" width="22" height="24" rx="5" fill="#5bc2b8" opacity="0.6"/>
+    <path d="M261 163 H273" stroke="#ebfffc" stroke-width="2.4"/>
+
+    <!-- Center reflection: hooded robed figure -->
+    <path d="M294 286 L306 168 Q320 132 334 168 L346 286 Z" fill="#5bc2b8" opacity="0.66"/>
+    <circle cx="320" cy="148" r="14" fill="#8ad9ce" opacity="0.72"/>
+    <circle cx="315" cy="147" r="2.2" fill="#071211"/>
+    <circle cx="325" cy="147" r="2.2" fill="#071211"/>
+
+    <!-- Right reflection: floating skull-like sentry -->
+    <path d="M362 212 Q376 196 392 212 Q390 246 376 266 Q362 246 362 212 Z" fill="#4a8a83" opacity="0.55"/>
+    <ellipse cx="377" cy="172" rx="16" ry="15" fill="#8ad9ce" opacity="0.68"/>
+    <circle cx="371" cy="170" r="3" fill="#071211"/>
+    <circle cx="383" cy="170" r="3" fill="#071211"/>
+    <!-- Echo shadow slightly offset (showing "a few seconds from now") -->
+    <path d="M300 286 L312 170 Q328 134 342 170 L354 286 Z" fill="none" stroke="#c2fff6" stroke-width="1.6" opacity="0.42"/>
+  </g>
+
+  <!-- Diagonal glossy obsidian reflection bands -->
+  <g fill="#baf7ef" opacity="0.12">
+    <path d="M226 118 L342 52 L366 64 L226 144 Z"/>
+    <path d="M226 170 L414 68 L414 84 L226 190 Z"/>
+  </g>
+
+  <!-- Hairline jagged fracture lines spreading across the mirror glass -->
+  <g fill="none" stroke="#c2fff6" stroke-width="2" stroke-linecap="round" opacity="0.78">
+    <path d="M352 126 L332 162 L354 198 L314 238 L330 284"/>
+    <path d="M332 162 L274 148 L242 168"/>
+    <path d="M354 198 L404 186"/>
+    <path d="M314 238 L266 254"/>
+    <path d="M332 162 L366 112"/>
+  </g>
+
+  <!-- Dark ink inner border rivets -->
+  <g fill="#d9c08a" stroke="#0b0a09" stroke-width="1.2">
+    <circle cx="213" cy="148" r="3"/>
+    <circle cx="213" cy="222" r="3"/>
+    <circle cx="213" cy="278" r="3"/>
+    <circle cx="427" cy="148" r="3"/>
+    <circle cx="427" cy="222" r="3"/>
+    <circle cx="427" cy="278" r="3"/>
+  </g>
+
+  <!-- Subtle dark vignette shards near base -->
+  <path d="M126 300 L166 280 L176 302 Z M474 300 L506 286 L516 304 Z" fill="#1b2b29" stroke="#040808" stroke-width="2"/>
+</svg>

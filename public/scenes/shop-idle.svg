@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Salvage Shop Stall</title>
+  <desc>Original hand-authored ink illustration for Void Relic.</desc>
+  <defs>
+    <linearGradient id="shi-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0907"/>
+      <stop offset="0.6" stop-color="#261b12"/>
+      <stop offset="1" stop-color="#140f0b"/>
+    </linearGradient>
+    <radialGradient id="shi-glow" cx="50%" cy="42%" r="52%">
+      <stop offset="0" stop-color="#f5c96f" stop-opacity="0.58"/>
+      <stop offset="0.48" stop-color="#a98347" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#0b0a09" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shi-counter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4e30"/>
+      <stop offset="0.2" stop-color="#4a3420"/>
+      <stop offset="1" stop-color="#21160e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#shi-bg)"/>
+  <circle cx="320" cy="156" r="260" fill="url(#shi-glow)"/>
+
+  <!-- Wooden & brass back shelf racks with curios -->
+  <g stroke="#0b0a09" stroke-width="2.2" stroke-linejoin="round">
+    <rect x="44" y="64" width="142" height="176" fill="#1e150f"/>
+    <path d="M44 126 H186 M44 184 H186" stroke="#5d4228" stroke-width="6"/>
+    <!-- Left shelf jars, scrolls, relic gear -->
+    <rect x="64" y="88" width="24" height="38" rx="6" fill="#6f8c82"/>
+    <rect x="68" y="82" width="16" height="8" fill="#a98347"/>
+    <circle cx="122" cy="108" r="16" fill="#a98347"/>
+    <circle cx="122" cy="108" r="7" fill="#1e150f"/>
+    <path d="M152 84 L168 84 L172 126 L150 126 Z" fill="#d8c7a4"/>
+    <path d="M68 148 L96 144 L98 182 L70 184 Z" fill="#d8c7a4"/>
+    <circle cx="136" cy="166" r="14" fill="#7e211c"/>
+
+    <!-- Right shelf rack -->
+    <rect x="454" y="64" width="142" height="176" fill="#1e150f"/>
+    <path d="M454 126 H596 M454 184 H596" stroke="#5d4228" stroke-width="6"/>
+    <path d="M474 88 H514 V126 H474 Z" fill="#3a3e45"/>
+    <circle cx="494" cy="106" r="9" fill="#5bc2b8"/>
+    <rect x="536" y="82" width="22" height="44" rx="5" fill="#8b6532"/>
+    <path d="M478 146 H510 L516 184 H472 Z" fill="#5d4c34"/>
+    <circle cx="554" cy="166" r="15" fill="#a98347"/>
+  </g>
+
+  <!-- Overhead corrugated brass awning & two hanging lanterns -->
+  <path d="M16 0 H624 L604 54 H36 Z" fill="#362417" stroke="#0b0a09" stroke-width="2.6"/>
+  <path d="M110 0 L98 54 M210 0 L204 54 M320 0 V54 M430 0 L436 54 M530 0 L542 54" stroke="#1b120b" stroke-width="3"/>
+  <path d="M36 54 H604" stroke="#a98347" stroke-width="3"/>
+  <!-- Left & right hanging lanterns -->
+  <g stroke="#0b0a09" stroke-width="2">
+    <path d="M150 54 V78 M490 54 V78" stroke="#a98347" stroke-width="2.4"/>
+    <rect x="138" y="78" width="24" height="34" rx="4" fill="#f7d378"/>
+    <path d="M134 78 H166 L150 68 Z M134 112 H166" fill="#8b6532"/>
+    <rect x="478" y="78" width="24" height="34" rx="4" fill="#f7d378"/>
+    <path d="M474 78 H506 L490 68 Z M474 112 H506" fill="#8b6532"/>
+  </g>
+
+  <!-- Scum Master relaxed behind the salvage counter (idle) -->
+  <g stroke="#0b0a09" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M222 246 L234 152 Q278 124 320 122 Q362 124 406 152 L418 246 Z" fill="#3a2319"/>
+    <path d="M276 136 L320 202 L364 136" fill="#21140f"/>
+    <path d="M234 158 Q320 176 406 158" fill="none" stroke="#a98347" stroke-width="4.5"/>
+    <path d="M258 134 L244 96 Q320 82 396 96 L382 134 L320 150 Z" fill="#462b1f"/>
+    <!-- Hood & calm sly grin -->
+    <path d="M272 118 Q276 58 320 56 Q364 58 368 118 L342 138 L298 138 Z" fill="#271710"/>
+    <path d="M292 92 Q320 76 348 92 L348 124 Q320 140 292 124 Z" fill="#d6c5a3"/>
+    <!-- Brass goggles -->
+    <circle cx="305" cy="82" r="9.5" fill="#a98347"/>
+    <circle cx="305" cy="82" r="6" fill="#2f3f3c"/>
+    <circle cx="335" cy="82" r="9.5" fill="#a98347"/>
+    <circle cx="335" cy="82" r="6" fill="#2f3f3c"/>
+    <!-- Relaxed lidded eyes & modest smirk -->
+    <path d="M297 103 L313 105 M327 105 L343 103" stroke="#0b0a09" stroke-width="2.4"/>
+    <circle cx="306" cy="106" r="1.8" fill="#0b0a09" stroke="none"/>
+    <circle cx="334" cy="106" r="1.8" fill="#0b0a09" stroke="none"/>
+    <path d="M303 120 Q320 128 338 118" fill="none" stroke="#0b0a09" stroke-width="2.6"/>
+    <!-- Hands resting casually on counter edge -->
+    <path d="M242 224 L276 222 L282 242 L238 242 Z" fill="#221915"/>
+    <path d="M362 222 L396 224 L402 242 L358 242 Z" fill="#221915"/>
+  </g>
+
+  <!-- Heavy riveted salvage stall counter -->
+  <g stroke="#0b0a09" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M36 238 H604 L622 260 H18 Z" fill="#7c5b36"/>
+    <rect x="28" y="260" width="584" height="100" fill="url(#shi-counter)"/>
+    <!-- Front recessed timber panels -->
+    <rect x="64" y="276" width="144" height="68" fill="#2b1e14"/>
+    <rect x="248" y="276" width="144" height="68" fill="#2b1e14"/>
+    <rect x="432" y="276" width="144" height="68" fill="#2b1e14"/>
+    <path d="M36 260 H604" stroke="#d8a24a" stroke-width="2" opacity="0.5"/>
+  </g>
+
+  <!-- Countertop props: rolled parchment cards, balanced brass scale, coin dish -->
+  <g stroke="#0b0a09" stroke-width="2" stroke-linejoin="round">
+    <!-- Fanned parchment cards -->
+    <rect x="92" y="218" width="32" height="44" rx="2" transform="rotate(-12 108 240)" fill="#d8c7a4"/>
+    <rect x="114" y="214" width="32" height="44" rx="2" transform="rotate(6 130 236)" fill="#e7ddc8"/>
+    <rect x="136" y="218" width="32" height="44" rx="2" transform="rotate(18 152 240)" fill="#b9a37e"/>
+    <!-- Balanced brass scrap scale -->
+    <path d="M510 248 V192 M474 202 H546" stroke="#a98347" stroke-width="4"/>
+    <path d="M474 202 L462 228 H486 Z M546 202 L534 228 H558 Z" fill="none" stroke="#c89442" stroke-width="1.8"/>
+    <path d="M458 228 Q474 236 490 228 Z M530 228 Q546 236 562 228 Z" fill="#a98347"/>
+    <rect x="492" y="246" width="36" height="8" rx="2" fill="#8b6532"/>
+  </g>
+</svg>

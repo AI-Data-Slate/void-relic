@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Hanging Bronze Bell with Floating Lantern Motes</title>
+  <desc>Original hand-authored ink illustration for Void Relic Act II.</desc>
+  <defs>
+    <linearGradient id="cb-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#04090a"/>
+      <stop offset="0.58" stop-color="#0f2524"/>
+      <stop offset="1" stop-color="#071312"/>
+    </linearGradient>
+    <radialGradient id="cb-aura" cx="50%" cy="54%" r="46%">
+      <stop offset="0" stop-color="#5bc2b8" stop-opacity="0.52"/>
+      <stop offset="0.5" stop-color="#295a55" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#040a0a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cb-bronze" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a643d"/>
+      <stop offset="0.32" stop-color="#a98347"/>
+      <stop offset="0.65" stop-color="#4e7068"/>
+      <stop offset="1" stop-color="#233834"/>
+    </linearGradient>
+    <radialGradient id="cb-mote" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff4d1"/>
+      <stop offset="0.45" stop-color="#5bc2b8" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#5bc2b8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#cb-bg)"/>
+  <!-- Tall vaulted sanctum arches -->
+  <path d="M100 360 V156 Q100 22 320 12 Q540 22 540 156 V360" fill="none" stroke="#183633" stroke-width="18"/>
+  <path d="M150 360 V172 Q150 56 320 46 Q490 56 490 172 V360" fill="none" stroke="#081413" stroke-width="10"/>
+  <!-- Concentric faint acoustic resonance rings -->
+  <g fill="none" stroke="#5bc2b8" opacity="0.2">
+    <circle cx="320" cy="212" r="132" stroke-width="2" stroke-dasharray="12 10"/>
+    <circle cx="320" cy="212" r="178" stroke-width="1.6" stroke-dasharray="6 14"/>
+    <circle cx="320" cy="212" r="224" stroke-width="1.2" stroke-dasharray="4 18"/>
+  </g>
+  <ellipse cx="320" cy="204" rx="220" ry="150" fill="url(#cb-aura)"/>
+
+  <!-- Thick braided iron suspension cable -->
+  <g stroke="#040808" stroke-width="3">
+    <rect x="308" y="0" width="24" height="104" fill="#2c3336"/>
+    <path d="M308 18 L332 34 M308 42 L332 58 M308 66 L332 82" stroke="#6fa89d" stroke-width="2.4"/>
+    <!-- Heavy shackle crown -->
+    <rect x="292" y="88" width="56" height="24" rx="6" fill="#464d4e"/>
+    <circle cx="320" cy="100" r="7" fill="#a98347"/>
+  </g>
+
+  <!-- Huge ornate verdigris-patinated bronze bell -->
+  <g stroke="#0b0a09" stroke-width="3" stroke-linejoin="round">
+    <!-- Hanging clapper beneath lip -->
+    <path d="M312 246 H328 V284 H312 Z" fill="#2b2f30"/>
+    <circle cx="320" cy="292" r="18" fill="#8b6532"/>
+    <circle cx="315" cy="286" r="5" fill="#e8c26d" stroke="none" opacity="0.65"/>
+
+    <!-- Bell body silhouette -->
+    <path d="M276 112 Q320 96 364 112 Q382 124 390 162 C402 222 436 254 460 268 Q320 294 180 268 C204 254 238 222 250 162 Q258 124 276 112 Z" fill="url(#cb-bronze)"/>
+    <!-- Inner dark underside ellipse -->
+    <ellipse cx="320" cy="268" rx="140" ry="20" fill="#091211"/>
+    <!-- Raised brass/verdigris decorative bands -->
+    <path d="M262 138 Q320 150 378 138" fill="none" stroke="#c89442" stroke-width="5"/>
+    <path d="M242 192 Q320 208 398 192" fill="none" stroke="#5bc2b8" stroke-width="5"/>
+    <path d="M206 248 Q320 270 434 248" fill="none" stroke="#c89442" stroke-width="4.5"/>
+    <!-- Rim specular highlight -->
+    <path d="M200 266 Q244 226 256 164 Q264 130 282 118" fill="none" stroke="#f0d592" stroke-width="3" opacity="0.55"/>
+    <!-- Etched choir glyphs around waist -->
+    <g stroke="#0b0a09" stroke-width="2" opacity="0.65">
+      <path d="M276 168 V182 M296 171 V185 M320 173 V187 M344 171 V185 M364 168 V182"/>
+    </g>
+    <!-- Flared rim edge -->
+    <path d="M180 268 Q320 294 460 268" fill="none" stroke="#0b0a09" stroke-width="3.5"/>
+  </g>
+
+  <!-- Floating lantern motes drifting around the bell -->
+  <g>
+    <circle cx="176" cy="144" r="26" fill="url(#cb-mote)"/>
+    <circle cx="176" cy="144" r="6" fill="#fff4d1" stroke="#0b0a09" stroke-width="1.4"/>
+
+    <circle cx="122" cy="222" r="20" fill="url(#cb-mote)"/>
+    <circle cx="122" cy="222" r="4.5" fill="#d9fff9" stroke="#0b0a09" stroke-width="1.2"/>
+
+    <circle cx="468" cy="138" r="24" fill="url(#cb-mote)"/>
+    <circle cx="468" cy="138" r="5.5" fill="#fff4d1" stroke="#0b0a09" stroke-width="1.4"/>
+
+    <circle cx="514" cy="232" r="22" fill="url(#cb-mote)"/>
+    <circle cx="514" cy="232" r="5" fill="#d9fff9" stroke="#0b0a09" stroke-width="1.2"/>
+
+    <circle cx="222" cy="90" r="16" fill="url(#cb-mote)"/>
+    <circle cx="222" cy="90" r="3.6" fill="#d9fff9"/>
+
+    <circle cx="430" cy="84" r="14" fill="url(#cb-mote)"/>
+    <circle cx="430" cy="84" r="3.2" fill="#fff4d1"/>
+
+    <circle cx="212" cy="306" r="18" fill="url(#cb-mote)"/>
+    <circle cx="212" cy="306" r="4" fill="#d9fff9"/>
+  </g>
+</svg>
