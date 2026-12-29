@@ -21,7 +21,7 @@ export function gritDefs(): string {
       <feMerge><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <filter id="rim-light" x="-25%" y="-25%" width="150%" height="150%">
-      <feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="wide"/>
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="wide"/>
       <feFlood flood-color="#dcf8ee" flood-opacity="0.95" result="light"/>
       <feComposite in="light" in2="wide" operator="in" result="rim"/>
       <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="outline"/>

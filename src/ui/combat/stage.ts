@@ -16,13 +16,19 @@ const STATUS_CODE: Record<StatusId, [string, string]> = {
   taunt: ['TNT', 'Taunt'],
 };
 
+// Small fixed paths: platform fonts may show a blank square or a full-colour emoji instead.
+// The intent's accessible name carries the action and target; the art is decorative.
+function sign(path: string): string {
+  return `<svg class="combat-sign" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+}
+
 const ICON: Record<IntentChip['kind'], string> = {
-  attack: '\u2694',
-  block: '\u26E8',
-  debuff: '\u2620',
-  buff: '\u25B2',
-  summon: '\u271A',
-  skip: '\u23F8',
+  attack: sign('M2 14 5 11M2 8l6 6M4 10l7-8 3-.5-.5 3-7.5 7.5'),
+  block: sign('M8 1 14 3v4c0 3-2 6-6 8-4-2-6-5-6-8V3Z'),
+  debuff: sign('M8 2v12m-5-5 5 5 5-5M3 2h10'),
+  buff: sign('M8 14V2M3 7l5-5 5 5M3 14h10'),
+  summon: sign('M6 2h4v4h4v4h-4v4H6v-4H2V6h4Z'),
+  skip: sign('M4 2h2v12H4zM10 2h2v12h-2z'),
 };
 
 const esc = (s: string): string =>
@@ -90,9 +96,13 @@ function badge(cls: string, text: string, title: string): string {
   return `<span class="badge ${cls}" title="${esc(title)}">${esc(text)}</span>`;
 }
 
+function blockBadge(block: number): string {
+  return `<span class="badge b-block" role="img" aria-label="Block ${block}" title="Block ${block}">${ICON.block}${block}</span>`;
+}
+
 function badgesFor(u: Unit): string {
   const out: string[] = [];
-  if (u.block > 0) out.push(badge('b-block', `\u26E8 ${u.block}`, `Block ${u.block}`));
+  if (u.block > 0) out.push(blockBadge(u.block));
   if (u.side === 'hero' && u.defId === 'bastion') {
     out.push(
       badge(

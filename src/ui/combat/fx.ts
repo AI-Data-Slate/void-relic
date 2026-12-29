@@ -127,8 +127,8 @@ function place(rail: HTMLElement, fresh: HTMLElement, x: number, y: number): voi
 
 /**
  * Lay a label out as one unbroken run of text: words are never split and nothing is clipped.
- * Only when the words are wider than the whole screen does it shrink (never below 70% of its
- * size), and only if even that does not fit does it break between words. The node suite has no
+ * Only when the words are wider than the whole screen does it shrink (never below 12px or 70%
+ * of its size), and only if even that does not fit does it break between words. The node suite has no
  * layout and keeps the CSS fallback.
  */
 function fit(fresh: HTMLElement): void {
@@ -139,7 +139,7 @@ function fit(fresh: HTMLElement): void {
   fresh.style.whiteSpace = 'nowrap';
   if (fresh.scrollWidth <= avail) return;
   const size = parseFloat(getComputedStyle(fresh).fontSize) || 16;
-  fresh.style.fontSize = `${Math.max(Math.round(size * 0.7), Math.floor((size * avail) / fresh.scrollWidth))}px`;
+  fresh.style.fontSize = `${Math.max(12, Math.round(size * 0.7), Math.floor((size * avail) / fresh.scrollWidth))}px`;
   if (fresh.scrollWidth <= avail) return;
   fresh.style.maxWidth = `${avail}px`;
   fresh.style.whiteSpace = 'normal';

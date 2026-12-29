@@ -49,13 +49,7 @@
   animation: torch-flicker 2.1s ease-in-out infinite alternate;
 }
 
-/* Act II: cold conduit light in place of the torches. */
-/* Act II's ink-dark enemies need a rim light to separate from the verdigris gloom. */
-.combat[data-act='2'] .unit.enemy[data-def='censorMote'] .puppet,
-.combat[data-act='2'] .unit.enemy[data-def='conduitWraith'] .puppet {
-  filter: drop-shadow(0 0 0.5rem rgb(150 239 226 / 65%)) drop-shadow(0 0 1rem rgb(91 194 184 / 45%));
-}
-
+/* Keep the crisp ink rim on the SVG. Only targeting may light up the parent puppet. */
 .combat[data-act='2'] .unit.enemy[data-def='censorMote'] .puppet-svg,
 .combat[data-act='2'] .unit.enemy[data-def='conduitWraith'] .puppet-svg {
   /* A twin's shade comes on top of the rim light (stage-presence.css). */
@@ -200,7 +194,12 @@
 }
 
 /* Dread in words: state, consequence and the 100 threshold, never colour alone. */
-.dread-note {
+.dread-brief {
+  display: none;
+}
+
+.dread-note,
+.dread-brief {
   flex: 1 0 100%;
   margin: 0;
   font-family: var(--font-body);
