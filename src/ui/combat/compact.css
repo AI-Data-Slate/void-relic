@@ -111,6 +111,12 @@
 @container (max-height: 4.6rem) {
   .unit.targetable .puppet::after {
     content: '';
+    /* Short landscape has no TAP label to inherit positioning from. Keep
+     * the notch out of the flex row so aiming never shifts the figure. */
+    position: absolute;
+    top: 0;
+    right: 0;
+    pointer-events: none;
     padding: 0;
     background: none;
     border-radius: 0;

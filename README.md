@@ -30,6 +30,9 @@ Warden. One seeded run: airlock to vault, or death.
   no-target card a second time plays it. `Esc` cancels targeting.
 - **Keyboard:** `1`–`9` / `0` select a card by hand slot, arrows or `Tab` move the target, `Enter`
   plays, `Esc` cancels, `E` ends the turn.
+- **Details:** `I` toggles enemy information. While aiming with the panel open, `Tab` and `Shift+Tab`
+  also reach **Close details**. When it has focus, arrows still move the target, but `Enter` or
+  `Space` closes the panel without playing or cancelling the card.
 - Node, shop, event, shrine, reward and ending screens are all mouse-driven.
 
 ## Development
