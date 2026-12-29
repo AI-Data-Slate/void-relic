@@ -7,52 +7,189 @@ import { relicIcon } from '../relic-icons';
 export const CALLOUT_MS = 2200;
 /** Reduced-motion display duration (ms), with zero slide animation. */
 export const CALLOUT_REDUCED_MS = 1200;
-/** Short grace wait if a phase event arrives before `playPhaseCinematic` flips `banner.hidden`. */
+/** Grace wait if a phase event arrives before `playPhaseCinematic` flips `banner.hidden`. */
 const PHASE_SYNC_MS = 80;
+const PAD = 4;
+const EDGE = 6;
+
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 
 export interface RelicCallout {
-  /** Queue any first-time reactive relic triggers from an event batch. */
   handle(events: GameEvent[]): void;
-  /** Cancel pending timers, disconnect observers, clear fight state, and hide the callout. */
   destroy(): void;
 }
+
+const HUD_SEL = '.hud-title, .enc-name, .turn, .hud button, .dread, .dread-note, .combat-relic';
+const UNIT_SEL = '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent';
+const CHROME_SEL = '.status-line, .console, .hud-detail:not([hidden])';
+const WATCH_SEL =
+  '.hud, .hud-title, .dread, .combat-relics, .stage, .unit, .plate, .intent, .hud-detail, .status-line, .console';
 
 const isReducedMotion = (): boolean =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 const isSettled = (root: HTMLElement): boolean =>
   root.dataset.phase === 'won' || root.dataset.phase === 'lost';
-
-/** Measure the live HUD bottom and highest unit plate/intent to keep the callout clear. */
-function placeCallout(root: HTMLElement, el: HTMLElement): void {
-  const rootTop = root.getBoundingClientRect().top;
-  const hudBottom =
-    (root.querySelector('.hud')?.getBoundingClientRect().bottom ?? rootTop) - rootTop;
-  const unitTops = [
-    ...root.querySelectorAll<HTMLElement>(
-      '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent',
-    ),
-  ]
-    .filter((node) => node.getClientRects().length > 0)
-    .map((node) => node.getBoundingClientRect().top - rootTop);
-  const minUnitTop = unitTops.length ? Math.min(...unitTops) : Infinity;
-
-  el.classList.remove('docked');
-  el.style.removeProperty('max-height');
-  const height = el.getBoundingClientRect().height;
-  const dock = Number.isFinite(minUnitTop) && minUnitTop - hudBottom < height + 8;
-  el.classList.toggle('docked', dock);
-  if (dock) {
-    el.style.maxHeight = `${Math.max(36, Math.floor(minUnitTop - 8))}px`;
+const overlapArea = (a: Rect, b: Rect, pad = 0): number => {
+  const w = Math.min(a.right, b.right + pad) - Math.max(a.left, b.left - pad);
+  const hgt = Math.min(a.bottom, b.bottom + pad) - Math.max(a.top, b.top - pad);
+  return w > 0 && hgt > 0 ? w * hgt : 0;
+};
+const toRelRect = (node: Element, rr: DOMRect): Rect => {
+  const r = node.getBoundingClientRect();
+  return {
+    left: r.left - rr.left,
+    top: r.top - rr.top,
+    right: r.right - rr.left,
+    bottom: r.bottom - rr.top,
+  };
+};
+function visibleRects(root: HTMLElement, rr: DOMRect, sel: string): Rect[] {
+  const out: Rect[] = [];
+  for (const node of root.querySelectorAll<HTMLElement>(sel)) {
+    if (!node.getClientRects().length) continue;
+    const cs = getComputedStyle(node);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const r = toRelRect(node, rr);
+    if (r.right - r.left > 0.5 && r.bottom - r.top > 0.5) out.push(r);
   }
+  return out;
+}
+function measureBox(el: HTMLElement, maxW: number, compact: boolean): { w: number; h: number } {
+  el.classList.toggle('compact', compact);
+  el.style.maxWidth = `${Math.max(120, Math.floor(maxW))}px`;
+  el.style.left = el.style.top = '0px';
+  const r = el.getBoundingClientRect();
+  return { w: r.width, h: r.height };
+}
+function clearSpans(
+  minX: number,
+  maxX: number,
+  yTop: number,
+  yBot: number,
+  obs: Rect[],
+): [number, number][] {
+  const blocked: [number, number][] = [];
+  for (const r of obs) {
+    if (r.bottom + PAD > yTop && r.top - PAD < yBot)
+      blocked.push([Math.max(minX, r.left - PAD), Math.min(maxX, r.right + PAD)]);
+  }
+  blocked.sort((a, b) => a[0] - b[0]);
+  const spans: [number, number][] = [];
+  let cursor = minX;
+  for (const [b0, b1] of blocked) {
+    if (b0 > cursor) spans.push([cursor, b0]);
+    if (b1 > cursor) cursor = b1;
+  }
+  if (maxX > cursor) spans.push([cursor, maxX]);
+  return spans.sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
+}
+
+/** Place `[data-testid="relic-callout"]` clear of live HUD items, units, and bottom chrome. */
+function placeCallout(root: HTMLElement, el: HTMLElement): void {
+  const rr = root.getBoundingClientRect();
+  if (rr.width <= 0 || rr.height <= 0) return;
+  const hudObs = visibleRects(root, rr, HUD_SEL);
+  const unitObs = visibleRects(root, rr, UNIT_SEL);
+  const chromeObs = visibleRects(root, rr, CHROME_SEL);
+  const allObs = [...hudObs, ...unitObs, ...chromeObs];
+  const stageEl = root.querySelector<HTMLElement>('.stage');
+  const sr = stageEl
+    ? toRelRect(stageEl, rr)
+    : { left: 0, top: 0, right: rr.width, bottom: rr.height };
+  const hudBot = hudObs.length ? Math.max(...hudObs.map((r) => r.bottom)) : sr.top;
+  const stageTop = Math.max(sr.top, hudBot);
+  const botLim = chromeObs.length ? Math.min(...chromeObs.map((r) => r.top)) : sr.bottom;
+  const minX = EDGE;
+  const maxX = Math.max(EDGE, rr.width - EDGE);
+  const fullMaxW = Math.min(34 * 16, maxX - minX);
+  const fits = (left: number, top: number, w: number, hgt: number): boolean =>
+    left >= minX &&
+    left + w <= maxX &&
+    top >= EDGE &&
+    top + hgt <= rr.height - EDGE &&
+    allObs.every(
+      (o) => overlapArea({ left, top, right: left + w, bottom: top + hgt }, o, PAD) === 0,
+    );
+  const apply = (left: number, top: number, maxW: number, compact: boolean): void => {
+    el.classList.toggle('compact', compact);
+    el.style.maxWidth = `${Math.max(120, Math.floor(maxW))}px`;
+    el.style.left = `${Math.round(Math.max(minX, Math.min(left, maxX - 120)))}px`;
+    el.style.top = `${Math.round(Math.max(EDGE, Math.min(top, rr.height - EDGE - 24)))}px`;
+  };
+  const trySpans = (
+    y: number,
+    hgt: number,
+    maxY: number,
+    cap: number,
+    compact: boolean,
+  ): boolean => {
+    for (const [s0, s1] of clearSpans(minX, maxX, y, y + hgt, allObs)) {
+      if (s1 - s0 < 140) continue;
+      const fitW = Math.min(cap, s1 - s0);
+      const m = measureBox(el, fitW, compact);
+      const x = s0 + (s1 - s0 - m.w) / 2;
+      if (fits(x, y, m.w, m.h) && y + m.h <= maxY) {
+        apply(x, y, fitW, compact);
+        return true;
+      }
+    }
+    return false;
+  };
+  const ys = [
+    ...new Set([Math.round(stageTop + PAD), ...unitObs.map((r) => Math.round(r.bottom + PAD))]),
+  ]
+    .filter((y) => y >= Math.floor(stageTop) && y < botLim - 20)
+    .sort((a, b) => a - b);
+  const modes = [
+    { compact: rr.width <= 640 || rr.height <= 520, cap: fullMaxW },
+    { compact: true, cap: fullMaxW },
+    { compact: true, cap: Math.min(fullMaxW, 280) },
+  ];
+  for (const { compact, cap } of modes) {
+    const { w, h: hgt } = measureBox(el, cap, compact);
+    for (const y of ys) {
+      if (y + hgt > botLim - PAD) continue;
+      const cx = Math.round((rr.width - w) / 2);
+      if (fits(cx, y, w, hgt)) return apply(cx, y, cap, compact);
+      if (trySpans(y, hgt, botLim - PAD, cap, compact)) return;
+    }
+  }
+  if (hudObs.length) {
+    const { h: hgt } = measureBox(el, fullMaxW, true);
+    const hudTop = Math.max(EDGE, Math.round(Math.min(...hudObs.map((r) => r.top))));
+    if (trySpans(hudTop, hgt, rr.height - EDGE, fullMaxW, true)) return;
+  }
+  const cap = Math.min(fullMaxW, 300);
+  const { w, h: hgt } = measureBox(el, cap, true);
+  const hardObs = [...hudObs, ...chromeObs];
+  let best = {
+    left: Math.round((rr.width - w) / 2),
+    top: Math.round(stageTop + PAD),
+    score: Infinity,
+  };
+  const maxY = Math.max(Math.round(stageTop + PAD), Math.floor(botLim - hgt - PAD));
+  for (let y = Math.round(stageTop + PAD); y <= maxY; y += 8) {
+    for (const x of [minX, Math.round((rr.width - w) / 2), Math.max(minX, maxX - w)]) {
+      const cand: Rect = { left: x, top: y, right: x + w, bottom: y + hgt };
+      if (hardObs.some((o) => overlapArea(cand, o, 0) > 0)) continue;
+      const score = unitObs.reduce((sum, o) => sum + overlapArea(cand, o, PAD), 0);
+      if (score < best.score) best = { left: x, top: y, score };
+    }
+  }
+  apply(best.left, best.top, cap, true);
 }
 
 /**
- * Create a per-fight queued relic callout controller scoped to one `mountCombat` lifetime.
+ * Per-fight queued relic callout controller scoped to one `mountCombat` lifetime.
  * Announces each reactive relic `id` at most once per fight in FIFO order while deferring to
- * `[data-testid="phase-banner"]` whenever a boss phase transition is active.
+ * `[data-testid="phase-banner"]` during boss phase transitions (never replaying an interrupted one).
  */
 export function createRelicCallout(
   root: HTMLElement,
@@ -95,19 +232,21 @@ export function createRelicCallout(
     stopLayoutWatch();
     if (!el) return;
     el.hidden = true;
-    el.classList.remove('callout-show', 'docked');
-    el.style.removeProperty('max-height');
+    el.classList.remove('callout-show', 'compact');
+    el.style.removeProperty('left');
+    el.style.removeProperty('top');
+    el.style.removeProperty('max-width');
     el.removeAttribute('data-callout-relic');
     el.replaceChildren();
   };
 
-  const deferForActiveBanner = (): void => {
-    if (!current || !bannerVisible()) return;
+  // Dismiss any visible callout without re-queuing so an interrupted relic never plays twice.
+  const dismissActiveForPhase = (): void => {
+    if (!current) return;
     if (activeTimer !== null) {
       window.clearTimeout(activeTimer);
       activeTimer = null;
     }
-    queue.unshift(current);
     current = null;
     hideEl();
   };
@@ -115,14 +254,11 @@ export function createRelicCallout(
   const startLayoutWatch = (): void => {
     stopLayoutWatch();
     if (!el || typeof ResizeObserver !== 'function') return;
-    const position = (): void => {
+    const ro = new ResizeObserver(() => {
       if (!destroyed && !el.hidden) placeCallout(root, el);
-    };
-    const ro = new ResizeObserver(position);
+    });
     ro.observe(root);
-    for (const node of root.querySelectorAll('.hud, .stage, .unit, .plate, .intent')) {
-      ro.observe(node);
-    }
+    for (const node of root.querySelectorAll(WATCH_SEL)) ro.observe(node);
     layoutObserver = ro;
   };
 
@@ -159,40 +295,36 @@ export function createRelicCallout(
     const reduced = isReducedMotion();
     if (!reduced) void el.offsetWidth;
     el.classList.add('callout-show');
-
-    const hold = reduced ? CALLOUT_REDUCED_MS : CALLOUT_MS;
-    activeTimer = window.setTimeout(() => {
-      activeTimer = null;
-      current = null;
-      hideEl();
-      showNext();
-    }, hold);
+    activeTimer = window.setTimeout(
+      () => {
+        activeTimer = null;
+        current = null;
+        hideEl();
+        showNext();
+      },
+      reduced ? CALLOUT_REDUCED_MS : CALLOUT_MS,
+    );
   };
 
   const flush = (): void => {
     if (destroyed) return;
     if (bannerVisible()) {
-      deferForActiveBanner();
+      dismissActiveForPhase();
       return;
     }
-    if (phasePending) return;
-    showNext();
+    if (!phasePending) showNext();
   };
 
   if (banner && typeof MutationObserver === 'function') {
     bannerObserver = new MutationObserver(() => {
       if (destroyed) return;
-      if (bannerVisible()) {
-        phasePending = false;
-        if (phaseTimer !== null) {
-          window.clearTimeout(phaseTimer);
-          phaseTimer = null;
-        }
-        deferForActiveBanner();
-      } else {
-        phasePending = false;
-        flush();
+      phasePending = false;
+      if (phaseTimer !== null) {
+        window.clearTimeout(phaseTimer);
+        phaseTimer = null;
       }
+      if (bannerVisible()) dismissActiveForPhase();
+      else flush();
     });
     bannerObserver.observe(banner, { attributes: true, attributeFilter: ['hidden'] });
   }
@@ -223,7 +355,7 @@ export function createRelicCallout(
 
     if (hasPhase) {
       phasePending = true;
-      deferForActiveBanner();
+      dismissActiveForPhase();
       if (!bannerVisible() && phaseTimer === null) {
         phaseTimer = window.setTimeout(() => {
           phaseTimer = null;

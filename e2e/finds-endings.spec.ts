@@ -144,24 +144,29 @@ async function expectNoCalloutOverlap(page: Page): Promise<void> {
     if (!callout || callout.hidden) return ['callout is hidden'];
     const c = callout.getBoundingClientRect();
     const blockers = document.querySelectorAll<HTMLElement>(
-      '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent, .float',
+      '.hud-title, .enc-name, .turn, .hud button, .dread, .dread-bar, .dread-note, .combat-relic, .unit .plate, .unit .unit-name, .unit .bar, .unit .intent, .status-line, .console, .float',
     );
     const hits: string[] = [];
     for (const el of blockers) {
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
-      if (cs.visibility === 'hidden' || r.width === 0 || r.height === 0) continue;
+      if (cs.visibility === 'hidden' || cs.display === 'none' || r.width === 0 || r.height === 0) {
+        continue;
+      }
       const w = Math.min(c.right, r.right) - Math.max(c.left, r.left);
       const h = Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top);
       if (w > 1 && h > 1) {
         hits.push(
-          `${el.className} (${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}) vs callout (${Math.round(c.left)},${Math.round(c.top)}-${Math.round(c.right)},${Math.round(c.bottom)})`,
+          `${el.className || el.tagName} (${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}) vs callout (${Math.round(c.left)},${Math.round(c.top)}-${Math.round(c.right)},${Math.round(c.bottom)})`,
         );
       }
     }
     return hits;
   });
-  expect(overlaps, 'relic callout must not overlap unit plates, intents, or floats').toEqual([]);
+  expect(
+    overlaps,
+    'relic callout must not overlap HUD controls/info, unit plates, intents, status line, console, or floats',
+  ).toEqual([]);
 }
 
 async function expectReadableNoOverflow(page: Page, rootSelector: string): Promise<void> {
@@ -202,6 +207,12 @@ async function expectEndingScene(
     .toBe(true);
   const box = await img.boundingBox();
   expect(box && box.width > 120 && box.height > 70, `${sceneId} image bounds`).toBe(true);
+  await expect(img).toHaveCSS('object-fit', 'contain');
+  const ratio = box ? box.width / box.height : 0;
+  expect(
+    Math.abs(ratio - 640 / 360),
+    `${sceneId} must stay 16:9 without vertical clipping (got ${ratio.toFixed(2)})`,
+  ).toBeLessThan(0.06);
 }
 
 async function expectSummaryAboveFold(page: Page, outcome: 'won' | 'lost'): Promise<void> {
@@ -307,19 +318,17 @@ for (const vp of [
     // The 3rd card is a 2-cost Siege Fist -> both Cinder Tally and Bulwark Dynamo fire in one batch.
     await playCard(page, page.locator('.card[data-card="siegeFist"]').first());
     await expect(callout).toBeVisible();
-    const firstId = (await callout.getAttribute('data-callout-relic')) ?? '';
-    expect(['cinderTally', 'bulwarkDynamo']).toContain(firstId);
-    const firstRelic = relicById(firstId);
+    await expect(callout).toHaveAttribute('data-callout-relic', 'cinderTally');
+    const firstRelic = relicById('cinderTally');
     await expect(callout.locator('svg.relic-icon')).toBeVisible();
     await expect(callout.locator('.relic-callout-name')).toHaveText(firstRelic.name);
     await expect(callout.locator('.relic-callout-text')).toHaveText(firstRelic.text);
     await expectNoCalloutOverlap(page);
     await page.screenshot({ path: `${SHOTS}/relic-callout-${vp.tag}.png` });
 
-    // Second relic appears sequentially in FIFO order after the first expires (~2.2s).
-    const secondId = firstId === 'cinderTally' ? 'bulwarkDynamo' : 'cinderTally';
-    const secondRelic = relicById(secondId);
-    await expect(callout).toHaveAttribute('data-callout-relic', secondId, { timeout: 4500 });
+    // Second relic appears sequentially in exact engine FIFO order after the first expires (~2.2s).
+    const secondRelic = relicById('bulwarkDynamo');
+    await expect(callout).toHaveAttribute('data-callout-relic', 'bulwarkDynamo', { timeout: 4500 });
     await expect(callout.locator('.relic-callout-name')).toHaveText(secondRelic.name);
     await expect(callout.locator('.relic-callout-text')).toHaveText(secondRelic.text);
     await expectNoCalloutOverlap(page);
@@ -515,4 +524,195 @@ test('relic callout defers while boss phase banner is visible and shows afterwar
   await expect(banner).toBeHidden({ timeout: 5000 });
   await expect(callout).toBeVisible({ timeout: 2000 });
   await expect(callout).toHaveAttribute('data-callout-relic', 'dreadMetronome');
+});
+
+for (const vp of [
+  { tag: 'landscape', width: 844, height: 390 },
+  { tag: 'short-landscape', width: 568, height: 320 },
+] as const) {
+  test(`relic callout stays clear of HUD and units on ${vp.tag} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    const fight = buildJourney({
+      act: 1,
+      tileType: 'boss',
+      relics: ['cinderTally', 'bulwarkDynamo'],
+      deck: ['markTarget', 'markTarget', 'siegeFist', 'siegeFist', 'siegeFist'],
+      heroHp: 150,
+      setup: (_j, nodeId) => ({
+        kind: 'boss',
+        nodeId,
+        encounter: 'vaultWarden',
+        picks: [],
+      }),
+    });
+    await openSaved(page, fight);
+    await playCard(page, page.locator('.card[data-card="markTarget"]').first());
+    await playCard(page, page.locator('.card[data-card="markTarget"]').first());
+    await playCard(page, page.locator('.card[data-card="siegeFist"]').first());
+    const callout = page.getByTestId('relic-callout');
+    await expect(callout).toBeVisible();
+    await expect(callout).toHaveAttribute('data-callout-relic', 'cinderTally');
+    await expectNoCalloutOverlap(page);
+    await page.screenshot({ path: `${SHOTS}/relic-callout-${vp.tag}.png` });
+  });
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`boss phase banner dismisses active callout without replaying it (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const fight = buildJourney({
+      act: 1,
+      tileType: 'boss',
+      relics: ['bulwarkDynamo', 'dreadMetronome'],
+      deck: ['markTarget', 'hypeBurst', 'pistonStrike', 'pistonStrike', 'siegeFist'],
+      heroHp: 300,
+      setup: (_j, nodeId) => ({
+        kind: 'boss',
+        nodeId,
+        encounter: 'vaultWarden',
+        picks: [],
+      }),
+    });
+    await openSaved(page, fight);
+    const banner = page.getByTestId('phase-banner');
+    const callout = page.getByTestId('relic-callout');
+
+    // Record every relic callout shown during the test.
+    await page.evaluate(() => {
+      const seen: { phase: 'before' | 'after'; relic: string }[] = [];
+      let afterBanner = false;
+      (window as unknown as Record<string, unknown>).__vr_callout_log = seen;
+      const b = document.querySelector('[data-testid="phase-banner"]');
+      const c = document.querySelector('[data-testid="relic-callout"]');
+      if (b) {
+        new MutationObserver(() => {
+          if (b.hasAttribute('hidden')) afterBanner = true;
+        }).observe(b, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      if (c) {
+        new MutationObserver(() => {
+          const id = c.getAttribute('data-callout-relic');
+          if (id && !c.hasAttribute('hidden')) {
+            seen.push({ phase: afterBanner ? 'after' : 'before', relic: id });
+          }
+        }).observe(c, { attributes: true, attributeFilter: ['hidden', 'data-callout-relic'] });
+      }
+    });
+
+    // Turn 1 (fixture loadout gives heroes +12 STR): two Piston Strikes (20 each) drop VW to 40 HP.
+    await playCard(page, page.locator('.card[data-card="pistonStrike"]').first());
+    await playCard(page, page.locator('.card[data-card="pistonStrike"]').first());
+    await expect(callout).toBeHidden();
+
+    // Turn 2 (VW braced +10 Block = 50 eHP; STR decayed 12 -> 11):
+    // Siege Fist (31 dmg) leaves VW alive at 19 HP and shows Bulwark Dynamo.
+    // Piston Strike (19 dmg) immediately breaks VW's phase while Bulwark Dynamo is still on screen.
+    await page.locator('.end-turn').click();
+    await playCard(
+      page,
+      page.locator('.card[data-card="siegeFist"][data-playable="true"]').first(),
+    );
+    await expect(callout).toBeVisible();
+    await expect(callout).toHaveAttribute('data-callout-relic', 'bulwarkDynamo');
+    await playCard(
+      page,
+      page.locator('.card[data-card="pistonStrike"][data-playable="true"]').first(),
+    );
+
+    await expect(banner).toBeVisible();
+    await expect(callout).toBeHidden();
+    await expect(banner).toBeHidden({ timeout: 5000 });
+    await expect(callout).toBeVisible({ timeout: 2000 });
+    await expect(callout).toHaveAttribute('data-callout-relic', 'dreadMetronome');
+    await expect(callout).toBeHidden({ timeout: 4500 });
+
+    const log = await page.evaluate(
+      () =>
+        (window as unknown as Record<string, unknown>).__vr_callout_log as {
+          phase: 'before' | 'after';
+          relic: string;
+        }[],
+    );
+    const afterRelics = log.filter((e) => e.phase === 'after').map((e) => e.relic);
+    expect(afterRelics, 'interrupted relic must not replay after phase banner').toEqual([
+      'dreadMetronome',
+    ]);
+  });
+}
+
+test('ending scenes keep full 16:9 composition on short landscape phone (568x320)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 568, height: 320 });
+
+  // Defeat -> ending-defeat (lantern + fallen figure at bottom must remain visible)
+  const defeatFight = buildJourney({
+    act: 1,
+    maxAct: 2,
+    tileType: 'boss',
+    heroHp: 1,
+    setup: (_j, nodeId) => ({
+      kind: 'boss',
+      nodeId,
+      encounter: 'vaultWarden',
+      picks: [],
+    }),
+  });
+  await openSaved(page, defeatFight);
+  const result = page.getByTestId('result');
+  for (let turn = 0; turn < 6; turn++) {
+    if (await result.isVisible().catch(() => false)) break;
+    await page.locator('.end-turn').click();
+    await page.waitForTimeout(250);
+  }
+  await expect(result).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expectEndingScene(page, 'ending-defeat', 'lost');
+  await page.screenshot({ path: `${SHOTS}/endings-defeat-landscape.png` });
+
+  // Act II True Victory -> ending-core
+  const act2Boss = buildJourney({
+    act: 2,
+    maxAct: 2,
+    tileType: 'boss',
+    relics: ['luckyTooth', 'broodGlassShard', 'emberLantern'],
+    deck: ['markTarget', 'stimShot', 'hypeBurst', 'siegeFist', 'siegeFist'],
+    heroHp: 300,
+    setup: (_j, nodeId) => ({
+      kind: 'boss',
+      nodeId,
+      encounter: 'archivistChoir',
+      picks: [],
+    }),
+  });
+  await openSaved(page, act2Boss);
+  await winBossFight(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expectEndingScene(page, 'ending-core', 'won');
+  await page.screenshot({ path: `${SHOTS}/endings-victory-core-landscape.png` });
+
+  // Act I Victory -> ending-vault
+  const act1Boss = buildJourney({
+    act: 1,
+    maxAct: 1,
+    tileType: 'boss',
+    relics: ['luckyTooth', 'broodGlassShard', 'emberLantern'],
+    deck: ['markTarget', 'stimShot', 'hypeBurst', 'siegeFist', 'siegeFist'],
+    heroHp: 300,
+    setup: (_j, nodeId) => ({
+      kind: 'boss',
+      nodeId,
+      encounter: 'vaultWarden',
+      picks: [],
+    }),
+  });
+  await openSaved(page, act1Boss);
+  await winBossFight(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expectEndingScene(page, 'ending-vault', 'won');
 });
