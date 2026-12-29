@@ -1,5 +1,6 @@
 import { OVERHEAT_DAMAGE, OVERHEAT_LIMIT, type StatusId, type Unit } from '../../engine';
 import type { CombatController, IntentChip } from './controller';
+import { reducedMotion } from './fx';
 import { intentDetail, type IntentDetail } from './hud-info';
 import { loadPuppet } from './puppet';
 
@@ -156,8 +157,22 @@ export function layoutOrder(units: Unit[], side: 'hero' | 'enemy'): Unit[] {
   return mine.sort((a, b) => sign * (a.rank - b.rank) || units.indexOf(a) - units.indexOf(b));
 }
 
-/** A little over the 0.6s of the burst-in that `.unit.arrives` plays (fx.css). */
-const BURST_IN_MS = 650;
+/**
+ * Let a unit that joins a running fight burst in. The class stays exactly as long as the animation
+ * plays. Left on, it would play again whenever the row changes its order, because a box that is
+ * moved in the page starts its animation anew. Under reduced motion nothing plays, so nothing
+ * would take the class off either.
+ */
+function burstIn(el: HTMLElement): void {
+  if (reducedMotion()) return;
+  const over = (e: Event): void => {
+    // The puppet inside has animations of its own, and their events pass by here.
+    if (e.target === el) el.classList.remove('arrives');
+  };
+  el.addEventListener('animationend', over);
+  el.addEventListener('animationcancel', over);
+  el.classList.add('arrives');
+}
 
 /** Sync the stage DOM with engine units (adds ambushers, drops dead units after their fade). */
 export function syncStage(refs: StageRefs, ctl: CombatController): void {
@@ -170,13 +185,8 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
     order.forEach((u, i) => {
       let el = have.get(u.id);
       if (!el) {
-        const fresh = unitElement(u);
-        if (u.side === 'enemy' && ctl.st.turn > 1) {
-          // Marks a box that is still moving: floating words are not re-placed while it is there.
-          fresh.classList.add('arrives');
-          window.setTimeout(() => fresh.classList.remove('arrives'), BURST_IN_MS);
-        }
-        el = fresh;
+        el = unitElement(u);
+        if (u.side === 'enemy' && ctl.st.turn > 1) burstIn(el);
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);
       have.delete(u.id);

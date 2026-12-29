@@ -261,11 +261,6 @@ function hostOf(f: HTMLElement): HTMLElement | null {
   return u;
 }
 
-/** The stage inside a combat screen (it carries the shake class during a hit). */
-function stageOf(root: HTMLElement): HTMLElement | null {
-  return root.querySelector<HTMLElement>('.stage');
-}
-
 interface Watch {
   raf: number;
   /** Every observer of this screen: they start and end together with the frame loop. */
@@ -276,20 +271,12 @@ const watchers = new WeakMap<HTMLElement, Watch>();
 
 /**
  * Re-place every label that ended up on top of UI or another label. A label that still holds
- * its clear space never moves: it stays exactly where it was dealt. The stage shake moves
- * every box together for a beat, so an overlap is only real while the stage is steady.
+ * its clear space never moves: it stays exactly where it was dealt. The stage shake and an enemy
+ * that bursts in are no reason to wait: every box is measured without them (layoutRect), so an
+ * overlap found here is real, and the row that makes room for a new enemy causes some.
  */
 function checkFloats(root: HTMLElement, floats: HTMLElement[]): void {
   const ui = forbiddenBoxes(root);
-  // The stage shake and a unit's burst-in move whole boxes for a beat; the sample ignores those
-  // frames and a label is not re-dealt just because the board moved together.
-  const stage = stageOf(root);
-  const shaking =
-    (stage?.classList.contains('shake') ?? false) ||
-    (stage?.querySelector('.unit.arrives') ?? null) !== null;
-  // A unit's burst-in and the stage shake move whole boxes for a beat; wait until the board is
-  // steady before deciding a label is off its spot.
-  if (shaking) return;
   for (const f of floats) {
     const rail = f.parentElement;
     if (!rail) continue;
