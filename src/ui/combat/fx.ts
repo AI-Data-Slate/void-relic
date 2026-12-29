@@ -245,10 +245,17 @@ function layoutFloat(rail: HTMLElement, fresh: HTMLElement): boolean {
   return false;
 }
 
-/** True when `f`'s box overlaps any forbidden UI box or any other visible label. */
+/**
+ * True when `f`'s box overlaps any forbidden UI box or any other visible label, or reaches past
+ * the screen: a label moves with its figure, so a reflow can carry it over the edge.
+ */
 function hits(f: HTMLElement, floats: HTMLElement[], ui: Rect[]): boolean {
   const box = layoutRect(f);
   return (
+    box.l < 0 ||
+    box.t < 0 ||
+    box.r > window.innerWidth ||
+    box.b > window.innerHeight ||
     ui.some((u) => intersects(box, u)) ||
     floats.some((o) => o !== f && intersects(box, layoutRect(o)))
   );
