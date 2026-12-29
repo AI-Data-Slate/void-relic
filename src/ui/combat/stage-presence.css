@@ -52,6 +52,15 @@
   --coat: sepia(0.3) saturate(0.75) brightness(1.3);
 }
 
+/* A mote is nearly black and takes hardly any shade: its twins carry a lamp of another colour. */
+.unit[data-def='censorMote'][data-variant='1'] {
+  --coat: hue-rotate(-140deg) saturate(1.5);
+}
+
+.unit[data-def='censorMote'][data-variant='2'] {
+  --coat: hue-rotate(75deg) saturate(1.3) brightness(1.1);
+}
+
 .unit:is([data-variant='1'], [data-variant='2']) .puppet svg {
   filter: var(--coat);
 }
@@ -77,8 +86,8 @@
 /* Wide screens: one figure height, and every unit a share or a multiple of it. */
 @media (min-width: 641px) and (min-height: 521px) {
   .stage {
-    /* As tall as the screen allows and a normal column (11vw, 9.5rem at most) can hold. */
-    --figure: min(clamp(8rem, 27vh, 15rem), clamp(7rem, 13.75vw, 11.875rem));
+    /* As tall as the screen allows and a normal column (6rem to 9.5rem wide, see below) holds. */
+    --figure: min(clamp(8rem, 27vh, 15rem), clamp(7.5rem, 13.75vw, 11.875rem));
     justify-content: center;
     gap: clamp(2rem, 8vw, 7rem);
     padding-inline: clamp(0.4rem, 2vw, 2rem);
@@ -90,6 +99,13 @@
     flex: 0 1 auto;
   }
 
+  /* A side is as wide as its units ask for. A puppet is a size container and so has no width of
+   * its own: every unit states its column, or the sides shrink to their words. */
+  .unit {
+    flex-basis: auto;
+    width: clamp(6rem, 11vw, 9.5rem);
+  }
+
   .puppet {
     height: calc(var(--figure) * var(--tier, 1) * var(--small, 1) * var(--twin, 1));
   }
@@ -97,7 +113,7 @@
   /* A taller figure needs a wider column, or the art shrinks to the column again. The sheet is
    * 120 by 150, so the column is 0.8 of the height. compact.css caps columns at 9.5rem. */
   .side.enemies .unit:is([data-tier='elite'], [data-tier='boss']) {
-    flex-basis: calc(var(--figure) * var(--tier) * 0.8);
+    width: calc(var(--figure) * var(--tier) * 0.8);
     max-width: calc(var(--figure) * var(--tier) * 0.8);
   }
 }
@@ -105,15 +121,13 @@
 /* A phone held sideways: the row is low, but the same steps still show. */
 @media (min-width: 641px) and (max-height: 520px) {
   .unit .puppet {
-    height: calc(
-      clamp(2.2rem, 10.5vh, 5rem) * var(--tier, 1) * var(--small, 1) * var(--twin, 1)
-    );
+    height: calc(clamp(2.2rem, 10.5vh, 5rem) * var(--tier, 1) * var(--small, 1) * var(--twin, 1));
   }
 }
 
 /* Upright phones: compact.css gives each figure the room its column has left. An elite or a boss
- * gets a wider column (its intent then takes fewer lines and leaves more for the art), and the
- * ordinary enemies beside it step back. */
+ * gets a wider column (its intent then takes fewer lines and leaves more for the art). The motes a
+ * boss calls are large for their kind, so what stands beside a boss also steps back. */
 @media (max-width: 640px) and (min-height: 600px) {
   .puppet svg {
     scale: calc(var(--small, 1) * var(--twin, 1));
@@ -129,7 +143,7 @@
     max-width: 13rem;
   }
 
-  .side.enemies:has([data-tier='elite'], [data-tier='boss']) [data-tier='normal'] .puppet svg {
+  .side.enemies:has([data-tier='boss']) [data-tier='normal'] .puppet svg {
     scale: calc(var(--small, 1) * var(--twin, 1) * 0.85);
   }
 }
