@@ -4,13 +4,17 @@ import type { Journey } from '../../game/types';
 import { cardTile } from '../cardtile';
 import { button, esc, h } from '../dom';
 import { relicIcon } from '../relic-icons';
-import { mountScene } from '../scenes/loader';
+import { hasScene, mountScene, preloadScene, type SceneId } from '../scenes/loader';
 import { nodeFrame, type Act } from './frame';
 import { pickerView } from './picker';
 
 interface ShopDealToken {
   nodeId: string;
+  phase: 'pending' | 'showing';
+  /** Expiry timestamp (epoch ms), started only once `shop-deal` is actually displayed. */
   until: number;
+  /** Ensures one transaction starts at most one pulse animation across DOM remounts. */
+  pulsed: boolean;
 }
 
 const DEAL_MS = 2200;
@@ -19,12 +23,16 @@ const DEAL_REDUCED_MS = 1400;
 let shopDeal: ShopDealToken | null = null;
 let revertTimer: number | undefined;
 
-function dealDurationMs(): number {
-  const reduced =
+function isReducedMotion(): boolean {
+  return (
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return reduced ? DEAL_REDUCED_MS : DEAL_MS;
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function dealDurationMs(): number {
+  return isReducedMotion() ? DEAL_REDUCED_MS : DEAL_MS;
 }
 
 function stopRevertTimer(): void {
@@ -37,7 +45,7 @@ function stopRevertTimer(): void {
 /** Transient UI-only cue so the Scum Master reacts across the synchronous shop DOM remount. */
 export function markShopDeal(nodeId: string): void {
   stopRevertTimer();
-  shopDeal = { nodeId, until: Date.now() + dealDurationMs() };
+  shopDeal = { nodeId, phase: 'pending', until: 0, pulsed: false };
 }
 
 /** Clear any pending Scum Master deal reaction (on leave or node change). */
@@ -46,38 +54,98 @@ export function clearShopDeal(): void {
   shopDeal = null;
 }
 
+function revertToIdle(slot: HTMLElement, token: ShopDealToken): void {
+  if (shopDeal === token) shopDeal = null;
+  if (slot.isConnected && slot.dataset.scene === 'shop-deal') {
+    slot.classList.remove('shop-deal-active', 'shop-deal-pulse');
+    mountScene(slot, 'shop-idle', 'Salvage Shop');
+  }
+}
+
+function scheduleRevert(slot: HTMLElement, token: ShopDealToken, delayMs: number): void {
+  stopRevertTimer();
+  revertTimer = window.setTimeout(
+    () => {
+      revertTimer = undefined;
+      revertToIdle(slot, token);
+    },
+    Math.max(0, delayMs),
+  );
+}
+
+function startPulseOnce(slot: HTMLElement, token: ShopDealToken): void {
+  if (token.pulsed) return;
+  token.pulsed = true;
+  if (isReducedMotion()) return;
+  const clear = (e: Event): void => {
+    if (e.target !== slot) return;
+    slot.classList.remove('shop-deal-pulse');
+    slot.removeEventListener('animationend', clear);
+    slot.removeEventListener('animationcancel', clear);
+  };
+  slot.addEventListener('animationend', clear);
+  slot.addEventListener('animationcancel', clear);
+  slot.classList.add('shop-deal-pulse');
+}
+
+function beginDealWindow(slot: HTMLElement, token: ShopDealToken): void {
+  if (!slot.isConnected || shopDeal !== token || token.phase !== 'pending') return;
+  const ms = dealDurationMs();
+  token.phase = 'showing';
+  token.until = Date.now() + ms;
+  slot.classList.add('shop-deal-active');
+  startPulseOnce(slot, token);
+  scheduleRevert(slot, token, ms);
+}
+
+function mountShopDeal(slot: HTMLElement, token: ShopDealToken): void {
+  mountScene(slot, 'shop-deal', 'Salvage Shop', {
+    onSettled: (loaded) => {
+      if (!slot.isConnected || shopDeal !== token) return;
+      if (!loaded) {
+        stopRevertTimer();
+        revertToIdle(slot, token);
+        return;
+      }
+      beginDealWindow(slot, token);
+    },
+  });
+}
+
 export function shopScreen(j: Journey, data: GameData, act: Act): HTMLElement {
   const shop = j.node?.shop;
   if (!j.node || !shop) throw new Error('shopScreen: no active shop');
   const nodeId = j.node.nodeId;
-  if (shopDeal && (shopDeal.nodeId !== nodeId || Date.now() >= shopDeal.until)) {
+  if (
+    shopDeal &&
+    (shopDeal.nodeId !== nodeId || (shopDeal.phase === 'showing' && Date.now() >= shopDeal.until))
+  ) {
     clearShopDeal();
   }
-  const activeDeal = shopDeal !== null && shopDeal.nodeId === nodeId && Date.now() < shopDeal.until;
-  const { root, panel } = nodeFrame(
-    j,
-    data,
-    'shop',
-    'Salvage Shop',
-    activeDeal ? 'shop-deal' : 'shop-idle',
-  );
-  if (activeDeal && shopDeal) {
+  const token = shopDeal && shopDeal.nodeId === nodeId ? shopDeal : null;
+  const showDealImmediately =
+    token !== null && (token.phase === 'showing' || hasScene('shop-deal'));
+  const initialScene: SceneId = showDealImmediately ? 'shop-deal' : 'shop-idle';
+  const { root, panel } = nodeFrame(j, data, 'shop', 'Salvage Shop', initialScene);
+  if (token) {
     const slot = panel.querySelector<HTMLElement>('.node-scene');
-    const token = shopDeal;
     if (slot) {
-      slot.classList.add('shop-deal-active');
-      stopRevertTimer();
-      revertTimer = window.setTimeout(
-        () => {
-          revertTimer = undefined;
-          if (shopDeal === token) shopDeal = null;
-          if (slot.isConnected && slot.dataset.scene === 'shop-deal') {
-            slot.classList.remove('shop-deal-active');
-            mountScene(slot, 'shop-idle', 'Salvage Shop');
+      if (token.phase === 'showing') {
+        slot.classList.add('shop-deal-active');
+        scheduleRevert(slot, token, token.until - Date.now());
+      } else if (showDealImmediately) {
+        mountShopDeal(slot, token);
+      } else {
+        // Keep `shop-idle` visible during a cold fetch and start the display timer only once shown.
+        void preloadScene('shop-deal').then((ok) => {
+          if (!slot.isConnected || shopDeal !== token || token.phase !== 'pending') return;
+          if (!ok) {
+            clearShopDeal();
+            return;
           }
-        },
-        Math.max(0, token.until - Date.now()),
-      );
+          mountShopDeal(slot, token);
+        });
+      }
     }
   }
   panel.append(h('p', 'speaker', 'The Scum Master'), h('p', 'story', esc(shop.line)));

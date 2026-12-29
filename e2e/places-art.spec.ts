@@ -61,7 +61,7 @@ async function openSaved(page: Page, journey: Journey): Promise<string[]> {
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('.node-panel.has-scene')).toBeVisible();
-  await expect(page.locator('.node-scene svg')).toBeVisible();
+  await expect(page.locator('.node-scene img.scene-img')).toBeVisible();
   page.off('response', onResp);
   return sceneResponses;
 }
@@ -69,10 +69,19 @@ async function openSaved(page: Page, journey: Journey): Promise<string[]> {
 async function expectSceneMounted(page: Page, id: SceneId): Promise<void> {
   const figure = page.locator(`.node-scene[data-scene="${id}"]`);
   await expect(figure).toBeVisible();
-  const svg = figure.locator('svg');
-  await expect(svg).toBeVisible();
-  const box = await svg.boundingBox();
-  expect(box && box.width > 80 && box.height > 60, `${id} SVG bounds`).toBe(true);
+  await expect(figure.locator('svg')).toHaveCount(0);
+  const img = figure.locator('img.scene-img');
+  await expect(img).toBeVisible();
+  await expect
+    .poll(() =>
+      img.evaluate((el) => {
+        const image = el as HTMLImageElement;
+        return image.complete && image.naturalWidth > 0;
+      }),
+    )
+    .toBe(true);
+  const box = await img.boundingBox();
+  expect(box && box.width > 80 && box.height > 60, `${id} image bounds`).toBe(true);
 }
 
 async function expectCleanReadability(page: Page, primarySelector: string): Promise<void> {
@@ -149,7 +158,6 @@ for (const vp of [
     await expectCleanReadability(page, '.choices .choice');
     await page.screenshot({ path: `${SHOTS}/places-events-${vp.tag}.png`, fullPage: false });
 
-    // Desktop layout check: two-column grid on event panel
     if (vp.tag === 'desktop') {
       const cols = await page.evaluate(() => {
         const s = document.querySelector('.node-scene')!.getBoundingClientRect();
@@ -159,11 +167,11 @@ for (const vp of [
       expect(cols.titleLeft).toBeGreaterThanOrEqual(cols.sceneRight);
     }
 
-    // Shop idle -> card buy -> deal -> revert -> removal cancel -> removal complete -> leave reset
+    // Shop: cold-fetch deal delay -> full shown duration -> picker mid-window & after idle -> relic -> removal -> leave
     const shop = buildJourney({
       act: 1,
       tileType: 'shop',
-      scrap: 600,
+      scrap: 800,
       setup: (j, nodeId) => ({ kind: 'shop', nodeId, shop: makeShop(GAME_DATA, j), picks: [] }),
     });
     const shopRes = await openSaved(page, shop);
@@ -180,37 +188,73 @@ for (const vp of [
       expect(widthCheck.shelfW).toBeGreaterThan(widthCheck.panelW * 0.8);
     }
 
-    // Buy a card -> replacement DOM mounts shop-deal
+    // Hold the cold shop-deal.svg response past the 2.2s display window.
+    let releaseDeal!: () => void;
+    const heldDeal = new Promise<void>((resolve) => {
+      releaseDeal = resolve;
+    });
+    let delayedOnce = false;
+    await page.route('**/scenes/shop-deal.svg', async (route) => {
+      if (!delayedOnce) {
+        delayedOnce = true;
+        await heldDeal;
+      }
+      await route.continue();
+    });
+
     const dealResp = page.waitForResponse(
       (r) => r.url().includes(`${BASE_PREFIX}scenes/shop-deal.svg`) && r.status() === 200,
     );
     await page.locator('.tile-row.shelf .card-tile:not(:disabled)').first().click();
-    await dealResp;
-    await expectSceneMounted(page, 'shop-deal');
-    await expect(page.locator('.node-scene')).toHaveClass(/shop-deal-active/);
-    await page.screenshot({ path: `${SHOTS}/places-shop-${vp.tag}.png`, fullPage: false });
-
-    // Revert back to shop-idle automatically
-    await expect(page.locator('.node-scene')).toHaveAttribute('data-scene', 'shop-idle', {
-      timeout: 4500,
-    });
+    await page.waitForTimeout(2350);
+    // Still shows shop-idle (never blank) while cold fetch is pending past 2.2s.
+    await expectSceneMounted(page, 'shop-idle');
     await expect(page.locator('.node-scene')).not.toHaveClass(/shop-deal-active/);
 
-    // Open removal picker & Cancel -> MUST stay shop-idle
+    releaseDeal();
+    await dealResp;
+    await expectSceneMounted(page, 'shop-deal');
+    const slot = page.locator('.node-scene');
+    await expect(slot).toHaveClass(/shop-deal-active/);
+    await page.screenshot({ path: `${SHOTS}/places-shop-${vp.tag}.png`, fullPage: false });
+
+    // Opening and cancelling the removal picker after the pulse ends must not restart it.
+    await expect(slot).not.toHaveClass(/shop-deal-pulse/, { timeout: 2500 });
+    if ((await slot.getAttribute('data-scene')) === 'shop-deal') {
+      await page.locator('.remove-card').click();
+      await expect(page.locator('.picker[data-pick="remove"]')).toBeVisible();
+      await expect(slot).not.toHaveClass(/shop-deal-pulse/);
+      expect(await slot.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(page.locator('.tile-row.shelf')).toBeVisible();
+      await expect(slot).not.toHaveClass(/shop-deal-pulse/);
+      expect(await slot.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    }
+
+    // Revert back to shop-idle automatically
+    await expect(slot).toHaveAttribute('data-scene', 'shop-idle', { timeout: 4500 });
+    await expect(slot).not.toHaveClass(/shop-deal-active/);
+
+    // Open removal picker & Cancel after idle -> MUST stay shop-idle
     await page.locator('.remove-card').click();
     await expect(page.locator('.picker[data-pick="remove"]')).toBeVisible();
-    await expect(page.locator('.node-scene')).toHaveAttribute('data-scene', 'shop-idle');
+    await expect(slot).toHaveAttribute('data-scene', 'shop-idle');
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.locator('.tile-row.shelf')).toBeVisible();
-    await expect(page.locator('.node-scene')).toHaveAttribute('data-scene', 'shop-idle');
+    await expect(slot).toHaveAttribute('data-scene', 'shop-idle');
+
+    // Buy a relic -> triggers shop-deal
+    await page.locator('.relic-row.shelf .relic-item:not(:disabled)').first().click();
+    await expectSceneMounted(page, 'shop-deal');
+    await expect(slot).toHaveAttribute('data-scene', 'shop-idle', { timeout: 4500 });
 
     // Complete a card removal -> MUST trigger shop-deal
     await page.locator('.remove-card').click();
     await page.locator('.picker[data-pick="remove"] .card-tile').first().click();
     await expectSceneMounted(page, 'shop-deal');
-    await expect(page.locator('.node-scene')).toHaveClass(/shop-deal-active/);
+    await expect(slot).toHaveClass(/shop-deal-active/);
 
-    // Leave shop -> clean reset on map & if re-opened
+    // Leave shop -> clean reset on map
     await page.getByRole('button', { name: 'Leave shop' }).click();
     await expect(page.locator('.map-screen')).toBeVisible();
 
@@ -266,7 +310,9 @@ for (const vp of [
   });
 }
 
-test('shop-deal respects prefers-reduced-motion: reduce', async ({ page }) => {
+test('shop-deal respects prefers-reduced-motion: reduce across delayed cold fetch', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const shop = buildJourney({
     act: 1,
@@ -276,13 +322,27 @@ test('shop-deal respects prefers-reduced-motion: reduce', async ({ page }) => {
   });
   await openSaved(page, shop);
   await expectSceneMounted(page, 'shop-idle');
-  await page.locator('.tile-row.shelf .card-tile:not(:disabled)').first().click();
-  await expectSceneMounted(page, 'shop-deal');
-  const anim = await page
-    .locator('.node-scene')
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(anim).toBe('none');
-  await expect(page.locator('.node-scene')).toHaveAttribute('data-scene', 'shop-idle', {
-    timeout: 3000,
+
+  let releaseDeal!: () => void;
+  const heldDeal = new Promise<void>((resolve) => {
+    releaseDeal = resolve;
   });
+  await page.route('**/scenes/shop-deal.svg', async (route) => {
+    await heldDeal;
+    await route.continue();
+  });
+
+  await page.locator('.tile-row.shelf .card-tile:not(:disabled)').first().click();
+  await page.waitForTimeout(1600);
+  // Delayed past 1.4s reduced-motion duration: portrait stays visible on shop-idle.
+  await expectSceneMounted(page, 'shop-idle');
+  await expect(page.locator('.node-scene')).not.toHaveClass(/shop-deal-active/);
+
+  releaseDeal();
+  await expectSceneMounted(page, 'shop-deal');
+  const slot = page.locator('.node-scene');
+  expect(await slot.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  await page.waitForTimeout(700);
+  await expect(slot).toHaveAttribute('data-scene', 'shop-deal');
+  await expect(slot).toHaveAttribute('data-scene', 'shop-idle', { timeout: 3000 });
 });

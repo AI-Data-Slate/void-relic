@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAME_DATA as data } from '../src/data';
 import { SCENE_IDS, type SceneId } from '../src/ui/scenes/loader';
 
@@ -49,5 +49,47 @@ describe('place scene illustrations', () => {
     );
     expect(total).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(MAX_TOTAL_BYTES);
+  });
+});
+
+describe('loadScene runtime guards', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('refuses redirects, non-SVG MIME types, and invalid markup without poisoning cache', async () => {
+    const validSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>';
+    const redirected = {
+      ok: true,
+      redirected: true,
+      headers: new Headers({ 'content-type': 'image/svg+xml' }),
+      text: async () => validSvg,
+    };
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(redirected)
+      .mockResolvedValueOnce(
+        new Response(validSvg, { headers: { 'content-type': 'text/html; charset=utf-8' } }),
+      )
+      .mockResolvedValueOnce(new Response(validSvg))
+      .mockResolvedValueOnce(
+        new Response('<svg viewBox="0 0 10 10">', { headers: { 'content-type': 'image/svg+xml' } }),
+      )
+      .mockResolvedValueOnce(
+        new Response(validSvg, { headers: { 'content-type': 'image/svg+xml; charset=utf-8' } }),
+      );
+    vi.stubGlobal('fetch', mockFetch);
+
+    const { loadScene } = await import('../src/ui/scenes/loader');
+    expect(await loadScene('shrine')).toBe('');
+    expect(await loadScene('shrine')).toBe('');
+    expect(await loadScene('shrine')).toBe('');
+    expect(await loadScene('shrine')).toBe('');
+    expect(await loadScene('shrine')).toBe(validSvg);
+    // Cached after valid load
+    expect(await loadScene('shrine')).toBe(validSvg);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
+    expect(mockFetch.mock.calls[0]?.[1]).toEqual({ redirect: 'error' });
   });
 });
