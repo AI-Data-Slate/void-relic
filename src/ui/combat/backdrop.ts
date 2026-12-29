@@ -28,7 +28,8 @@ function deckwork(metal: string, rim: string, rivet: string): string {
   const stanchions = [220, 560, 1040, 1380]
     .map(
       (x) =>
-        `<g><rect x="${x - 4}" y="${HORIZON - 34}" width="8" height="46" rx="2" fill="${metal}"/><rect x="${x - 20}" y="${HORIZON - 38}" width="40" height="7" rx="3" fill="${rim}"/><circle cx="${x}" cy="${HORIZON - 34}" r="3" fill="${rivet}"/></g>`,
+        // Outlined as a whole: with only the cap lit, a post read as a loose dash of the interface.
+        `<g fill="${metal}" stroke="${rim}" stroke-width="1.5" stroke-opacity="0.55"><rect x="${x - 5}" y="${HORIZON - 32}" width="10" height="46" rx="2"/><rect x="${x - 9}" y="${HORIZON - 40}" width="18" height="8" rx="3"/><rect x="${x - 11}" y="${HORIZON + 14}" width="22" height="7" rx="2"/></g>`,
     )
     .join('');
   // Dimmed with fill-opacity and stroke-opacity on purpose. `opacity` on this group would give it a
