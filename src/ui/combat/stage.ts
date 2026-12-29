@@ -2,7 +2,7 @@ import { OVERHEAT_DAMAGE, OVERHEAT_LIMIT, type StatusId, type Unit } from '../..
 import type { CombatController, IntentChip } from './controller';
 import { reducedMotion } from './fx';
 import { intentDetail, type IntentDetail } from './hud-info';
-import { dressPuppet, loadPuppet } from './puppet';
+import { loadPuppet } from './puppet';
 
 const STATUS_CODE: Record<StatusId, [string, string]> = {
   strength: ['STR', 'Strength'],
@@ -81,9 +81,7 @@ function swapPuppet(el: HTMLElement, defId: string): void {
   const puppet = el.querySelector<HTMLElement>('.puppet');
   if (!puppet) return;
   void loadPuppet(defId).then((svg) => {
-    if (el.dataset.def !== defId) return;
-    puppet.innerHTML = svg;
-    dressPuppet(puppet.querySelector('svg'), el.dataset.variant);
+    if (el.dataset.def === defId) puppet.innerHTML = svg;
   });
 }
 

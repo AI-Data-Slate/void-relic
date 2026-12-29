@@ -58,7 +58,8 @@
 
 .combat[data-act='2'] .unit.enemy[data-def='censorMote'] .puppet-svg,
 .combat[data-act='2'] .unit.enemy[data-def='conduitWraith'] .puppet-svg {
-  filter: url(#rim-light);
+  /* A twin's shade comes on top of the rim light (stage-presence.css). */
+  filter: url(#rim-light) var(--coat, opacity(1));
 }
 
 .combat[data-act='2'] .torchlight {

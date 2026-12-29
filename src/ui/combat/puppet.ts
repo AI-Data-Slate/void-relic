@@ -94,42 +94,6 @@ export function placeholderSvg(id: string): string {
   return `<svg class="puppet-svg placeholder" viewBox="-10 10 120 150" role="img" aria-label="${id}" xmlns="http://www.w3.org/2000/svg" filter="url(#grit-ink)">${body(shape, main, accent)}</svg>`;
 }
 
-/** Every puppet is drawn on this sheet. Feet stand at y 150 to 154, with empty paper below. */
-const SHEET = '-10 10 120 150';
-const GROUNDED = '-10 10 120 144';
-
-/** Twins are two of a kind, not copies: the second has a rusty coat, the third a pale one. */
-const COATS: Record<string, { to: [number, number, number]; share: number }> = {
-  '1': { to: [0x8c, 0x32, 0x1c], share: 0.34 },
-  '2': { to: [0xd6, 0xca, 0xa6], share: 0.3 },
-};
-const OUTLINE = '#14110e';
-
-/**
- * Stand a loaded puppet on the floor of its box, whatever the box's shape, and give a twin its
- * coat. Colours are mixed once in the markup: no filter has to run while the figure breathes.
- */
-export function dressPuppet(svg: Element | null, variant = '0'): void {
-  if (!svg) return;
-  if (svg.getAttribute('viewBox') === SHEET) svg.setAttribute('viewBox', GROUNDED);
-  svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-  const coat = COATS[variant];
-  if (!coat) return;
-  for (const el of svg.querySelectorAll('[fill], [stroke]')) {
-    for (const attr of ['fill', 'stroke']) {
-      const hex = el.getAttribute(attr) ?? '';
-      if (!/^#[0-9a-f]{6}$/i.test(hex) || hex.toLowerCase() === OUTLINE) continue;
-      const mixed = coat.to.map((to, i) => {
-        const from = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
-        return Math.round(from + (to - from) * coat.share)
-          .toString(16)
-          .padStart(2, '0');
-      });
-      el.setAttribute(attr, `#${mixed.join('')}`);
-    }
-  }
-}
-
 const cache = new Map<string, Promise<string>>();
 
 /** Resolves to SVG markup for a unit: the shipped puppet when present, else the placeholder. */

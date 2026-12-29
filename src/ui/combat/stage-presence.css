@@ -1,15 +1,39 @@
 /* Stage presence: how large each figure stands. Loaded after combat.css and before compact.css,
- * whose phone and short-screen rules win where both speak. Nothing is drawn outside its own puppet
+ * whose phone and short-screen rules win where both speak. A figure is drawn inside its own puppet
  * box, so no art lies on an intent, a name or the header. */
 
-/* Twins are two of a kind: another size, another lean, another breath (and another coat, see
- * puppet.ts). The factors never exceed 1, so a twin needs no more room than its kind. */
+/* Every puppet is drawn on a 120 by 150 sheet with empty paper under the feet. Its svg takes
+ * exactly that shape, as large as the puppet box allows, and is set down onto the floor of the box.
+ * The markup stays the shipped file's. */
+.puppet {
+  container-type: size;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.puppet svg {
+  flex: none;
+  width: min(100cqw, 80cqh);
+  height: min(100cqh, 125cqw);
+  translate: 0 4%;
+}
+
+/* Twins are two of a kind, not copies: another size, shade, lean and breath. The size factors
+ * never exceed 1, so a twin needs no more room than its kind. combat.css adds --coat to the Act II
+ * rim light. */
 .unit[data-variant='1'] {
   --twin: 0.89;
+  --coat: sepia(0.5) hue-rotate(-22deg) saturate(1.35) brightness(0.92);
 }
 
 .unit[data-variant='2'] {
   --twin: 0.95;
+  --coat: sepia(0.3) saturate(0.75) brightness(1.3);
+}
+
+.unit:is([data-variant='1'], [data-variant='2']) .puppet svg {
+  filter: var(--coat);
 }
 
 .unit[data-variant='1'] .puppet svg {
@@ -67,10 +91,10 @@
   }
 
   /* A taller figure needs a wider column, or the art shrinks to the column again. The sheet is
-   * 120 by 144, so the column is 0.834 of the height. compact.css caps columns at 9.5rem. */
+   * 120 by 150, so the column is 0.8 of the height. compact.css caps columns at 9.5rem. */
   .side.enemies .unit:is([data-tier='elite'], [data-tier='boss']) {
-    flex-basis: calc(var(--figure) * var(--tier) * 0.834);
-    max-width: calc(var(--figure) * var(--tier) * 0.834);
+    flex-basis: calc(var(--figure) * var(--tier) * 0.8);
+    max-width: calc(var(--figure) * var(--tier) * 0.8);
   }
 }
 
