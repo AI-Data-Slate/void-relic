@@ -305,9 +305,9 @@ export function mountCombat(
       if (!ids.length) return false;
       let next = (cursor ? ids.indexOf(cursor) : -1) + step;
       // Tab visits Close between the last and first targets. Arrows only move the cursor.
-      if (document.activeElement === close) {
+      if (viaTab && document.activeElement === close) {
         q('.card.selected').focus();
-        if (viaTab) next = step > 0 ? 0 : ids.length - 1;
+        next = step > 0 ? 0 : ids.length - 1;
       } else if (viaTab && !panel.hidden && (next < 0 || next >= ids.length)) {
         close.focus();
         return true;

@@ -200,6 +200,28 @@ test.describe('desktop 1440x900', () => {
     await expect(page.locator('.energy-now')).toHaveText('3');
   });
 
+  for (const arrow of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
+    test(`${arrow} moves aim without taking focus from Close details`, async ({ page }) => {
+      await aimSiege(page);
+      const close = page.locator('.detail-close');
+      const targets = page.locator('.unit.targetable');
+      const forward = arrow === 'ArrowRight' || arrow === 'ArrowDown';
+      const next = forward ? targets.nth(1) : targets.last();
+      await expect(targets.first()).toHaveClass(/targeted/);
+      await page.keyboard.press('Shift+Tab');
+      await expect(close).toBeFocused();
+      await page.keyboard.press(arrow);
+      await expect(next).toHaveClass(/targeted/);
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(panel(page)).toBeHidden();
+      await expect(siege(page)).toBeFocused();
+      await expect(siege(page)).toHaveClass(/selected/);
+      await expect(next).toHaveClass(/targeted/);
+      await expect(page.locator('.energy-now')).toHaveText('3');
+    });
+  }
+
   test('holding Enter on Close details cannot confirm the pending attack', async ({ page }) => {
     await aimSiege(page);
     await page.keyboard.press('ArrowRight');
