@@ -417,9 +417,10 @@
     font-size: 0.75rem;
   }
 
+  /* Leave room for six cards at 844px even with wider system fonts. */
   .console {
-    gap: 0.6rem;
-    padding: 0.2rem 0.6rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.3rem;
+    padding: 0.2rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
     align-items: center;
   }
 
@@ -749,6 +750,16 @@
 
   .hud-title {
     white-space: nowrap;
+  }
+
+  /* With no header padding, give the sound button its full row and trade
+     the same space out of the hand's minimum, never out of the text. */
+  .combat .hud-title .sound-toggle {
+    margin-block: 0;
+  }
+
+  .hand .card {
+    min-height: 8rem;
   }
 
   .hand .card-cost {

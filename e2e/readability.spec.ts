@@ -94,11 +94,34 @@ async function misfits(page: Page, place: 'hand' | 'tiles'): Promise<string[]> {
     };
     if (place === 'hand') {
       const hand = document.querySelector<HTMLElement>('.hand')!;
+      const others = [...hand.children].slice(1);
       for (const { label, el } of api.handStates()) {
         hand.replaceChildren(el);
         check(label, el);
         const console_ = hand.getBoundingClientRect();
         if (console_.bottom > window.innerHeight + 1) out.push(`${label}: hand below the screen`);
+
+        // Restore the other cards so the title has the same width it gets during play.
+        // Check each run of text: a wrapped line may safely extend under the price.
+        hand.append(...others);
+        check(`${label} dealt`, el);
+        const title = document.createRange();
+        title.selectNodeContents(el.querySelector('.card-name')!);
+        const lines = [...title.getClientRects()];
+        if (!lines.length) out.push(`${label}: no title`);
+        const card = el.getBoundingClientRect();
+        if (lines.some((r) => r.right > card.right + 0.5 || r.left < card.left - 0.5))
+          out.push(`${label}: title outside card`);
+        for (const selector of ['.card-cost', '.card-key']) {
+          const b = el.querySelector(selector)!.getBoundingClientRect();
+          for (const r of lines) {
+            if (
+              Math.min(r.right, b.right) > Math.max(r.left, b.left) &&
+              Math.min(r.bottom, b.bottom) > Math.max(r.top, b.top)
+            )
+              out.push(`${label}: title overlaps ${selector}`);
+          }
+        }
       }
       return out;
     }
@@ -329,12 +352,13 @@ test('six cards in short landscape: all of the last one is on screen', async ({ 
     const r = last.getBoundingClientRect();
     return {
       overRight: Math.max(0, Math.round(r.right - hand.getBoundingClientRect().right)),
+      scroll: hand.scrollWidth - hand.clientWidth,
       clear: [r.left + 2, r.right - 2].every((x) =>
         last.contains(document.elementFromPoint(x, r.top + r.height / 2)),
       ),
     };
   });
-  expect(seen).toEqual({ overRight: 0, clear: true });
+  expect(seen).toEqual({ overRight: 0, scroll: 0, clear: true });
   await page.close();
 });
 
@@ -362,6 +386,7 @@ for (const vp of VIEWPORTS) {
       page,
     }) => {
       await openFight(page);
+      await expect(page.locator('.hud-title .sound-toggle')).toBeInViewport({ ratio: 1 });
       expect(await audit(page, '.combat')).toEqual({ small: [], clipped: [] });
 
       for (let step = 0; step < 300; step++) {

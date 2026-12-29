@@ -95,6 +95,10 @@
   padding-bottom: 0.15rem;
 }
 
+.hand .card-name {
+  margin-right: 0.5rem;
+}
+
 .card-owner {
   display: flex;
   align-items: center;
@@ -261,6 +265,19 @@
     font-size: 0.8rem;
   }
 
+  /* The price covers the first line only. Let long words use the full width below it. */
+  .hand .card-name {
+    margin-top: 0.35rem;
+    margin-left: 0;
+  }
+
+  .hand .card-name::before {
+    content: '';
+    float: left;
+    width: 1.05rem;
+    height: 1lh;
+  }
+
   .card-owner,
   .card-type {
     font-size: 0.75rem;
@@ -312,6 +329,11 @@
     flex: 1 0 6.4rem;
     min-width: 6.4rem;
     max-width: 7rem;
+    padding-right: 0.3rem;
+  }
+
+  .hand .card-key {
+    right: 0.15rem;
   }
 
   /* Hand only: the rules text already states melee ranks; other screens keep every label. */
