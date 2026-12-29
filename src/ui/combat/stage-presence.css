@@ -1,19 +1,15 @@
-/* VR-WORLD stage presence: tier sizes, twin variants and a grounded centre gap.
- * Loaded after combat.css and before compact.css; phone and short-landscape rules there win.
- * All size rules are gated to tall viewports so compact.css owns short landscapes outright.
- */
-.combat {
-  --puppet-h: clamp(8rem, 27vh, 15rem);
-}
+/* Stage presence: how large each figure stands. Loaded after combat.css and before compact.css,
+ * whose phone and short-screen rules win where both speak. Nothing is drawn outside its own puppet
+ * box, so no art lies on an intent, a name or the header. */
 
-/* Twin variants: idle offset and a slight pose lean. The accent is a sibling of .puppet so the
- * async SVG load never removes it, and e2e/endings.spec.ts still sees a clean .puppet svg. */
+/* Twins are two of a kind: another size, another lean, another breath (and another coat, see
+ * puppet.ts). The factors never exceed 1, so a twin needs no more room than its kind. */
 .unit[data-variant='1'] {
-  --pose-lean: -2deg;
+  --twin: 0.89;
 }
 
 .unit[data-variant='2'] {
-  --pose-lean: 2deg;
+  --twin: 0.95;
 }
 
 .unit[data-variant='1'] .puppet svg {
@@ -24,60 +20,21 @@
   animation-delay: -1.65s;
 }
 
-.twin-accent {
-  position: absolute;
-  top: 0.5rem;
-  right: 12%;
-  width: 0.62rem;
-  height: 0.62rem;
-  opacity: 0.85;
-  transform: rotate(45deg);
-  background: var(--torch);
-  border: 0.1rem solid #1a120b;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.unit[data-variant='0'] .twin-accent {
-  top: 0.4rem;
-  right: 16%;
-  background: var(--parchment-dark);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.unit[data-variant='2'] .twin-accent {
-  top: 0.9rem;
-  right: 8%;
-  background: var(--blood);
-  border-radius: 50%;
-  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
-}
-
-.unit[data-variant='1'] .twin-accent {
-  width: 0.38rem;
-  height: 0.7rem;
-}
-
-.unit[data-tier='boss'] .twin-accent {
-  width: 0.7rem;
-  height: 0.7rem;
-  top: 1.2rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .unit {
-    --pose-lean: 0deg !important;
+@media (prefers-reduced-motion: no-preference) {
+  .unit[data-variant='1'] {
+    --pose-lean: -2deg;
   }
 
-  .unit .puppet svg {
-    animation: none;
-    transform: scaleX(var(--flip, 1)) rotate(var(--pose-lean, 0deg));
+  .unit[data-variant='2'] {
+    --pose-lean: 2deg;
   }
 }
 
-/* Tall viewports: the stage owns figure sizes, so tiers can scale a shared height token. */
+/* Tall, wide screens: one unit of height, and every tier a multiple of it. */
 @media (min-height: 600px) and (min-width: 641px) {
   .stage {
+    /* As tall as a normal column can hold at this width and the screen allows. */
+    --figure: min(clamp(8rem, 27vh, 15rem), clamp(7rem, 13vw, 11.5rem));
     justify-content: center;
     gap: clamp(2rem, 8vw, 7rem);
     padding-inline: clamp(0.4rem, 2vw, 2rem);
@@ -89,124 +46,65 @@
     flex: 0 1 auto;
   }
 
-  .puppet {
-    height: var(--puppet-h);
+  .unit {
+    --tier: 1;
+  }
+
+  .unit[data-scale='small'] {
+    --tier: 0.9;
   }
 
   .side.enemies .unit[data-tier='elite'] {
-    flex-basis: clamp(6.5rem, 12vw, 10.5rem);
-  }
-
-  .side.enemies .unit[data-tier='elite'] .puppet {
-    height: calc(var(--puppet-h) * 1.3);
+    --tier: 1.35;
   }
 
   .side.enemies .unit[data-tier='boss'] {
-    flex: 0 1 clamp(9.5rem, 16vw, 14rem);
-    min-width: 9rem;
-    /* compact.css caps every .unit at 9.5rem; a boss must be allowed to tower. */
-    max-width: clamp(9.5rem, 16vw, 14rem);
+    --tier: 1.65;
   }
 
-  .side.enemies .unit[data-tier='boss'] .puppet {
-    height: calc(var(--puppet-h) * 1.72);
+  .puppet {
+    height: calc(var(--figure) * var(--tier) * var(--twin, 1));
   }
 
-  .side.enemies .unit[data-scale='small'] .puppet {
-    height: calc(var(--puppet-h) * 0.9);
-  }
-
-  /* Twin scale deltas compose with the tier multiplier. */
-  .unit[data-variant='1'] .puppet {
-    height: calc(var(--puppet-h) * 0.93);
-  }
-
-  .unit[data-variant='2'] .puppet {
-    height: calc(var(--puppet-h) * 1.06);
-  }
-
-  .side.enemies .unit[data-tier='elite'][data-variant='1'] .puppet {
-    height: calc(var(--puppet-h) * 1.3 * 0.93);
-  }
-
-  .side.enemies .unit[data-tier='elite'][data-variant='2'] .puppet {
-    height: calc(var(--puppet-h) * 1.3 * 1.06);
-  }
-
-  .side.enemies .unit[data-tier='boss'][data-variant='1'] .puppet {
-    height: calc(var(--puppet-h) * 1.72 * 0.93);
-  }
-
-  .side.enemies .unit[data-tier='boss'][data-variant='2'] .puppet {
-    height: calc(var(--puppet-h) * 1.72 * 1.06);
-  }
-
-  .side.enemies .unit[data-scale='small'][data-variant='1'] .puppet {
-    height: calc(var(--puppet-h) * 0.9 * 0.93);
-  }
-
-  .side.enemies .unit[data-scale='small'][data-variant='2'] .puppet {
-    height: calc(var(--puppet-h) * 0.9 * 1.06);
+  /* A taller figure needs a wider column, or the art shrinks to the column again. The sheet is
+   * 120 by 144, so the column is 0.834 of the height. compact.css caps columns at 9.5rem. */
+  .side.enemies .unit:is([data-tier='elite'], [data-tier='boss']) {
+    flex-basis: calc(var(--figure) * var(--tier) * 0.834);
+    max-width: calc(var(--figure) * var(--tier) * 0.834);
   }
 }
 
-/* Portrait phones: keep compact.css's flex strip exactly as-is. The figure's SVG is taken out of
- * flow and anchored to the bottom of its unchanged puppet box, so it grows upward from the plate
- * without moving any text. Heights are capped with vh so even the boss stays inside the stage
- * (and away from the HUD) on shorter phones. */
+/* Portrait phones: compact.css gives each figure the room its column has left. An elite or a boss
+ * gets a wider column (its intent then takes fewer lines and leaves more for the art), and the
+ * ordinary enemies beside it step back. */
 @media (max-width: 640px) and (min-height: 600px) {
-  .stage {
-    gap: 0.35rem;
+  .puppet svg {
+    scale: var(--twin, 1);
   }
 
-  .stage .side.enemies .unit .puppet {
-    position: relative;
+  .side.enemies .unit[data-tier='elite'] {
+    flex-grow: 1.4;
+    max-width: 12rem;
   }
 
-  .stage .side.enemies .unit .puppet svg {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: min(3.2rem, 11vh);
-    /* The enlarged art can paint above the puppet box into the intent row above it;
-     * it is decorative, so it must never intercept taps meant for the intent button. */
-    pointer-events: none;
+  .side.enemies .unit[data-tier='boss'] {
+    flex-grow: 1.8;
+    max-width: 13rem;
   }
 
-  .stage .side.enemies .unit[data-tier='elite'] .puppet svg {
-    height: min(4.4rem, 14vh);
+  .side.enemies:has([data-tier='elite'], [data-tier='boss']) [data-tier='normal'] .puppet svg {
+    scale: calc(var(--twin, 1) * 0.7);
+  }
+}
+
+/* They also take height from the party's row, where the phone is tall enough to give it: a boss's
+ * intent runs to four lines and would otherwise leave its art smaller than its own brood. */
+@media (max-width: 640px) and (min-height: 701px) {
+  .stage:has([data-tier='elite']) {
+    grid-template-rows: minmax(min-content, 1.2fr) minmax(min-content, 1fr);
   }
 
-  .stage .side.enemies .unit[data-tier='boss'] .puppet svg {
-    height: min(6rem, 17vh);
-  }
-
-  .stage .side.enemies .unit[data-scale='small'] .puppet svg {
-    height: min(2.2rem, 8vh);
-  }
-
-  .stage .side.enemies .unit[data-scale='small'][data-variant='1'] .puppet svg {
-    height: min(calc(2.2rem * 0.93), 7.5vh);
-  }
-
-  .stage .side.enemies .unit[data-scale='small'][data-variant='2'] .puppet svg {
-    height: min(calc(2.2rem * 1.06), 8.5vh);
-  }
-
-  .stage .side.enemies .unit[data-tier='elite'][data-variant='1'] .puppet svg {
-    height: min(calc(4.4rem * 0.93), 13vh);
-  }
-
-  .stage .side.enemies .unit[data-tier='elite'][data-variant='2'] .puppet svg {
-    height: min(calc(4.4rem * 1.06), 15vh);
-  }
-
-  .stage .side.enemies .unit[data-tier='boss'][data-variant='1'] .puppet svg {
-    height: min(calc(6rem * 0.93), 16vh);
-  }
-
-  .stage .side.enemies .unit[data-tier='boss'][data-variant='2'] .puppet svg {
-    height: min(calc(6rem * 1.06), 18vh);
+  .stage:has([data-tier='boss']) {
+    grid-template-rows: minmax(min-content, 1.5fr) minmax(min-content, 1fr);
   }
 }
