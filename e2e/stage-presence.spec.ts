@@ -148,13 +148,15 @@ const bannerFaults = (page: Page): Promise<string[]> =>
     const banner = document.querySelector<HTMLElement>('.phase-banner')!;
     const b = banner.getBoundingClientRect();
     const bad: string[] = [];
+    if (banner.hidden || !b.height) bad.push('banner missing');
+    const hud = document.querySelector('.hud')!.getBoundingClientRect();
+    if (b.top !== 4 && b.top < hud.bottom) bad.push('neither docked nor below header');
     for (const el of document.querySelectorAll(
-      '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent, .hud',
+      '.unit .plate, .unit .unit-name, .unit .bar, .unit .intent, .card',
     )) {
       if (!el.getClientRects().length) continue;
       const r = el.getBoundingClientRect();
-      if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)
-        bad.push(`on ${el.className}`);
+      if (b.bottom > r.top - 4) bad.push(`not above ${el.className}`);
     }
     if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight)
       bad.push('leaves the screen');
@@ -198,7 +200,9 @@ async function toSecondForm(page: Page): Promise<void> {
  * Playwright fails when anything else takes the point.
  */
 async function tapIntents(page: Page): Promise<void> {
-  for (const button of await page.locator('.side.enemies .intent-btn').all()) {
+  const buttons = page.locator('.side.enemies .intent-btn');
+  await expect(buttons.first()).toBeVisible();
+  for (const button of await buttons.all()) {
     const box = (await button.boundingBox())!;
     for (const position of [undefined, { x: box.width / 2, y: box.height - 3 }]) {
       await button.click({ position });
@@ -315,10 +319,30 @@ for (const screen of [
     expect(await covered(page)).toEqual([]);
     await expectTwoAnimals(page, screen.brood);
     await page.screenshot({ path: `${SHOTS}/boss-phase2-${screen.tag}.png` });
-    // Turning the screen while the banner is up leaves nothing to catch up: it has no position of
-    // its own, only a row of the layout.
-    await page.setViewportSize(screen.tag === 'desktop' ? PHONE : { width: 844, height: 390 });
-    expect(await bannerFaults(page)).toEqual([]);
+    const banner = page.getByTestId('phase-banner');
+    const message = screen.fight.act === 1 ? 'Brood burst out' : 'Motes drift free';
+    await expect(banner).toContainText(message);
+    // Resize during the same reveal. Wrap the actual chips rather than inserting dummy text.
+    for (const size of [{ width: 1920, height: 1080 }, PHONE, { width: 844, height: 390 }]) {
+      await page.setViewportSize(size);
+      if (size === PHONE) {
+        const rows = await page.locator('.combat-relics').evaluate((strip) => {
+          Object.assign(strip.style, { width: '92px', flexWrap: 'wrap' });
+          return [...strip.children].map((chip) => Math.round(chip.getBoundingClientRect().top));
+        });
+        expect(rows).toHaveLength(6);
+        expect(new Set(rows).size).toBeGreaterThan(1);
+      }
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(await bannerFaults(page)).toEqual([]);
+      if (size.width === 1920) expect((await banner.boundingBox())!.y).toBeGreaterThan(4);
+      if (size === PHONE)
+        await page.locator('.combat-relics').evaluate((el) => el.removeAttribute('style'));
+    }
+    await page.setViewportSize(PHONE);
+    await tapIntents(page);
   });
 }
 
@@ -363,6 +387,7 @@ test('twins lean and breathe apart, and hold still under reduced motion', async 
     );
   const swarm: Fight = { kind: 'fight', encounter: 'swarmPack', act: 1 };
   await enter(page, swarm);
+  await expect(page.locator('.enemy > .twin-accent[aria-hidden="true"]')).toHaveCount(2);
   const moving = await idle();
   expect(new Set(moving.map((s) => s.delay)).size).toBe(3);
   expect(moving.filter((s) => Math.abs(s.lean) > 1)).toHaveLength(2);

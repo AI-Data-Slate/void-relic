@@ -61,6 +61,7 @@ export function unitElement(u: Unit, tier: UnitTier, variant = 0): HTMLElement {
     <div class="puppet" aria-hidden="true"></div>
     <div class="float-anchor" aria-hidden="true"></div>
     <div class="ground-shadow"></div>
+    ${variant ? '<span class="twin-accent" aria-hidden="true"></span>' : ''}
     <div class="plate">
       <div class="unit-name"></div>
       <div class="bar"><div class="bar-fill"></div><span class="bar-text"></span></div>
