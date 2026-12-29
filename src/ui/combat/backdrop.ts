@@ -28,8 +28,8 @@ function deckwork(metal: string, rim: string, rivet: string): string {
   const stanchions = [220, 560, 1040, 1380]
     .map(
       (x) =>
-        // Outlined as a whole: with only the cap lit, a post read as a loose dash of the interface.
-        `<g fill="${metal}" stroke="${rim}" stroke-width="1.5" stroke-opacity="0.55"><rect x="${x - 5}" y="${HORIZON - 32}" width="10" height="46" rx="2"/><rect x="${x - 9}" y="${HORIZON - 40}" width="18" height="8" rx="3"/><rect x="${x - 11}" y="${HORIZON + 14}" width="22" height="7" rx="2"/></g>`,
+        // A solid post on its own shadow: drawn as thin outlines, it read as a marker of the interface.
+        `<ellipse cx="${x}" cy="${HORIZON + 22}" rx="23" ry="5" fill="#000" fill-opacity="0.55"/><g fill="${metal}" stroke="#0b0a09" stroke-width="2.5"><rect x="${x - 7}" y="${HORIZON - 32}" width="14" height="48" rx="2"/><rect x="${x - 12}" y="${HORIZON - 42}" width="24" height="11" rx="4"/><rect x="${x - 15}" y="${HORIZON + 13}" width="30" height="9" rx="3"/></g><path d="M${x - 3} ${HORIZON - 28} v38 M${x - 8} ${HORIZON - 39} h16" stroke="${rim}" stroke-width="2.5" stroke-opacity="0.5" fill="none"/>`,
     )
     .join('');
   // Dimmed with fill-opacity and stroke-opacity on purpose. `opacity` on this group would give it a
