@@ -546,10 +546,12 @@ test('a word its figure carries past the screen edge is brought back', async ({ 
   await word.evaluate((el) => {
     el.closest<HTMLElement>('.unit')!.style.left = '-300px';
   });
+  // Brought back with room to spare: the stage shake moves everything by up to 7 px. Placement is
+  // worked out in whole pixels, so a box may sit a fraction inside the 8 px margin.
   await expect
     .poll(async () => {
       const box = (await word.boundingBox())!;
-      return box.x >= 0 && box.x + box.width <= 390;
+      return box.x >= 7 && box.x + box.width <= 383;
     })
     .toBe(true);
 });
