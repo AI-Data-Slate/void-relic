@@ -55,7 +55,6 @@ export function renderDetail(
     );
   }
   panel.hidden = sections.length === 0;
-  panel.innerHTML = sections.length
-    ? `<div class="detail-body">${sections.join('')}</div><button type="button" class="detail-close">Close details</button>`
-    : '';
+  // Keep Close mounted: updating the notes with I must not drop keyboard focus.
+  panel.querySelector<HTMLElement>('.detail-body')!.innerHTML = sections.join('');
 }

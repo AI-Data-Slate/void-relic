@@ -147,15 +147,69 @@ test.describe('desktop 1440x900', () => {
     await shot(page, 'desktop-1440x900-3-after-heat-1-of-5');
   });
 
-  test('Enter on Close details dismisses notes, not the pending attack', async ({ page }) => {
+  async function aimSiege(page: Page): Promise<void> {
     await startFight(page);
     const idx = Number(await siege(page).getAttribute('data-index'));
     await page.keyboard.press(String(idx + 1));
-    await page.keyboard.press('ArrowRight');
     await expectSiegeCopy(page);
-    await page.locator('.detail-close').press('Enter');
+    await expect(page.locator('.unit.targeted')).toHaveCount(1);
+  }
+
+  test('Tab and Shift+Tab reach Close details and preserve aim', async ({ page }) => {
+    await aimSiege(page);
+    const close = page.getByRole('button', { name: 'Close details' });
+    const targets = page.locator('.unit.targetable');
+    const first = targets.first();
+    const last = targets.last();
+    await expect(first).toHaveClass(/targeted/);
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+    await expect(first).toHaveClass(/targeted/);
+    await page.keyboard.press('Shift+Tab');
+    await expect(last).toHaveClass(/targeted/);
+    await expect(close).not.toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(first).toHaveClass(/targeted/);
+    await expect(close).not.toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    await expect(panel(page)).toBeHidden();
+    await expect(first).toHaveClass(/targeted/);
+    await expect(page.locator('.energy-now')).toHaveText('3');
+  });
+
+  test('Close details keeps focus when I updates the panel', async ({ page }) => {
+    await aimSiege(page);
+    const close = page.locator('.detail-close');
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('i');
+    await expect(panel(page).locator('.detail-intent')).toHaveCount(3);
+    await expect(close).toBeFocused();
+    await page.keyboard.press('i');
+    await expect(panel(page).locator('.detail-intent')).toHaveCount(0);
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(panel(page)).toBeHidden();
     await expect(siege(page)).toHaveClass(/selected/);
+    await expect(page.locator('.energy-now')).toHaveText('3');
+  });
+
+  test('holding Enter on Close details cannot confirm the pending attack', async ({ page }) => {
+    await aimSiege(page);
+    await page.keyboard.press('ArrowRight');
+    const cursor = page.locator('.unit.targeted');
+    const uid = (await cursor.getAttribute('data-uid'))!;
+    await page.locator('.detail-close').focus();
+    await page.keyboard.down('Enter');
+    await expect(panel(page)).toBeHidden();
+    await page.keyboard.down('Enter'); // auto-repeat, not a new press
+    await page.keyboard.up('Enter');
+    await expect(siege(page)).toBeFocused();
+    await expect(siege(page)).toHaveClass(/selected/);
+    await expect(cursor).toHaveAttribute('data-uid', uid);
     await expect(page.locator('.energy-now')).toHaveText('3');
     await page.keyboard.press('Enter');
     await expect(page.locator('.energy-now')).toHaveText('1');
