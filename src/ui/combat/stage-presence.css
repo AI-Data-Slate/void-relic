@@ -1,0 +1,190 @@
+/* Stage presence: how large each figure stands. Loaded after combat.css and before compact.css,
+ * whose phone and short-screen rules win where both speak. A figure is drawn inside its own puppet
+ * box, so no art lies on an intent, a name or the header. */
+
+/* Every puppet is drawn on a 120 by 150 sheet with empty paper under the feet. Its svg takes
+ * exactly that shape, as large as the puppet box allows, and is set down onto the floor of the box.
+ * The markup stays the shipped file's. */
+.puppet {
+  container-type: size;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.puppet svg {
+  flex: none;
+  width: min(100cqw, 80cqh);
+  height: min(100cqh, 125cqw);
+  translate: 0 4%;
+}
+
+/* A figure that breathes or leans never takes a tap that is meant for an intent. */
+.intent-btn {
+  position: relative;
+  z-index: 1;
+}
+
+/* Shares of the common figure height: elites and bosses stand over the rest, the small Brood and
+ * motes a little under. */
+.unit[data-scale='small'] {
+  --small: 0.92;
+}
+
+.side.enemies .unit[data-tier='elite'] {
+  --tier: 1.35;
+}
+
+.side.enemies .unit[data-tier='boss'] {
+  --tier: 1.65;
+}
+
+/* One or two ink cuts along the plate rim. This sibling survives the async SVG swap and has
+ * no height of its own, so it cannot squeeze the figure or its intent. */
+.twin-accent {
+  position: relative;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+.twin-accent::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  width: 0.18rem;
+  height: 0.38rem;
+  transform: skew(-30deg);
+  background: var(--brass);
+}
+
+.unit[data-variant='2'] .twin-accent::before {
+  box-shadow: 0.32rem 0 var(--brass);
+}
+
+/* Twins differ in size, shade, lean and breath. combat.css adds --coat to the Act II rim light. */
+.unit[data-variant='1'] {
+  --twin: 0.93;
+  --coat: sepia(0.5) hue-rotate(-22deg) saturate(1.35) brightness(0.92);
+}
+
+.unit[data-variant='2'] {
+  --twin: 1.06;
+  --coat: sepia(0.3) saturate(0.75) brightness(1.3);
+}
+
+/* A mote is nearly black and takes hardly any shade: its twins carry a lamp of another colour. */
+.unit[data-def='censorMote'][data-variant='1'] {
+  --coat: hue-rotate(-140deg) saturate(1.5);
+}
+
+.unit[data-def='censorMote'][data-variant='2'] {
+  --coat: hue-rotate(75deg) saturate(1.3) brightness(1.1);
+}
+
+.unit:is([data-variant='1'], [data-variant='2']) .puppet svg {
+  filter: var(--coat);
+}
+
+.unit[data-variant='1'] .puppet svg {
+  animation-delay: -0.45s;
+}
+
+.unit[data-variant='2'] .puppet svg {
+  animation-delay: -1.65s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .unit[data-variant='1'] {
+    --pose-lean: -2deg;
+  }
+
+  .unit[data-variant='2'] {
+    --pose-lean: 2deg;
+  }
+}
+
+/* Wide screens: one figure height, and every unit a share or a multiple of it. */
+@media (min-width: 641px) and (min-height: 521px) {
+  .stage {
+    /* As tall as the screen allows and a normal column (6rem to 9.5rem wide, see below) holds. */
+    --puppet-h: clamp(8rem, 27vh, 15rem);
+    --figure: min(var(--puppet-h), clamp(7.5rem, 13.75vw, 11.875rem));
+    justify-content: center;
+    gap: clamp(2rem, 8vw, 7rem);
+    padding-inline: clamp(0.4rem, 2vw, 2rem);
+  }
+
+  /* Sides hug their units: the visible gap is the stage gap, not slack inside wide flex sides. */
+  .side.heroes,
+  .side.enemies {
+    flex: 0 1 auto;
+  }
+
+  /* A side is as wide as its units ask for. A puppet is a size container and so has no width of
+   * its own: every unit states its column, or the sides shrink to their words. */
+  .unit {
+    flex-basis: auto;
+    width: clamp(6rem, 11vw, 9.5rem);
+  }
+
+  .puppet {
+    height: calc(var(--figure) * var(--tier, 1) * var(--small, 1) * var(--twin, 1));
+  }
+
+  /* A taller figure needs a wider column, or the art shrinks to the column again. The sheet is
+   * 120 by 150, so the column is 0.8 of the height. compact.css caps columns at 9.5rem. */
+  .side.enemies .unit:is([data-tier='elite'], [data-tier='boss']) {
+    width: calc(var(--figure) * var(--tier) * 0.8);
+    max-width: calc(var(--figure) * var(--tier) * 0.8);
+  }
+}
+
+/* On a short screen the deck's railings would show only as stubs between the name plates. */
+@media (max-height: 520px) {
+  .backdrop .bd-rail {
+    display: none;
+  }
+}
+
+/* A phone held sideways: the row is low, but the same steps still show. */
+@media (min-width: 641px) and (max-height: 520px) {
+  .unit .puppet {
+    height: calc(clamp(2.2rem, 10.5vh, 5rem) * var(--tier, 1) * var(--small, 1) * var(--twin, 1));
+  }
+}
+
+/* Upright phones: compact.css gives each figure the room its column has left. An elite or a boss
+ * gets a wider column (its intent then takes fewer lines and leaves more for the art). The motes a
+ * boss calls are large for their kind, so what stands beside a boss also steps back. */
+@media (max-width: 640px) and (min-height: 600px) {
+  .puppet svg {
+    scale: calc(var(--small, 1) * var(--twin, 1));
+  }
+
+  .side.enemies .unit[data-tier='elite'] {
+    flex-grow: 1.4;
+    max-width: 12rem;
+  }
+
+  .side.enemies .unit[data-tier='boss'] {
+    flex-grow: 1.8;
+    max-width: 13rem;
+  }
+
+  .side.enemies:has([data-tier='boss']) [data-tier='normal'] .puppet svg {
+    scale: calc(var(--small, 1) * var(--twin, 1) * 0.85);
+  }
+}
+
+/* They also take height from the party's row, where the phone is tall enough to give it: a boss's
+ * intent runs to four lines and would otherwise leave its art smaller than its own brood. */
+@media (max-width: 640px) and (min-height: 701px) {
+  .stage:has([data-tier='elite']) {
+    grid-template-rows: minmax(min-content, 1.2fr) minmax(min-content, 1fr);
+  }
+
+  .stage:has([data-tier='boss']) {
+    grid-template-rows: minmax(min-content, 1.5fr) minmax(min-content, 1fr);
+  }
+}

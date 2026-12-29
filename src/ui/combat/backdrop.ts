@@ -12,6 +12,38 @@
 /** Deck horizon: units stand on or just below this line. */
 const HORIZON = 370;
 
+/**
+ * Static deckwork: a grating let into the floor from side to side and a short railing at each
+ * edge of the deck. One continuous strip, because anything standing apart near the middle ends
+ * up under a figure and reads as its stand. No animation, no external references, no hit targets.
+ */
+function deckwork(metal: string, rim: string, rivet: string): string {
+  const top = HORIZON + 26;
+  const slots = Array.from({ length: 100 }, (_, i) => `M${i * 16 + 8} ${top + 3} l-3 10`).join(' ');
+  const rivets = Array.from(
+    { length: 10 },
+    (_, i) => `<circle cx="${i * 160 + 80}" cy="${top + 21}" r="2" fill="${rivet}"/>`,
+  ).join('');
+  const grating = `<rect y="${top}" width="1600" height="16" fill="#080807"/><path d="M0 ${top} H1600 M0 ${top + 16} H1600" stroke="${metal}" stroke-width="2"/><path d="${slots}" stroke="${metal}" stroke-width="3"/>${rivets}`;
+  // Two posts and two rails, running out of the picture's side. Short screens hide them
+  // (stage-presence.css): there they would stick out between the name plates.
+  const railings = [250, 1260]
+    .map((x) => {
+      const posts = [x, x + 80]
+        .map(
+          (at) =>
+            `<rect x="${at}" y="${HORIZON - 46}" width="10" height="60" rx="3"/><rect x="${at - 4}" y="${HORIZON + 12}" width="18" height="6" rx="2"/>`,
+        )
+        .join('');
+      return `<g class="bd-rail" fill="${metal}" stroke="#0b0a09" stroke-width="2"><rect x="${x - 6}" y="${HORIZON - 40}" width="102" height="6" rx="3"/><rect x="${x - 6}" y="${HORIZON - 18}" width="102" height="5" rx="2"/>${posts}<path d="M${x} ${HORIZON - 38} h90" stroke="${rim}" stroke-opacity="0.5"/></g>`;
+    })
+    .join('');
+  // Dimmed with fill-opacity and stroke-opacity on purpose. `opacity` on this group would give it a
+  // transparency layer as wide as the deck inside the backdrop's noise filter, which dropped a
+  // 1440x900 fight from 60 to 15 frames a second in software rendering.
+  return `<g class="bd-deckwork" fill-opacity="0.7" stroke-opacity="0.7"><path d="M0 ${HORIZON + 62} H1600" stroke="${rim}" stroke-width="1.5" opacity="0.45"/>${grating}${railings}</g>`;
+}
+
 /** A curved gothic rib: dark body with a thin inner amber edge. */
 function rib(side: 'l' | 'r', from: number, lift: number): string {
   const s = side === 'l' ? 1 : -1;
@@ -87,6 +119,7 @@ function derelictBay(): string {
   <ellipse cx="480" cy="${HORIZON + 22}" rx="330" ry="40" fill="url(#bd-pool)"/>
   <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd-pool)"/>
   <g fill="#7e211c" opacity="0.4"><path d="M300 560 q20 -16 46 -2 q-10 26 -40 18 Z"/><path d="M1180 620 q22 -12 40 4 q-6 20 -34 14 Z"/></g>
+  ${deckwork('#4a3624', '#e8a33d', '#c89442')}
   <rect y="380" width="1600" height="320" fill="url(#bd-fog)"/>
 </svg>`;
 }
@@ -167,5 +200,6 @@ function reliquaryCore(): string {
   <ellipse cx="480" cy="${HORIZON + 22}" rx="330" ry="40" fill="url(#bd2-pool)"/>
   <ellipse cx="1220" cy="${HORIZON + 22}" rx="300" ry="40" fill="url(#bd2-pool)"/>
   <path d="M800 ${HORIZON} L770 430 L815 470 L780 560 L830 700" fill="none" stroke="#5bc2b8" stroke-width="3" opacity="0.35"/>
+  ${deckwork('#295a55', '#5bc2b8', '#8ad9ce')}
 </svg>`;
 }

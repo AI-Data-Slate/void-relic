@@ -537,6 +537,25 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
+test('a word its figure carries past the screen edge is brought back', async ({ page }) => {
+  await startFight(page, JOIN_SEED);
+  await playCard(page, page.locator('.card[data-card="plateUp"]').first());
+  const word = page.locator('.side.heroes .float').first();
+  await expect(word).toBeVisible();
+  // A reflow moves the figure, and its word goes with it: here far past the left edge.
+  await word.evaluate((el) => {
+    el.closest<HTMLElement>('.unit')!.style.left = '-300px';
+  });
+  // Brought back with room to spare: the stage shake moves everything by up to 7 px. Placement is
+  // worked out in whole pixels, so a box may sit a fraction inside the 8 px margin.
+  await expect
+    .poll(async () => {
+      const box = (await word.boundingBox())!;
+      return box.x >= 7 && box.x + box.width <= 383;
+    })
+    .toBe(true);
+});
+
 /** Note the animation events of every burst-in, and hold up the first frame of a new enemy. */
 const watchBursts = (page: Page, holdUpMs: number): Promise<void> =>
   page.evaluate((holdUpMs) => {

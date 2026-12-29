@@ -33,17 +33,35 @@ export interface StageRefs {
   enemies: HTMLElement;
 }
 
-export function unitElement(u: Unit): HTMLElement {
+const SMALL_MINIONS = new Set(['skitterling', 'censorMote']);
+export type UnitTier = 'hero' | 'normal' | 'elite' | 'boss';
+
+/** The visual tier of one unit, resolved from the live definition table, never from the unit. */
+function tierOf(u: Unit, ctl: CombatController): UnitTier {
+  if (u.side !== 'enemy') return 'hero';
+  return ctl.st.content.enemies[u.defId]?.tier ?? 'normal';
+}
+
+/** Stamp the tier and size class on an element. A phase change does it again for the new form. */
+function markTier(el: HTMLElement, u: Unit, tier: UnitTier): void {
+  el.dataset.tier = tier;
+  el.dataset.scale = u.side === 'enemy' && SMALL_MINIONS.has(u.defId) ? 'small' : 'full';
+}
+
+export function unitElement(u: Unit, tier: UnitTier, variant = 0): HTMLElement {
   const el = document.createElement('div');
   el.className = `unit ${u.side}`;
   el.dataset.uid = u.id;
   el.dataset.def = u.defId;
+  markTier(el, u, tier);
+  el.dataset.variant = String(variant % 3);
   el.tabIndex = -1;
   el.innerHTML = `
     <div class="intent" hidden></div>
     <div class="puppet" aria-hidden="true"></div>
     <div class="float-anchor" aria-hidden="true"></div>
     <div class="ground-shadow"></div>
+    ${variant ? '<span class="twin-accent" aria-hidden="true"></span>' : ''}
     <div class="plate">
       <div class="unit-name"></div>
       <div class="bar"><div class="bar-fill"></div><span class="bar-text"></span></div>
@@ -117,7 +135,10 @@ function intentHtml(chips: IntentChip[], unit: Unit, detail: IntentDetail | null
 
 /** Update one unit element from the engine state. */
 export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void {
-  if (el.dataset.def !== u.defId) swapPuppet(el, u.defId);
+  if (el.dataset.def !== u.defId) {
+    swapPuppet(el, u.defId);
+    markTier(el, u, tierOf(u, ctl));
+  }
   const label = u.side === 'hero' && u.kind === 'machine' ? 'INT' : 'HP';
   const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
   el.classList.toggle('downed', u.downed);
@@ -174,6 +195,25 @@ function burstIn(el: HTMLElement): void {
   el.classList.add('arrives');
 }
 
+/**
+ * Pick the least-used variant slot for a new twin. Variant slots are fixed at creation, so a
+ * replacement never copies a surviving twin's look. Occupancy comes from engine liveness, not
+ * from the DOM: a dead twin still fading out must not reserve its slot, or a same-render
+ * death + summon would duplicate a live survivor's variant.
+ */
+function freeVariant(u: Unit, host: HTMLElement, units: Unit[]): number {
+  const live = new Set(units.filter((x) => !x.dead && x.id !== u.id).map((x) => x.id));
+  const counts = [0, 0, 0];
+  for (const el of host.querySelectorAll<HTMLElement>('.unit')) {
+    if (!live.has(el.dataset.uid ?? '') || el.dataset.def !== u.defId) continue;
+    const slot = Number(el.dataset.variant);
+    if (Number.isInteger(slot) && slot >= 0 && slot < 3) counts[slot]++;
+  }
+  // With more than three simultaneous twins the three-slot contract cannot keep every mark
+  // distinct; choose the least-used slot so duplicates are delayed and deterministic.
+  return counts.indexOf(Math.min(...counts));
+}
+
 /** Sync the stage DOM with engine units (adds ambushers, drops dead units after their fade). */
 export function syncStage(refs: StageRefs, ctl: CombatController): void {
   const units = ctl.st.units;
@@ -185,7 +225,8 @@ export function syncStage(refs: StageRefs, ctl: CombatController): void {
     order.forEach((u, i) => {
       let el = have.get(u.id);
       if (!el) {
-        el = unitElement(u);
+        // Occurrence index among live twins is fixed at creation: re-renders never reshuffle it.
+        el = unitElement(u, tierOf(u, ctl), freeVariant(u, host, units));
         if (u.side === 'enemy' && ctl.st.turn > 1) burstIn(el);
       }
       if (host.children[i] !== el) host.insertBefore(el, host.children[i] ?? null);

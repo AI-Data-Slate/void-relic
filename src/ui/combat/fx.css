@@ -113,10 +113,10 @@
 @keyframes breathe {
   0%,
   100% {
-    transform: scale(var(--flip, 1), 1);
+    transform: scale(var(--flip, 1), 1) rotate(var(--pose-lean, 0deg));
   }
   50% {
-    transform: scale(calc(var(--flip, 1) * 1.012), 1.03);
+    transform: scale(calc(var(--flip, 1) * 1.012), 1.03) rotate(var(--pose-lean, 0deg));
   }
 }
 

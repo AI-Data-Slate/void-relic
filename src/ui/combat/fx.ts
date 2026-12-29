@@ -27,8 +27,8 @@ const FLOAT_LIFE_MS = 1500;
 
 /** Clear space between a label and any UI or other label. */
 const FLOAT_GAP = 4;
-/** Distance a label keeps from the screen edge. */
-const EDGE_PAD = 2;
+/** Distance a label keeps from the screen edge: more than the stage shake moves it (7 px). */
+const EDGE_PAD = 8;
 
 type Rect = { l: number; t: number; r: number; b: number };
 /**
@@ -245,10 +245,17 @@ function layoutFloat(rail: HTMLElement, fresh: HTMLElement): boolean {
   return false;
 }
 
-/** True when `f`'s box overlaps any forbidden UI box or any other visible label. */
+/**
+ * True when `f`'s box overlaps any forbidden UI box or any other visible label, or is inside the
+ * margin at the screen edge: a label moves with its figure, so a reflow can carry it there.
+ */
 function hits(f: HTMLElement, floats: HTMLElement[], ui: Rect[]): boolean {
   const box = layoutRect(f);
   return (
+    box.l < EDGE_PAD ||
+    box.t < EDGE_PAD ||
+    box.r > window.innerWidth - EDGE_PAD ||
+    box.b > window.innerHeight - EDGE_PAD ||
     ui.some((u) => intersects(box, u)) ||
     floats.some((o) => o !== f && intersects(box, layoutRect(o)))
   );
