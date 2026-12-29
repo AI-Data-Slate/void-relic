@@ -13,29 +13,35 @@
 const HORIZON = 370;
 
 /**
- * Static foreground deckwork: riveted grating panels between the lineups and low stanchion
- * posts beside each shadow pool. No animation, no external references, no hit targets.
+ * Static deckwork: a grating let into the floor from side to side and a short railing at each
+ * edge of the deck. One continuous strip, because anything standing apart near the middle ends
+ * up under a figure and reads as its stand. No animation, no external references, no hit targets.
  */
 function deckwork(metal: string, rim: string, rivet: string): string {
-  const grating: string[] = [];
-  for (let x = 40; x < 1600; x += 80) {
-    grating.push(
-      `<rect x="${x}" y="${HORIZON + 112}" width="66" height="58" rx="3" fill="#080807" stroke="${metal}" stroke-width="2"/>`,
-      `<path d="M${x + 10} ${HORIZON + 118} v46 M${x + 24} ${HORIZON + 118} v46 M${x + 38} ${HORIZON + 118} v46 M${x + 52} ${HORIZON + 118} v46" stroke="${metal}" stroke-width="1" opacity="0.55"/>`,
-      `<circle cx="${x + 8}" cy="${HORIZON + 120}" r="2.5" fill="${rivet}"/><circle cx="${x + 58}" cy="${HORIZON + 162}" r="2.5" fill="${rivet}"/>`,
-    );
-  }
-  const stanchions = [220, 560, 1040, 1380]
-    .map(
-      (x) =>
-        // A solid post on its own shadow: drawn as thin outlines, it read as a marker of the interface.
-        `<ellipse cx="${x}" cy="${HORIZON + 22}" rx="23" ry="5" fill="#000" fill-opacity="0.55"/><g fill="${metal}" stroke="#0b0a09" stroke-width="2.5"><rect x="${x - 7}" y="${HORIZON - 32}" width="14" height="48" rx="2"/><rect x="${x - 12}" y="${HORIZON - 42}" width="24" height="11" rx="4"/><rect x="${x - 15}" y="${HORIZON + 13}" width="30" height="9" rx="3"/></g><path d="M${x - 3} ${HORIZON - 28} v38 M${x - 8} ${HORIZON - 39} h16" stroke="${rim}" stroke-width="2.5" stroke-opacity="0.5" fill="none"/>`,
-    )
+  const top = HORIZON + 26;
+  const slots = Array.from({ length: 100 }, (_, i) => `M${i * 16 + 8} ${top + 3} l-3 10`).join(' ');
+  const rivets = Array.from(
+    { length: 10 },
+    (_, i) => `<circle cx="${i * 160 + 80}" cy="${top + 21}" r="2" fill="${rivet}"/>`,
+  ).join('');
+  const grating = `<rect y="${top}" width="1600" height="16" fill="#080807"/><path d="M0 ${top} H1600 M0 ${top + 16} H1600" stroke="${metal}" stroke-width="2"/><path d="${slots}" stroke="${metal}" stroke-width="3"/>${rivets}`;
+  // Two posts and two rails, running out of the picture's side. Short screens hide them
+  // (stage-presence.css): there they would stick out between the name plates.
+  const railings = [250, 1260]
+    .map((x) => {
+      const posts = [x, x + 80]
+        .map(
+          (at) =>
+            `<rect x="${at}" y="${HORIZON - 46}" width="10" height="60" rx="3"/><rect x="${at - 4}" y="${HORIZON + 12}" width="18" height="6" rx="2"/>`,
+        )
+        .join('');
+      return `<g class="bd-rail" fill="${metal}" stroke="#0b0a09" stroke-width="2"><rect x="${x - 6}" y="${HORIZON - 40}" width="102" height="6" rx="3"/><rect x="${x - 6}" y="${HORIZON - 18}" width="102" height="5" rx="2"/>${posts}<path d="M${x} ${HORIZON - 38} h90" stroke="${rim}" stroke-opacity="0.5"/></g>`;
+    })
     .join('');
   // Dimmed with fill-opacity and stroke-opacity on purpose. `opacity` on this group would give it a
   // transparency layer as wide as the deck inside the backdrop's noise filter, which dropped a
   // 1440x900 fight from 60 to 15 frames a second in software rendering.
-  return `<g class="bd-deckwork" fill-opacity="0.7" stroke-opacity="0.7"><path d="M0 ${HORIZON + 62} H1600" stroke="${rim}" stroke-width="1.5" opacity="0.45"/>${grating.join('')}${stanchions}</g>`;
+  return `<g class="bd-deckwork" fill-opacity="0.7" stroke-opacity="0.7"><path d="M0 ${HORIZON + 62} H1600" stroke="${rim}" stroke-width="1.5" opacity="0.45"/>${grating}${railings}</g>`;
 }
 
 /** A curved gothic rib: dark body with a thin inner amber edge. */

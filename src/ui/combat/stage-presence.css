@@ -118,6 +118,13 @@
   }
 }
 
+/* On a short screen the deck's railings would show only as stubs between the name plates. */
+@media (max-height: 520px) {
+  .backdrop .bd-rail {
+    display: none;
+  }
+}
+
 /* A phone held sideways: the row is low, but the same steps still show. */
 @media (min-width: 641px) and (max-height: 520px) {
   .unit .puppet {
