@@ -25,8 +25,13 @@ export interface MountSceneOptions {
   onSettled?: (loaded: boolean) => void;
 }
 
+interface BlobCacheEntry {
+  url: string;
+  textPromise: Promise<string>;
+}
+
 const textCache = new Map<SceneId, Promise<string>>();
-const blobUrlCache = new Map<SceneId, string>();
+const blobCache = new Map<SceneId, BlobCacheEntry>();
 const blobPromiseCache = new Map<SceneId, Promise<string>>();
 
 function isSvgMime(contentType: string | null): boolean {
@@ -35,63 +40,123 @@ function isSvgMime(contentType: string | null): boolean {
 }
 
 function isSvgMarkup(text: string): boolean {
-  return /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(text) && /<\/svg>\s*$/i.test(text);
+  if (!/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(text) || !/<\/svg>\s*$/i.test(text)) {
+    return false;
+  }
+  if (typeof DOMParser === 'function') {
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) return false;
+    if (doc.documentElement.localName.toLowerCase() !== 'svg') return false;
+  }
+  return true;
+}
+
+function revokeUrl(url: string): void {
+  if (typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function evictTextPromise(id: SceneId, textPromise: Promise<string>): void {
+  if (textCache.get(id) === textPromise) {
+    textCache.delete(id);
+  }
+}
+
+function evictBlobUrl(id: SceneId, url: string): void {
+  const entry = blobCache.get(id);
+  if (entry?.url === url) {
+    blobCache.delete(id);
+    evictTextPromise(id, entry.textPromise);
+    revokeUrl(url);
+  }
+}
+
+function decodeSceneImage(img: HTMLImageElement): Promise<boolean> {
+  if (typeof img.decode === 'function') {
+    return img.decode().then(
+      () => img.naturalWidth > 0,
+      () => false,
+    );
+  }
+  return new Promise<boolean>((resolve) => {
+    img.addEventListener('load', () => resolve(img.naturalWidth > 0), { once: true });
+    img.addEventListener('error', () => resolve(false), { once: true });
+  });
 }
 
 /** Fetch and cache a scene SVG under `import.meta.env.BASE_URL` only when needed. */
 export function loadScene(id: SceneId): Promise<string> {
-  let hit = textCache.get(id);
-  if (!hit) {
-    const url = `${import.meta.env.BASE_URL}scenes/${encodeURIComponent(id)}.svg`;
-    hit = fetch(url, { redirect: 'error' })
-      .then(async (res) => {
-        if (!res.ok || res.redirected || !isSvgMime(res.headers.get('content-type'))) {
-          textCache.delete(id);
-          return '';
-        }
-        const text = await res.text();
-        // Reject SPA index.html fallbacks, empty responses, or truncated markup.
-        if (!isSvgMarkup(text)) {
-          textCache.delete(id);
-          return '';
-        }
-        return text;
-      })
-      .catch(() => {
-        textCache.delete(id);
+  const hit = textCache.get(id);
+  if (hit) return hit;
+  const url = `${import.meta.env.BASE_URL}scenes/${encodeURIComponent(id)}.svg`;
+  const req = fetch(url, { redirect: 'error' })
+    .then(async (res) => {
+      if (!res.ok || res.redirected || !isSvgMime(res.headers.get('content-type'))) {
+        evictTextPromise(id, req);
         return '';
-      });
-    textCache.set(id, hit);
-  }
-  return hit;
+      }
+      const text = await res.text();
+      // Reject SPA index.html fallbacks, empty responses, or malformed/truncated markup.
+      if (!isSvgMarkup(text)) {
+        evictTextPromise(id, req);
+        return '';
+      }
+      return text;
+    })
+    .catch(() => {
+      evictTextPromise(id, req);
+      return '';
+    });
+  textCache.set(id, req);
+  return req;
 }
 
-/** True once the scene SVG has finished loading and is cached as an image blob URL. */
+/** True once the scene SVG has finished loading, decoded, and is cached as an image blob URL. */
 export function hasScene(id: SceneId): boolean {
-  return blobUrlCache.has(id);
+  return blobCache.has(id);
 }
 
 function loadSceneBlobUrl(id: SceneId): Promise<string> {
-  const ready = blobUrlCache.get(id);
-  if (ready) return Promise.resolve(ready);
-  let pending = blobPromiseCache.get(id);
-  if (!pending) {
-    pending = loadScene(id).then((svg) => {
+  const ready = blobCache.get(id);
+  if (ready) return Promise.resolve(ready.url);
+  const existing = blobPromiseCache.get(id);
+  if (existing) return existing;
+  const textPromise = loadScene(id);
+  const pending = textPromise
+    .then(async (svg) => {
       if (!svg) {
-        blobPromiseCache.delete(id);
+        evictTextPromise(id, textPromise);
         return '';
       }
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-      blobUrlCache.set(id, url);
-      blobPromiseCache.delete(id);
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        const probe = document.createElement('img');
+        probe.src = url;
+        const ok = await decodeSceneImage(probe);
+        if (!ok) {
+          evictTextPromise(id, textPromise);
+          revokeUrl(url);
+          return '';
+        }
+      }
+      blobCache.set(id, { url, textPromise });
       return url;
+    })
+    .catch(() => {
+      evictTextPromise(id, textPromise);
+      return '';
+    })
+    .finally(() => {
+      if (blobPromiseCache.get(id) === pending) {
+        blobPromiseCache.delete(id);
+      }
     });
-    blobPromiseCache.set(id, pending);
-  }
+  blobPromiseCache.set(id, pending);
   return pending;
 }
 
-/** Fetch and prepare a scene image blob URL without modifying any DOM slot. */
+/** Fetch, decode, and cache a scene image blob URL without modifying any DOM slot. */
 export function preloadScene(id: SceneId): Promise<boolean> {
   return loadSceneBlobUrl(id).then((url) => url.length > 0);
 }
@@ -126,19 +191,14 @@ export function mountScene(
     img.setAttribute('aria-hidden', 'true');
     img.draggable = false;
     img.src = url;
-    const finish = (ok: boolean): void => {
+    void decodeSceneImage(img).then((ok) => {
+      if (!ok) {
+        // Evict even if the slot changed so a broken asset never poisons subsequent loads.
+        evictBlobUrl(id, url);
+      }
       if (!isCurrent()) return;
       if (ok) slot.replaceChildren(img);
       opts?.onSettled?.(ok);
-    };
-    if (typeof img.decode === 'function') {
-      img.decode().then(
-        () => finish(true),
-        () => finish(false),
-      );
-    } else {
-      img.addEventListener('load', () => finish(true), { once: true });
-      img.addEventListener('error', () => finish(false), { once: true });
-    }
+    });
   });
 }
