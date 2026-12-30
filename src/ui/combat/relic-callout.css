@@ -156,23 +156,12 @@
   }
 }
 
-/* Placement leaves a 4px gutter. On a short stage a full 7px hit would
-   put the enemy's intent on top of the relic text. Keep the hit visible. */
-@media (max-height: 520px) and (prefers-reduced-motion: no-preference) {
-  .combat:has(.relic-callout:not([hidden])) .stage.shake {
-    animation-name: relic-hit;
-  }
-
-  @keyframes relic-hit {
-    20%,
-    60% {
-      transform: translateX(-2px);
-    }
-    40%,
-    80% {
-      transform: translateX(2px);
-    }
-  }
+/* Even 1px can cover a label when placement falls back to a tight gap.
+   Keep the glow, but keep both the relic and the stage inside the bounds
+   used for placement. Let their animations keep time so clearing the
+   message never replays a hit. */
+.combat:has(.relic-callout:not([hidden])) :is(.stage.shake, .combat-relic.relic-fired) {
+  transform: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

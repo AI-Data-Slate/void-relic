@@ -329,8 +329,8 @@ test('pile labels clear End Turn with a wide serif on narrow phones', async ({ b
   await page.evaluate(() => document.fonts.ready);
   // The cabinet can give the game only 305px of a 320px phone. Resizing across
   // the old 359px cutoff used to put the last letters of Exhaust under the button.
-  for (const width of [305, 320, 359, 360, 375, 390]) {
-    await page.setViewportSize({ width, height: 640 });
+  const checkRow = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
     const row = await page.locator('.console').evaluate((el) => {
       const end = el.querySelector('.end-turn')!.getBoundingClientRect();
       const piles = [...el.querySelectorAll('.pile')];
@@ -346,8 +346,28 @@ test('pile labels clear End Turn with a wide serif on narrow phones', async ({ b
     expect.soft(Math.min(...row.gaps), `pile clearance at ${width}px`).toBeGreaterThan(0);
     expect(row.height).toBeGreaterThanOrEqual(44);
     expect(row.right).toBeLessThanOrEqual(width);
+  };
+  for (const width of [305, 320, 359, 360, 375, 390]) await checkRow(width, 640);
+
+  // Resume with a larger deck so two whole hands can actually be discarded
+  // without reshuffling. Exercise the button at the smallest cabinet width.
+  await page.evaluate(() => {
+    const key = 'void-relic.save.v1';
+    const save = JSON.parse(localStorage.getItem(key)!);
+    for (const card of [...save.run.deck]) save.run.deck.push({ ...card, iid: save.run.nextIid++ });
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  await page.locator('.continue-button').tap();
+  await expect(page.locator('.n-draw')).toHaveText(/^\d{2}$/);
+  await page.addStyleTag({ content: ":root { --font-display: 'DejaVu Serif', Georgia, serif; }" });
+  await page.evaluate(() => document.fonts.ready);
+  await checkRow(305, 521);
+  for (const turn of [2, 3]) {
+    await page.locator('.end-turn').tap();
+    await expect(page.locator('.turn')).toHaveText(`Turn ${turn}`);
   }
-  await page.locator('.end-turn').tap();
-  await expect(page.locator('.turn')).toHaveText('Turn 2');
+  await expect(page.locator('.n-discard')).toHaveText(/^\d{2}$/);
+  await checkRow(305, 521);
   await page.close();
 });
