@@ -256,8 +256,14 @@ function setPlaced(root: HTMLElement, word: HTMLElement, placed: boolean): void 
     live.set(word, clock);
   } else {
     window.clearTimeout(clock.timer);
-    if (placed) clock.waiting -= now - clock.since;
-    else clock.visible -= now - clock.since;
+    if (placed) {
+      clock.waiting -= now - clock.since;
+    } else {
+      clock.visible -= now - clock.since;
+      // WebKit can finish a paused animation on resume after a long interruption.
+      // Discard it while hidden, then start the next fade at the same visible age.
+      word.style.setProperty('--fade-offset', `${clock.visible - FLOAT_LIFE_MS}ms`);
+    }
   }
   word.dataset.placed = state;
   clock.since = now;
