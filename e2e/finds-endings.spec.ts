@@ -564,6 +564,33 @@ for (const vp of [
     await expect(callout).toBeVisible();
     await expectNoCalloutOverlap(page);
     await expectReadableNoOverflow(page, '[data-testid="relic-callout"]');
+    if (vp.tag === 'short-landscape') {
+      // The strongest hit frame lasts only an instant. Seek the real CSS animation
+      // while the queued callout is visible instead of depending on wall-clock timing.
+      const gaps = await callout.evaluate((box) => {
+        const stage = document.querySelector<HTMLElement>('.stage')!;
+        const intent = stage.querySelector<HTMLElement>('.enemy .intent')!;
+        stage.classList.add('shake');
+        try {
+          const [shake] = stage.getAnimations();
+          const effect = shake.effect as KeyframeEffect;
+          const duration = Number(effect.getTiming().duration);
+          return effect.getKeyframes().map(({ computedOffset }) => {
+            shake.currentTime = duration * computedOffset;
+            const a = box.getBoundingClientRect();
+            const b = intent.getBoundingClientRect();
+            return Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
+          });
+        } finally {
+          stage.classList.remove('shake');
+        }
+      });
+      expect(gaps.length).toBeGreaterThan(2);
+      expect(
+        Math.min(...gaps),
+        'the hit must not shake an intent into a relic callout',
+      ).toBeGreaterThanOrEqual(0);
+    }
   });
 }
 

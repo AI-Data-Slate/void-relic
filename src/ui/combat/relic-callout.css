@@ -156,6 +156,25 @@
   }
 }
 
+/* Placement leaves a 4px gutter. On a short stage a full 7px hit would
+   put the enemy's intent on top of the relic text. Keep the hit visible. */
+@media (max-height: 520px) and (prefers-reduced-motion: no-preference) {
+  .combat:has(.relic-callout:not([hidden])) .stage.shake {
+    animation-name: relic-hit;
+  }
+
+  @keyframes relic-hit {
+    20%,
+    60% {
+      transform: translateX(-2px);
+    }
+    40%,
+    80% {
+      transform: translateX(2px);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .relic-callout,
   .relic-callout.callout-show {
