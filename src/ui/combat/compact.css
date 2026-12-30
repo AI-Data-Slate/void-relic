@@ -276,7 +276,20 @@
   }
 
   .hud-title {
+    flex: 0 1 auto;
+    min-width: 0;
     white-space: nowrap;
+  }
+
+  .hud-title .enc-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-title .turn,
+  .hud-title .sound-toggle {
+    flex: none;
   }
 }
 
@@ -396,7 +409,9 @@
   /* Width saved here goes to the hand. */
   .end-turn {
     min-width: 5.6rem;
-    padding: 0.4rem 0.6rem;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
   }
 
   .enc-name {
@@ -427,6 +442,11 @@
   .left-console {
     gap: 0.15rem;
     font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  .left-console .pile b {
+    margin-left: 0.15rem;
   }
 
   .energy-orb {
@@ -752,12 +772,6 @@
     white-space: nowrap;
   }
 
-  /* With no header padding, give the sound button its full row and trade
-     the same space out of the hand's minimum, never out of the text. */
-  .combat .hud-title .sound-toggle {
-    margin-block: 0;
-  }
-
   .hand .card {
     min-height: 8rem;
   }
@@ -835,27 +849,45 @@
 /* A narrow short landscape header is one row: title, Dread, relics. */
 @media (max-height: 360px) and (max-width: 640px) {
   .hud {
-    gap: 0.4rem;
-    padding-inline: 0.4rem;
+    gap: 0.35rem;
+    padding-inline: 0.35rem;
   }
 
   .hud .hud-title {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.25rem;
     letter-spacing: 0;
   }
 
   .enc-name {
     font-size: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .turn {
+    flex: none;
+    font-size: 0.75rem;
+  }
+
+  .hud .hud-title .sound-toggle {
+    flex: none;
+    min-width: 0;
+    margin-left: 0;
+    padding: 0 0.4rem;
+    font-size: 0.75rem;
   }
 
   .hud .dread {
-    flex: 1;
+    flex: 1 0 auto;
     flex-wrap: nowrap;
     gap: 0.3rem;
     min-width: 0;
+    font-size: 0.75rem;
     letter-spacing: 0;
   }
 
