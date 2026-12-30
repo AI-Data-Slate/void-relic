@@ -54,9 +54,9 @@ export const BROOD_ENEMIES: EnemyDef[] = [
       name: 'Reactive Plating',
       summary: 'Starts with Block; first melee hit each turn deals -3 and replating.',
       kind: 'meleePlating',
-      startTurnBlock: 5,
+      startTurnBlock: 6,
       damageDelta: -3,
-      blockGain: 1,
+      blockGain: 2,
     },
     pattern: [
       intent('brute-slam', 'Slam', 'front', [hit(10)], { melee: true }),
@@ -81,7 +81,7 @@ export const BROOD_ENEMIES: EnemyDef[] = [
       kind: 'broodFrenzy',
       chipOnAllyDeath: 4,
       frenzyMinAllies: 2,
-      strengthGain: 1,
+      strengthGain: 2,
     },
     pattern: [
       intent('mother-lash', 'Barbed Lash', 'random', [hit(7), inflict('bleed', 2)]),

@@ -4,16 +4,17 @@
 }
 
 .elite-rule-banner {
+  flex: 1 1 100%;
+  order: 3;
   font-size: 0.75rem;
-  line-height: 1.2;
+  line-height: 1.3;
   padding: 0.1rem 0.4rem;
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-@media (max-height: 600px) {
+@media (max-height: 430px) {
   .elite-rule-banner {
     display: none;
   }

@@ -73,37 +73,39 @@ describe('elite signature rules', () => {
       { enemy: 'skitterling', rank: 2 },
     ]);
     const brute = enemies(st).find((u) => u.defId === 'carapaceBrute')!;
-    expect(brute.block).toBe(5);
+    expect(brute.block).toBe(6);
     expect(st.log.some((e) => e.type === 'eliteRule' && e.rule === 'reactive-plating')).toBe(true);
     const hpBefore = brute.hp;
     const r = playCard(st, give(st, 'testMelee'), brute.id);
     expect(r.ok).toBe(true);
-    // 8 - 3 mitigation = 5, absorbed by Block 5: hp unchanged, then +1 replating.
+    // 8 - 3 mitigation = 5, absorbed by Block 6: hp unchanged, then +2 replating (leftover 1 + 2).
     expect(brute.hp).toBe(hpBefore);
-    expect(brute.block).toBe(1);
-    // Second melee hit that turn: no mitigation, no replating.
+    expect(brute.block).toBe(3);
+    // Second melee hit that turn: no mitigation, no replating (8 - 3 leftover Block).
     const r2 = playCard(st, give(st, 'testMelee', 3, 2), brute.id);
     expect(r2.ok).toBe(true);
-    expect(brute.hp).toBe(hpBefore - 7);
+    expect(brute.hp).toBe(hpBefore - 5);
     expect(brute.block).toBe(0);
-    // Ranged hits are not mitigated.
+    // Ranged hits are not mitigated: fresh 6 Block absorbs 6 of 8, hp drops 2.
     st.units.forEach((u) => (u.block = u.defId === 'carapaceBrute' ? 6 : u.block));
     const r3 = playCard(st, give(st, 'testRanged', 3, 3), brute.id);
     expect(r3.ok).toBe(true);
     expect(brute.block).toBe(0);
+    expect(brute.hp).toBe(hpBefore - 7);
   });
 
   it('Reactive Plating: Corrode counterplay strips the start-turn Block', () => {
     const { st } = make([{ enemy: 'carapaceBrute', rank: 1 }]);
     const brute = enemies(st)[0];
-    expect(brute.block).toBe(5);
+    expect(brute.block).toBe(6);
     playCard(st, give(st, 'testCorrode'), brute.id);
     expect(brute.statuses.corrode).toBe(1);
-    // Corrode makes gainBlock pay 1 less, so the +1 replating is fully corroded away.
+    // Corrode shaves 1 off the +2 replating (and the start Block is untouched here):
+    // 8-3=5 absorbed by 6 leaves 1, plus corroded replating 1 = 2.
     const hpBefore = brute.hp;
     playCard(st, give(st, 'testMelee', 3, 2), brute.id);
     expect(brute.hp).toBe(hpBefore);
-    expect(brute.block).toBe(0);
+    expect(brute.block).toBe(2);
   });
 
   it('Brood Frenzy: ally death chips through Block', () => {
@@ -123,9 +125,9 @@ describe('elite signature rules', () => {
     const { st } = make(ENCOUNTERS.motherCourt.slots);
     const mother = enemies(st).find((u) => u.defId === 'broodMother')!;
     endTurn(st);
-    expect(mother.statuses.strength).toBe(1);
+    expect(mother.statuses.strength).toBe(2); // +2 frenzy (decay applies next round)
     endTurn(st);
-    expect(mother.statuses.strength).toBe(1);
+    expect(mother.statuses.strength).toBe(3); // +2 frenzy, -1 held decay
     // Clear every other enemy, then end a turn: decay only.
     for (const u of [...st.units]) {
       if (u.side === 'enemy' && !u.dead && u.id !== mother.id) u.hp = 1;
@@ -135,7 +137,7 @@ describe('elite signature rules', () => {
         playCard(st, give(st, 'testRanged', 5, u.id.length + 9), u.id);
     }
     endTurn(st);
-    expect(mother.statuses.strength ?? 0).toBe(0);
+    expect(mother.statuses.strength ?? 0).toBe(2); // decay only after clearing summons
   });
 
   it('Crematory Rebuke: only the 4th card shields, and it shields against that card', () => {
@@ -151,6 +153,16 @@ describe('elite signature rules', () => {
     }
     expect(knight.block).toBe(3); // card #5: no re-trigger
     expect(knight.hp).toBe(hpBefore - 3);
+    // Turn reset: the 4th card shields again next turn.
+    endTurn(st);
+    const hp2 = knight.hp;
+    for (let i = 1; i <= 4; i++) {
+      const r = playCard(st, give(st, 'testChip', 5, 10 + i), knight.id);
+      expect(r.ok).toBe(true);
+      if (i <= 3) expect(knight.block).toBe(0);
+      if (i === 4) expect(knight.block).toBe(4);
+    }
+    expect(knight.hp).toBe(hp2 - 3);
   });
 
   it('Dread Resonance: Block + live +2 chip at Dread 50, dropping below 50', () => {
@@ -170,9 +182,11 @@ describe('elite signature rules', () => {
     );
     ctl.st.dread = 49;
     expect(intentDetail(ctl.st, weaver)!.lines.join(' ')).toContain(
-      'Dread Resonance: Inactive (Dread < 50)',
+      'Dread Resonance: Active (Block granted at turn start; Dread now < 50)',
     );
-    expect(eliteRuleLine(ctl.st, weaver)).toContain('Inactive');
+    expect(eliteRuleLine(ctl.st, weaver)).toContain('Block granted at turn start');
+    // Live drop: intent chip loses the +2 when Dread falls below 50.
+    expect(ctl.intentChips(weaver).find((c) => c.kind === 'attack')!.value).toBe(base);
   });
 
   it('is deterministic for the same seed', () => {

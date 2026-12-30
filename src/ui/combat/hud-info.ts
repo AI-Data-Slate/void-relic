@@ -96,15 +96,23 @@ export function eliteRuleLine(st: CombatState, unit: Unit): string | null {
   if (!rule) return null;
   if (rule.kind === 'dreadThreshold') {
     const active = st.dread >= (rule.threshold ?? 0);
+    const granted = !!st.eliteState?.granted?.[unit.id];
+    if (granted && !active)
+      return `${rule.name}: Active (Block granted at turn start; Dread now < ${rule.threshold ?? 0}) — ${rule.summary}`;
     return `${rule.name}: ${active ? 'Active' : 'Inactive'} (${active ? `+${rule.damageBonus ?? 0} dmg` : `Dread < ${rule.threshold ?? 0}`}) — ${rule.summary}`;
   }
+  const fired = !!st.eliteState?.unitFires[unit.id];
   const state =
     rule.kind === 'meleePlating'
-      ? unit.block > 0
-        ? 'Active (shielded)'
-        : 'Inactive (no Block)'
+      ? fired
+        ? 'Spent (reaction used)'
+        : unit.block > 0
+          ? 'Active (shielded)'
+          : 'Inactive (no Block)'
       : rule.kind === 'onNthCardPlay'
-        ? `${st.eliteState?.cardsPlayed ?? 0}/${rule.threshold ?? 4} cards`
+        ? fired || (st.eliteState?.cardsPlayed ?? 0) > (rule.threshold ?? 4)
+          ? 'Spent'
+          : `${st.eliteState?.cardsPlayed ?? 0}/${rule.threshold ?? 4} cards`
         : st.units.filter((x) => x.side === 'enemy' && !x.dead && x.id !== unit.id).length >=
             (rule.frenzyMinAllies ?? 2)
           ? 'Active (allies present)'
@@ -170,7 +178,10 @@ export function intentDetail(st: CombatState, unit: Unit): IntentDetail | null {
       title,
       skip: true,
       rule: 'Skips its action',
-      lines: ['Stunned: it does nothing on the next enemy phase.'],
+      lines: [
+        'Stunned: it does nothing on the next enemy phase.',
+        ...(eliteRuleLine(st, unit) ? [eliteRuleLine(st, unit) as string] : []),
+      ],
     };
   }
   const summonOnly = intent.ops.every((o) => o.op === 'spawn');

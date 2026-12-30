@@ -38,12 +38,14 @@ function ruleLog(
 type GainBlock = (st: CombatState, unit: Unit, amount: number) => void;
 
 export function onTurnStartEliteRules(st: CombatState, gainBlock: GainBlock): void {
-  ensureState(st);
+  const state = ensureState(st);
   for (const u of st.units) {
     if (u.side !== 'enemy' || u.dead) continue;
     const rule = eliteRuleOf(st, u);
     if (!rule) continue;
     if (rule.kind === 'meleePlating' && rule.startTurnBlock) {
+      state.granted ??= {};
+      state.granted[u.id] = true;
       ruleLog(st, u, rule, 'Reactive Plating', rule.startTurnBlock);
       gainBlock(st, u, rule.startTurnBlock);
     } else if (
@@ -51,6 +53,8 @@ export function onTurnStartEliteRules(st: CombatState, gainBlock: GainBlock): vo
       rule.startTurnBlock &&
       st.dread >= (rule.threshold ?? 0)
     ) {
+      state.granted ??= {};
+      state.granted[u.id] = true;
       ruleLog(st, u, rule, 'Dread Resonance', rule.startTurnBlock);
       gainBlock(st, u, rule.startTurnBlock);
     }

@@ -281,7 +281,8 @@ export function mountCombat(
     // (the intent button must not eat that click); details stay on the I key and Close.
     // Keyboard-synthesised clicks (detail 0, Space/Enter) still only toggle the detail.
     const picking =
-      e.detail > 0 && (info?.closest('.unit')?.classList.contains('targetable') ?? false);
+      e.detail > 0 &&
+      ((info ?? rulePill)?.closest('.unit')?.classList.contains('targetable') ?? false);
     if ((info || rulePill) && !picking) {
       e.stopPropagation();
       toggleIntent((info ?? rulePill)!.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
@@ -311,7 +312,7 @@ export function mountCombat(
     },
     confirm() {
       // Enter on a focused intent button opens its detail instead of playing the card.
-      const focused = document.activeElement?.closest<HTMLElement>('.intent-btn');
+      const focused = document.activeElement?.closest<HTMLElement>('.intent-btn, .badge.b-rule');
       if (focused && root.contains(focused)) {
         toggleIntent(focused.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
         return;

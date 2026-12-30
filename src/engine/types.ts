@@ -123,6 +123,8 @@ export interface EliteRuleDef {
 export interface EliteTurnState {
   cardsPlayed: number;
   unitFires: Record<string, number>;
+  /** Units whose start-turn Block grant already fired this turn (pre-decay Dread check). */
+  granted?: Record<string, boolean>;
 }
 
 export interface EnemyDef {
