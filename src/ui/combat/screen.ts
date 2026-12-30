@@ -10,7 +10,7 @@ import { failureText, type CardView, type CombatController } from './controller'
 import { renderDetail, type DetailState } from './detail';
 import { clearFloats, playEvents } from './fx';
 import { bindHandCue, renderHand } from './hand';
-import { dreadNote, dreadState } from './hud-info';
+import { dreadNote, dreadState, eliteRuleLine } from './hud-info';
 import { bindKeys } from './keys';
 import { createRelicCallout } from './relic-callout';
 import { syncStage, type StageRefs } from './stage';
@@ -60,6 +60,7 @@ export function mountCombat(
         <p class="dread-brief">At ${DREAD_MAX} Dread, a hero gains an Affliction.</p>
       </div>
       <ul class="combat-relics" aria-label="Relics"></ul>
+      <div class="elite-rule-banner" data-testid="elite-rule-banner" hidden></div>
     </header>
     <section class="stage" aria-label="Battlefield">
       <div class="side heroes" aria-label="Party"></div>
@@ -146,6 +147,13 @@ export function mountCombat(
     q<HTMLElement>('.dread-label').dataset.state = dreadState(st.dread);
     q('.dread-note').textContent = dreadNote(st.dread);
     dread.setAttribute('aria-valuetext', `${st.dread} of ${DREAD_MAX}, ${dreadState(st.dread)}`);
+    const banner = q<HTMLElement>('.elite-rule-banner');
+    const elite = st.units.find(
+      (u) => u.side === 'enemy' && !u.dead && st.content.enemies[u.defId]?.eliteRule,
+    );
+    const bannerText = elite ? eliteRuleLine(st, elite) : null;
+    banner.hidden = !bannerText;
+    banner.textContent = bannerText ?? '';
     syncStage(refs, ctl);
     renderHand(q('.hand'), views, selectedIid);
     q<HTMLButtonElement>('.end-turn').disabled = st.phase !== 'player';
@@ -278,14 +286,16 @@ export function mountCombat(
   });
   stage.addEventListener('click', (e) => {
     const info = (e.target as HTMLElement).closest<HTMLElement>('.intent-btn');
+    const rulePill = (e.target as HTMLElement).closest<HTMLElement>('.badge.b-rule');
     // While a card waits for a target, a click anywhere on a targetable enemy picks it
     // (the intent button must not eat that click); details stay on the I key and Close.
     // Keyboard-synthesised clicks (detail 0, Space/Enter) still only toggle the detail.
     const picking =
-      e.detail > 0 && (info?.closest('.unit')?.classList.contains('targetable') ?? false);
-    if (info && !picking) {
+      e.detail > 0 &&
+      ((info ?? rulePill)?.closest('.unit')?.classList.contains('targetable') ?? false);
+    if ((info || rulePill) && !picking) {
       e.stopPropagation();
-      toggleIntent(info.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
+      toggleIntent((info ?? rulePill)!.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
       return;
     }
     const el = (e.target as HTMLElement).closest<HTMLElement>('.unit');
@@ -325,7 +335,7 @@ export function mountCombat(
         return;
       }
       // Enter on a focused intent button opens its detail instead of playing the card.
-      const focused = document.activeElement?.closest<HTMLElement>('.intent-btn');
+      const focused = document.activeElement?.closest<HTMLElement>('.intent-btn, .badge.b-rule');
       if (focused && root.contains(focused)) {
         toggleIntent(focused.closest<HTMLElement>('.unit')?.dataset.uid ?? '');
         return;

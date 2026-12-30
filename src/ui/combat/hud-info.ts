@@ -2,6 +2,8 @@ import {
   DREAD_MAX,
   OVERHEAT_DAMAGE,
   OVERHEAT_LIMIT,
+  eliteAttackBonus,
+  eliteRuleOf,
   evalValue,
   meleeTargets,
   type CardDef,
@@ -89,9 +91,39 @@ export function constraints(st: CombatState, intent: Intent): string[] {
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** One line per op of the intent. Damage is per hit, before Block and Vulnerable. */
+export function eliteRuleLine(st: CombatState, unit: Unit): string | null {
+  const rule = eliteRuleOf(st, unit);
+  if (!rule) return null;
+  if (rule.kind === 'dreadThreshold') {
+    const active = st.dread >= (rule.threshold ?? 0);
+    const granted = !!st.eliteState?.granted?.[unit.id];
+    if (granted && !active)
+      return `${rule.name}: Active (Block granted at turn start; Dread now < ${rule.threshold ?? 0}) — ${rule.summary}`;
+    return `${rule.name}: ${active ? 'Active' : 'Inactive'} (${active ? `+${rule.damageBonus ?? 0} dmg` : `Dread < ${rule.threshold ?? 0}`}) — ${rule.summary}`;
+  }
+  const fired = !!st.eliteState?.unitFires[unit.id];
+  let state: string;
+  if (rule.kind === 'meleePlating') {
+    state = fired
+      ? 'Spent (reaction used)'
+      : unit.block > 0
+        ? 'Active (shielded)'
+        : 'Inactive (no Block)';
+  } else if (rule.kind === 'onNthCardPlay') {
+    const played = st.eliteState?.cardsPlayed ?? 0;
+    const threshold = rule.threshold ?? 4;
+    state = fired || played >= threshold ? 'Spent' : `${played}/${threshold} cards`;
+  } else {
+    const allies = st.units.filter((x) => x.side === 'enemy' && !x.dead && x.id !== unit.id).length;
+    const active = allies >= (rule.frenzyMinAllies ?? 2);
+    state = `${active ? 'Active' : 'Inactive'} (${allies} ${allies === 1 ? 'ally' : 'allies'})`;
+  }
+  return `${rule.name}: ${state} — ${rule.summary}`;
+}
+
 export function opLines(st: CombatState, unit: Unit, intent: Intent): string[] {
   const lines: string[] = [];
-  const strength = unit.statuses.strength ?? 0;
+  const strength = (unit.statuses.strength ?? 0) + eliteAttackBonus(st, unit);
   const weak = (unit.statuses.weak ?? 0) > 0;
   for (const op of intent.ops) {
     switch (op.op) {
@@ -147,7 +179,10 @@ export function intentDetail(st: CombatState, unit: Unit): IntentDetail | null {
       title,
       skip: true,
       rule: 'Skips its action',
-      lines: ['Stunned: it does nothing on the next enemy phase.'],
+      lines: [
+        'Stunned: it does nothing on the next enemy phase.',
+        ...(eliteRuleLine(st, unit) ? [eliteRuleLine(st, unit) as string] : []),
+      ],
     };
   }
   const summonOnly = intent.ops.every((o) => o.op === 'spawn');
@@ -155,7 +190,12 @@ export function intentDetail(st: CombatState, unit: Unit): IntentDetail | null {
     title,
     skip: false,
     rule: summonOnly ? 'Summons' : ruleShort(intent),
-    lines: [...opLines(st, unit, intent), ruleLong(intent), ...constraints(st, intent)],
+    lines: [
+      ...opLines(st, unit, intent),
+      ...(eliteRuleLine(st, unit) ? [eliteRuleLine(st, unit) as string] : []),
+      ruleLong(intent),
+      ...constraints(st, intent),
+    ],
   };
 }
 

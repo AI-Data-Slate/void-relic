@@ -11,6 +11,7 @@ import {
 } from './types';
 import { validateCards } from './validate-cards';
 import { validateOp } from './validate-ops';
+import { validateElites } from './validate-elites';
 
 const ID_RE = /^[a-z][A-Za-z0-9]*$/;
 const TRIGGERS = ['onCardPlay', 'onExhaust', 'onOverheat', 'onEnemyDeath', 'onDreadGain'];
@@ -381,6 +382,7 @@ export function validateData(data: GameData): string[] {
   validateHeroes(data, problems);
   validateCards(data, problems);
   validateEnemies(data, problems);
+  validateElites(data, problems);
   validateEncounters(data, problems);
   validateOrphans(data, problems);
   validateAct(

@@ -1,4 +1,10 @@
-import { OVERHEAT_DAMAGE, OVERHEAT_LIMIT, type StatusId, type Unit } from '../../engine';
+import {
+  OVERHEAT_DAMAGE,
+  OVERHEAT_LIMIT,
+  eliteRuleOf,
+  type StatusId,
+  type Unit,
+} from '../../engine';
 import type { CombatController, IntentChip } from './controller';
 import { reducedMotion } from './fx';
 import { intentDetail, type IntentDetail } from './hud-info';
@@ -100,8 +106,13 @@ function blockBadge(block: number): string {
   return `<span class="badge b-block" role="img" aria-label="Block ${block}" title="Block ${block}">${ICON.block}${block}</span>`;
 }
 
-function badgesFor(u: Unit): string {
+function badgesFor(u: Unit, ctl?: CombatController): string {
   const out: string[] = [];
+  const rule = ctl ? eliteRuleOf(ctl.st, u) : undefined;
+  if (rule)
+    out.push(
+      `<button type="button" class="badge b-rule" data-testid="elite-rule-pill" aria-label="${esc(rule.name)}: ${esc(rule.summary)}">Rule</button>`,
+    );
   if (u.block > 0) out.push(blockBadge(u.block));
   if (u.side === 'hero' && u.defId === 'bastion') {
     out.push(
@@ -165,7 +176,7 @@ export function patchUnit(el: HTMLElement, u: Unit, ctl: CombatController): void
   const text = el.querySelector('.bar-text');
   if (text) text.textContent = `${label} ${u.hp}/${u.maxHp}`;
   const badges = el.querySelector('.badges');
-  if (badges) badges.innerHTML = badgesFor(u);
+  if (badges) badges.innerHTML = badgesFor(u, ctl);
   const intent = el.querySelector<HTMLElement>('.intent');
   if (intent) {
     const chips = u.side === 'enemy' && ctl.st.phase === 'player' ? ctl.intentChips(u) : [];
