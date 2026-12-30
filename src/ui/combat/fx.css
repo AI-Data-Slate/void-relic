@@ -247,3 +247,19 @@
     animation: float-fade 1.4s linear forwards !important;
   }
 }
+
+/* Keep compact combat feedback legible alongside the unit it belongs to. */
+@media (max-width: 640px), (max-height: 640px) {
+  .combat .float {
+    padding: 0 0.15rem;
+    font:
+      bold 0.75rem/1.15 Arial,
+      sans-serif;
+  }
+}
+
+/* Do not spend a word's readable time behind a relic panel. */
+.combat .float[data-placed='0'] {
+  visibility: hidden;
+  animation-play-state: paused !important;
+}

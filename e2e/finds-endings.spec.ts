@@ -588,6 +588,150 @@ async function checkHitFrames(callout: Locator): Promise<void> {
   expect.soft(hit.moved, 'a regular hit still shakes the stage').not.toBe('none');
 }
 
+async function openRelicFight(page: Page): Promise<void> {
+  const fight = buildJourney({
+    act: 1,
+    tileType: 'boss',
+    relics: ['cinderTally', 'bulwarkDynamo'],
+    deck: ['markTarget', 'markTarget', 'siegeFist', 'siegeFist', 'siegeFist'],
+    heroHp: 150,
+    setup: (_j, nodeId) => ({
+      kind: 'boss',
+      nodeId,
+      encounter: 'vaultWarden',
+      picks: [],
+    }),
+  });
+  await openSaved(page, fight);
+}
+
+async function triggerBothRelics(page: Page): Promise<void> {
+  await playCard(page, page.locator('.card[data-card="markTarget"]').first());
+  await playCard(page, page.locator('.card[data-card="markTarget"]').first());
+  await playCard(page, page.locator('.card[data-card="siegeFist"]').first());
+}
+
+test('the first reduced-motion relic fits after the status line wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openRelicFight(page);
+  await playCard(page, page.locator('.card[data-card="markTarget"]').first());
+  await playCard(page, page.locator('.card[data-card="markTarget"]').first());
+  await page.locator('.card[data-card="siegeFist"]').first().click();
+  const placement = await page
+    .locator('.unit.enemy.targetable')
+    .first()
+    .evaluate(async (enemy) => {
+      // Inspect synchronously, before ResizeObserver can correct the first placement.
+      (enemy as HTMLElement).click();
+      const panel = document.querySelector<HTMLElement>('[data-testid="relic-callout"]')!;
+      const rect = () => {
+        const { top, bottom } = panel.getBoundingClientRect();
+        return { top, bottom };
+      };
+      const first = rect();
+      const plate = enemy.querySelector('.plate')!.getBoundingClientRect();
+      const status = document.querySelector('.status-line')!.textContent;
+      const id = panel.dataset.calloutRelic;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return { first, settled: rect(), status, id, plate: plate.top };
+    });
+  expect(placement.status).toContain('Cinder Tally, Bulwark Dynamo');
+  expect(placement.id).toBe('cinderTally');
+  expect(placement.first.bottom).toBeLessThanOrEqual(placement.plate);
+  expect(placement.first).toEqual(placement.settled);
+});
+
+// Two successive panels can briefly take the last free line. A collision
+// test alone would pass if every damage number silently vanished.
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`crowded Warden feedback stays readable through both relics (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 305, height: 305 });
+    await page.emulateMedia({ reducedMotion });
+    await openRelicFight(page);
+    const probe = await page.evaluateHandle(() => {
+      const visibleMs = new Map<HTMLElement, number>();
+      const failures = new Set<string>();
+      let previous = performance.now();
+      let frame = 0;
+      const sample = (now: number) => {
+        const elapsed = Math.max(0, now - previous);
+        previous = now;
+        const ui = Array.from(
+          document.querySelectorAll(
+            '.hud, .console, .status-line, .plate, .intent, .badge, [data-testid="relic-callout"]',
+          ),
+        )
+          .map((node) => node.getBoundingClientRect())
+          .filter((box) => box.width && box.height);
+        for (const label of document.querySelectorAll<HTMLElement>('.float')) {
+          const css = getComputedStyle(label);
+          if (css.visibility === 'hidden') {
+            if (css.animationPlayState !== 'paused')
+              failures.add(`${label.textContent} fading while hidden`);
+            continue;
+          }
+          if (Number(css.opacity) < 0.3) continue;
+          const a = label.getBoundingClientRect();
+          if (
+            !a.width ||
+            !a.height ||
+            a.left < 0 ||
+            a.right > innerWidth ||
+            a.top < 0 ||
+            a.bottom > innerHeight
+          )
+            failures.add(`${label.textContent} clipped`);
+          if (
+            ui.some(
+              (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+            )
+          )
+            failures.add(`${label.textContent} overlaps`);
+          ui.push(a);
+          visibleMs.set(label, (visibleMs.get(label) ?? 0) + elapsed);
+        }
+        frame = requestAnimationFrame(sample);
+      };
+      frame = requestAnimationFrame(sample);
+      return { visibleMs, failures, stop: () => cancelAnimationFrame(frame) };
+    });
+    await triggerBothRelics(page);
+    await expect(page.getByTestId('relic-callout')).toHaveAttribute(
+      'data-callout-relic',
+      'bulwarkDynamo',
+      { timeout: 5000 },
+    );
+    await expect(page.locator('.float')).toHaveCount(0, { timeout: 10000 });
+    const report = await probe.evaluate(({ stop, visibleMs, failures }) => {
+      stop();
+      const words = Array.from(visibleMs, ([el, ms]) => ({ text: el.textContent, ms }));
+      return { words, failures: [...failures] };
+    });
+    expect(report.failures).toEqual([]);
+    expect(report.words.map((w) => w.text).sort()).toEqual(
+      [
+        '+vulnerable',
+        '+vulnerable',
+        '-5',
+        '-30',
+        '+5 block',
+        '+5 block',
+        '+5 block',
+        'Cinder Tally',
+        'Bulwark Dynamo',
+      ].sort(),
+    );
+    expect(
+      report.words.filter((w) => w.ms < 900),
+      'each word remains readable for its fade',
+    ).toEqual([]);
+  });
+}
+
 for (const vp of [
   { tag: 'landscape', width: 844, height: 390 },
   { tag: 'short-landscape', width: 568, height: 320 },
@@ -603,23 +747,8 @@ for (const vp of [
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    const fight = buildJourney({
-      act: 1,
-      tileType: 'boss',
-      relics: ['cinderTally', 'bulwarkDynamo'],
-      deck: ['markTarget', 'markTarget', 'siegeFist', 'siegeFist', 'siegeFist'],
-      heroHp: 150,
-      setup: (_j, nodeId) => ({
-        kind: 'boss',
-        nodeId,
-        encounter: 'vaultWarden',
-        picks: [],
-      }),
-    });
-    await openSaved(page, fight);
-    await playCard(page, page.locator('.card[data-card="markTarget"]').first());
-    await playCard(page, page.locator('.card[data-card="markTarget"]').first());
-    await playCard(page, page.locator('.card[data-card="siegeFist"]').first());
+    await openRelicFight(page);
+    await triggerBothRelics(page);
     const callout = page.getByTestId('relic-callout');
     await expect(callout).toBeVisible();
     await expect(callout).toHaveAttribute('data-callout-relic', 'cinderTally');

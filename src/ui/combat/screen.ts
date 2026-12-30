@@ -184,9 +184,11 @@ export function mountCombat(
     cursor = null;
     render();
     playEvents(root, stage, events);
-    relicCallout.handle(events);
     const fired = events.filter((e) => e.type === 'relic').map((e) => String(e.name));
     if (fired.length) say(`${statusLine.textContent} Relic: ${[...new Set(fired)].join(', ')}.`);
+    // A wrapping status line can move the plates. Measure the callout only
+    // after the text is final: reduced motion shows it immediately.
+    relicCallout.handle(events);
     sfx.playEvents(events);
   }
 
