@@ -161,6 +161,9 @@ function placeCallout(root: HTMLElement, el: HTMLElement): void {
     maxY: number,
     pad: number,
   ): number => {
+    // On the shortest screens the spare height is just one line. Keep it
+    // together for floating damage instead of leaving two unusable slivers.
+    if (rr.height <= 360) return y;
     let lo = minY;
     let hi = maxY;
     for (const o of allObs) {
@@ -202,6 +205,12 @@ function placeCallout(root: HTMLElement, el: HTMLElement): void {
   const passes: Pass[] = [
     ...(rr.width > 640 && rr.height > 520
       ? ([['default', fullMaxW, PAD, stageTop + PAD, botLim - PAD]] as Pass[])
+      : []),
+    ...(rr.height <= 360
+      ? ([
+          ['slim', fullMaxW, PAD, stageTop + PAD, botLim - PAD],
+          ['slim', fullMaxW, 1, stageTop + 1, botLim - 1],
+        ] as Pass[])
       : []),
     ['compact', fullMaxW, PAD, stageTop + PAD, botLim - PAD],
     ['compact', Math.min(fullMaxW, 280), PAD, stageTop + PAD, botLim - PAD],

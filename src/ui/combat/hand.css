@@ -95,6 +95,20 @@
   padding-bottom: 0.15rem;
 }
 
+/* In the hand, the cost badge covers the first line only; float-reserving it lets long
+   titles drop cleanly below both the price and shortcut instead of colliding on line 1. */
+.hand .card-name {
+  margin-left: 0;
+  margin-right: 0.75rem;
+}
+
+.hand .card-name::before {
+  content: '';
+  float: left;
+  width: 0.9rem;
+  height: 0.85rem;
+}
+
 .card-owner {
   display: flex;
   align-items: center;
@@ -261,6 +275,19 @@
     font-size: 0.8rem;
   }
 
+  /* The price covers the first line only. Let long words use the full width below it. */
+  .hand .card-name {
+    margin-top: 0.35rem;
+    margin-left: 0;
+  }
+
+  .hand .card-name::before {
+    content: '';
+    float: left;
+    width: 1.05rem;
+    height: 1lh;
+  }
+
   .card-owner,
   .card-type {
     font-size: 0.75rem;
@@ -307,11 +334,16 @@
     padding-bottom: 0.3rem;
   }
 
-  /* Cards narrow just enough for six to be whole beside End Turn at 844px. */
+  /* Cards narrow just enough for six to be whole beside End Turn at 844px even with wider fonts. */
   .hand .card {
-    flex: 1 0 6.4rem;
-    min-width: 6.4rem;
+    flex: 1 1 6.4rem;
+    min-width: 6.1rem;
     max-width: 7rem;
+    padding-right: 0.3rem;
+  }
+
+  .hand .card-key {
+    right: 0.15rem;
   }
 
   /* Hand only: the rules text already states melee ranks; other screens keep every label. */

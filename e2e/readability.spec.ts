@@ -11,6 +11,8 @@ const VIEWPORTS = [
   { tag: 'small phone landscape', width: 568, height: 320 },
 ] as const;
 const MIN_TEXT_PX = 12;
+/** Wider serif fallback used to catch metrics like DejaVu Serif / Georgia on Linux CI. */
+const WIDER_SERIF_CSS = ":root { --font-display: 'DejaVu Serif', Georgia, serif; }";
 
 /** The app's own card renderers, bundled so the fit matrix draws cards exactly as the game does. */
 let renderers = '';
@@ -70,7 +72,10 @@ function audit(page: Page, root: string): Promise<{ small: string[]; clipped: st
 
 /** Every card and upgrade through the real renderers, in every state: which ones are cut off? */
 async function misfits(page: Page, place: 'hand' | 'tiles'): Promise<string[]> {
-  await page.addScriptTag({ content: renderers });
+  const loaded = await page.evaluate(() =>
+    Boolean((window as unknown as { readabilityRenderers?: unknown }).readabilityRenderers),
+  );
+  if (!loaded) await page.addScriptTag({ content: renderers });
   return page.evaluate((place) => {
     const api = (
       window as unknown as {
@@ -94,11 +99,43 @@ async function misfits(page: Page, place: 'hand' | 'tiles'): Promise<string[]> {
     };
     if (place === 'hand') {
       const hand = document.querySelector<HTMLElement>('.hand')!;
+      const seed = [...hand.children];
+      while (seed.length < 6) seed.push(seed[0]!.cloneNode(true) as Element);
+      const others = seed.slice(1, 6);
       for (const { label, el } of api.handStates()) {
         hand.replaceChildren(el);
         check(label, el);
         const console_ = hand.getBoundingClientRect();
         if (console_.bottom > window.innerHeight + 1) out.push(`${label}: hand below the screen`);
+
+        // Fill a full six-card hand and check both the first and sixth slots so crowded card
+        // widths and wider shortcut digits are both exercised.
+        const key = el.querySelector('.card-key')!;
+        for (const slot of [0, 5] as const) {
+          key.textContent = String(slot + 1);
+          const dealt = [...others];
+          dealt.splice(slot, 0, el);
+          hand.replaceChildren(...dealt);
+          const tag = `${label} dealt[${slot + 1}/6]`;
+          check(tag, el);
+          const title = document.createRange();
+          title.selectNodeContents(el.querySelector('.card-name')!);
+          const lines = [...title.getClientRects()];
+          if (!lines.length) out.push(`${tag}: no title`);
+          const card = el.getBoundingClientRect();
+          if (lines.some((r) => r.right > card.right + 0.5 || r.left < card.left - 0.5))
+            out.push(`${tag}: title outside card`);
+          for (const selector of ['.card-cost', '.card-key']) {
+            const b = el.querySelector(selector)!.getBoundingClientRect();
+            for (const r of lines) {
+              if (
+                Math.min(r.right, b.right) > Math.max(r.left, b.left) &&
+                Math.min(r.bottom, b.bottom) > Math.max(r.top, b.top)
+              )
+                out.push(`${tag}: title overlaps ${selector}`);
+            }
+          }
+        }
       }
       return out;
     }
@@ -135,6 +172,7 @@ for (const [width, height] of [
   [1366, 768],
   [1280, 720],
   [1101, 545],
+  [1100, 545],
   [1024, 768],
   [844, 390],
   [750, 342],
@@ -148,6 +186,9 @@ for (const [width, height] of [
     const page = await browser.newPage({ viewport: { width, height } });
     await openFight(page);
     expect(await misfits(page, 'hand')).toEqual([]);
+    await page.addStyleTag({ content: WIDER_SERIF_CSS });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await misfits(page, 'hand')).toEqual([]);
     await page.close();
   });
 
@@ -158,6 +199,23 @@ for (const [width, height] of [
     await page.close();
   });
 }
+
+test('compact single-enemy hand keeps long titles clear of the price and shortcut', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 305, height: 290 });
+  await page.goto('./');
+  await page.addScriptTag({ content: renderers });
+  await page.evaluate(() => {
+    const { readabilityRenderers } = window as unknown as {
+      readabilityRenderers: { mountFight(id: string, stress: boolean): void };
+    };
+    readabilityRenderers.mountFight('vaultWarden', true);
+  });
+  await expect(page.locator('.enemies .unit')).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await misfits(page, 'hand')).toEqual([]);
+});
 
 /**
  * Mount every encounter and report plates and intents that are off the battlefield, under
@@ -322,19 +380,226 @@ for (const [width, height] of [
 test('six cards in short landscape: all of the last one is on screen', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await openFight(page);
-  const seen = await page.evaluate(() => {
-    const hand = document.querySelector<HTMLElement>('.hand')!;
-    while (hand.children.length < 6) hand.append(hand.children[0]!.cloneNode(true));
-    const last = hand.children[5]!;
-    const r = last.getBoundingClientRect();
-    return {
-      overRight: Math.max(0, Math.round(r.right - hand.getBoundingClientRect().right)),
-      clear: [r.left + 2, r.right - 2].every((x) =>
-        last.contains(document.elementFromPoint(x, r.top + r.height / 2)),
-      ),
-    };
-  });
-  expect(seen).toEqual({ overRight: 0, clear: true });
+  await page.addScriptTag({ content: renderers });
+  const checkSix = (): Promise<string[]> =>
+    page.evaluate(() => {
+      const api = (
+        window as unknown as {
+          readabilityRenderers: {
+            encounterIds(): string[];
+            mountFight(id: string, stress: boolean): void;
+          };
+        }
+      ).readabilityRenderers;
+      const out: string[] = [];
+      const inspect = (label: string): void => {
+        const hand = document.querySelector<HTMLElement>('.hand')!;
+        while (hand.children.length < 6) hand.append(hand.children[0]!.cloneNode(true));
+        const last = hand.children[5]!;
+        const r = last.getBoundingClientRect();
+        const overRight = Math.max(0, Math.round(r.right - hand.getBoundingClientRect().right));
+        const scroll = hand.scrollWidth - hand.clientWidth;
+        const clear = [r.left + 2, r.right - 2].every((x) =>
+          last.contains(document.elementFromPoint(x, r.top + r.height / 2)),
+        );
+        if (overRight !== 0 || scroll !== 0 || !clear)
+          out.push(`${label}: overRight=${overRight} scroll=${scroll} clear=${clear}`);
+      };
+      inspect('opening fight');
+      for (const id of api.encounterIds()) {
+        api.mountFight(id, true);
+        inspect(id);
+      }
+      return out;
+    });
+  expect(await checkSix()).toEqual([]);
+  await page.addStyleTag({ content: WIDER_SERIF_CSS });
+  await page.evaluate(() => document.fonts.ready);
+  expect(await checkSix()).toEqual([]);
+  await page.close();
+});
+
+test('sound button and HUD stay clear and on screen across short-screen breakpoints', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const boundaries = [
+    [320, 320],
+    [320, 360],
+    [320, 361],
+    [320, 520],
+    [320, 568],
+    [360, 360],
+    [360, 361],
+    [480, 320],
+    [480, 361],
+    [540, 320],
+    [541, 320],
+    [541, 360],
+    [568, 320],
+    [568, 361],
+    [600, 390],
+    [640, 320],
+    [640, 360],
+    [640, 361],
+    [640, 520],
+    [641, 320],
+    [641, 360],
+    [641, 361],
+    [641, 520],
+    [641, 521],
+    [750, 342],
+    [844, 390],
+  ] as const;
+  const page = await browser.newPage({ viewport: { width: 568, height: 361 } });
+  await page.goto('./');
+  await page.addScriptTag({ content: renderers });
+  await page.addStyleTag({ content: WIDER_SERIF_CSS });
+  await page.evaluate(() => document.fonts.ready);
+
+  const out: string[] = [];
+  for (const [width, height] of boundaries) {
+    await page.setViewportSize({ width, height });
+    const bad = await page.evaluate((widerCss) => {
+      const api = (
+        window as unknown as {
+          readabilityRenderers: {
+            encounterIds(): string[];
+            mountFight(id: string, stress: boolean): void;
+          };
+        }
+      ).readabilityRenderers;
+      const widerStyle = [...document.querySelectorAll('style')].find(
+        (s) => s.textContent === widerCss,
+      )!;
+      const issues: string[] = [];
+      const overlaps = (a: DOMRect, b: DOMRect): number => {
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return w > 0.5 && h > 0.5 ? w : 0;
+      };
+      const soundStates = [
+        { label: 'Sound: Off', state: 'off', pressed: 'false' },
+        { label: 'Sound: On', state: 'on', pressed: 'true' },
+        { label: 'Sound: unavailable', state: 'unavailable', pressed: null },
+      ] as const;
+      for (const id of api.encounterIds()) {
+        for (const stress of [false, true]) {
+          api.mountFight(id, stress);
+          const hud = document.querySelector<HTMLElement>('.hud')!;
+          const title = document.querySelector<HTMLElement>('.hud-title')!;
+          const enc = document.querySelector<HTMLElement>('.enc-name')!;
+          const turn = document.querySelector<HTMLElement>('.turn')!;
+          const btn = document.querySelector<HTMLElement>('.hud-title .sound-toggle')!;
+          const dread = document.querySelector<HTMLElement>('.dread')!;
+          const dreadLabel = document.querySelector<HTMLElement>('.dread-label')!;
+          const dreadBar = document.querySelector<HTMLElement>('.dread-bar')!;
+          const dreadNum = document.querySelector<HTMLElement>('.dread-num')!;
+          const relics = document.querySelector<HTMLElement>('.combat-relics')!;
+          for (const wider of [false, true]) {
+            widerStyle.disabled = !wider;
+            for (const hideRelics of [false, true]) {
+              relics.hidden = hideRelics;
+              for (const s of soundStates) {
+                btn.textContent = s.label;
+                btn.dataset.state = s.state;
+                if (s.pressed === null) {
+                  btn.setAttribute('aria-disabled', 'true');
+                  btn.removeAttribute('aria-pressed');
+                } else {
+                  btn.removeAttribute('aria-disabled');
+                  btn.setAttribute('aria-pressed', s.pressed);
+                }
+                const tag = `${wider ? 'wider-serif' : 'default'} ${id}(${stress ? 'busy' : 'calm'},${hideRelics ? '0r' : '8r'},${s.state})`;
+                const r = btn.getBoundingClientRect();
+                const tr = title.getBoundingClientRect();
+                const er = enc.getBoundingClientRect();
+                const turnR = turn.getBoundingClientRect();
+                const dr = dread.getBoundingClientRect();
+                const dlr = dreadLabel.getBoundingClientRect();
+                const dbr = dreadBar.getBoundingClientRect();
+                const dnr = dreadNum.getBoundingClientRect();
+                const rr = hideRelics ? null : relics.getBoundingClientRect();
+
+                if (
+                  r.top < 0 ||
+                  r.left < 0 ||
+                  r.right > window.innerWidth ||
+                  r.bottom > window.innerHeight
+                ) {
+                  issues.push(
+                    `${tag}: sound out of viewport top=${r.top.toFixed(2)} left=${r.left.toFixed(2)} right=${r.right.toFixed(2)}/${window.innerWidth} bottom=${r.bottom.toFixed(2)}/${window.innerHeight}`,
+                  );
+                }
+                if (hud.scrollWidth > window.innerWidth + 1) {
+                  issues.push(`${tag}: hud scrollWidth=${hud.scrollWidth}/${window.innerWidth}`);
+                }
+                if (btn.scrollWidth > btn.clientWidth + 1 || r.width < 44) {
+                  issues.push(
+                    `${tag}: sound width=${r.width.toFixed(1)} scroll=${btn.scrollWidth}/${btn.clientWidth}`,
+                  );
+                }
+                if (er.width < 24 || er.height < 12) {
+                  issues.push(
+                    `${tag}: enc-name collapsed ${er.width.toFixed(1)}x${er.height.toFixed(1)}`,
+                  );
+                }
+                const pairs: [string, DOMRect, string, DOMRect][] = [
+                  ['enc', er, 'turn', turnR],
+                  ['enc', er, 'sound', r],
+                  ['turn', turnR, 'sound', r],
+                  ['sound', r, 'dread', dr],
+                  ['sound', r, 'dread-label', dlr],
+                  ['title', tr, 'dread', dr],
+                  ['dread-label', dlr, 'dread-bar', dbr],
+                  ['dread-bar', dbr, 'dread-num', dnr],
+                ];
+                if (rr) {
+                  pairs.push(
+                    ['sound', r, 'relics', rr],
+                    ['title', tr, 'relics', rr],
+                    ['dread', dr, 'relics', rr],
+                  );
+                }
+                for (const [na, ra, nb, rb] of pairs) {
+                  const ov = overlaps(ra, rb);
+                  if (ov > 0) issues.push(`${tag}: ${na} overlaps ${nb} by ${ov.toFixed(2)}px`);
+                }
+                if (
+                  r.right > tr.right + 1 ||
+                  dr.right > window.innerWidth + 1 ||
+                  (rr && rr.right > window.innerWidth + 1)
+                ) {
+                  issues.push(
+                    `${tag}: HUD child overflow soundR=${r.right.toFixed(1)} titleR=${tr.right.toFixed(1)} dreadR=${dr.right.toFixed(1)} relicsR=${rr ? rr.right.toFixed(1) : 'none'}`,
+                  );
+                }
+                for (const [name, target, box, owner] of [
+                  ['enc-name', enc, er, enc],
+                  ['turn', turn, turnR, turn],
+                  ['dread-label', dreadLabel, dlr, dread],
+                  ['dread-num', dreadNum, dnr, dread],
+                  ['sound-toggle', btn, r, btn],
+                ] as const) {
+                  const hit = document.elementFromPoint(
+                    box.left + Math.min(4, box.width / 2),
+                    box.top + box.height / 2,
+                  );
+                  if (hit && !owner.contains(hit) && hit !== target) {
+                    issues.push(`${tag}: ${name} covered by ${hit.className || hit.tagName}`);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      return issues;
+    }, WIDER_SERIF_CSS);
+    for (const b of bad) out.push(`${width}x${height} ${b}`);
+  }
+
+  expect(out).toEqual([]);
   await page.close();
 });
 
@@ -362,6 +627,7 @@ for (const vp of VIEWPORTS) {
       page,
     }) => {
       await openFight(page);
+      await expect(page.locator('.hud-title .sound-toggle')).toBeInViewport({ ratio: 1 });
       expect(await audit(page, '.combat')).toEqual({ small: [], clipped: [] });
 
       for (let step = 0; step < 300; step++) {

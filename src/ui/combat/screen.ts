@@ -66,7 +66,10 @@ export function mountCombat(
       <div class="side heroes" aria-label="Party"></div>
       <div class="side enemies" aria-label="Enemies"></div>
     </section>
-    <aside class="hud-detail" aria-label="Combat details" hidden></aside>
+    <aside class="hud-detail" aria-label="Combat details" hidden>
+      <div class="detail-body"></div>
+      <button type="button" class="detail-close">Close details</button>
+    </aside>
     <div class="status-line" role="status" aria-live="polite"></div>
     <div class="phase-banner" data-testid="phase-banner" role="status" aria-live="assertive" hidden></div>
     <div class="relic-callout" data-testid="relic-callout" role="status" aria-live="polite" hidden></div>
@@ -107,8 +110,9 @@ export function mountCombat(
   let selectedIid: number | null = null;
   let cursor: string | null = null;
   let views: CardView[] = [];
-  const detail: DetailState = { all: false, open: new Set() };
+  const detail: DetailState = { all: false, open: new Set(), cardDismissed: false };
   const panel = q('.hud-detail');
+  const close = q<HTMLButtonElement>('.detail-close');
 
   const selectedView = (): CardView | undefined => views.find((v) => v.card.iid === selectedIid);
   const targetIds = (): string[] => {
@@ -188,9 +192,11 @@ export function mountCombat(
     cursor = null;
     render();
     playEvents(root, stage, events);
-    relicCallout.handle(events);
     const fired = events.filter((e) => e.type === 'relic').map((e) => String(e.name));
     if (fired.length) say(`${statusLine.textContent} Relic: ${[...new Set(fired)].join(', ')}.`);
+    // A wrapping status line can move the plates. Measure the callout only
+    // after the text is final: reduced motion shows it immediately.
+    relicCallout.handle(events);
     sfx.playEvents(events);
   }
 
@@ -207,8 +213,10 @@ export function mountCombat(
 
   function select(view: CardView): void {
     if (ctl.st.phase !== 'player') return;
-    // Picking a card moves on from the relic, so Enter plays it.
-    if (focusedRelic()) (document.activeElement as HTMLElement).blur();
+    // Selecting a new card returns Enter to play instead of reading a relic or closing notes.
+    if (focusedRelic() || document.activeElement === close) {
+      (document.activeElement as HTMLElement).blur();
+    }
     if (view.failure) {
       selectedIid = null;
       say(failureText(view));
@@ -216,6 +224,7 @@ export function mountCombat(
       return;
     }
     selectedIid = view.card.iid;
+    detail.cardDismissed = false;
     cursor = null;
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     say(
@@ -265,14 +274,15 @@ export function mountCombat(
     renderDetail(panel, root, ctl.st, selectedView(), detail);
   };
   const closeDetail = (): void => {
+    // A card can stay selected while the player uncovers its targets.
+    detail.cardDismissed = true;
     detail.all = false;
     detail.open.clear();
   };
-  panel.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('.detail-close')) {
-      closeDetail();
-      renderDetail(panel, root, ctl.st, selectedView(), detail);
-    }
+  close.addEventListener('click', (e) => {
+    closeDetail();
+    renderDetail(panel, root, ctl.st, selectedView(), detail);
+    if (e.detail === 0) root.querySelector<HTMLElement>('.card.selected')?.focus();
   });
   stage.addEventListener('click', (e) => {
     const info = (e.target as HTMLElement).closest<HTMLElement>('.intent-btn');
@@ -302,15 +312,28 @@ export function mountCombat(
     selectCard(i) {
       if (views[i]) select(views[i]);
     },
-    cycleTarget(step) {
+    cycleTarget(step, viaTab) {
       const ids = targetIds();
       if (!ids.length) return false;
-      const at = cursor ? ids.indexOf(cursor) : -1;
-      cursor = ids[(at + step + ids.length) % ids.length];
+      let next = (cursor ? ids.indexOf(cursor) : -1) + step;
+      // Tab visits Close between the last and first targets. Arrows only move the cursor.
+      if (viaTab && document.activeElement === close) {
+        q('.card.selected').focus();
+        next = step > 0 ? 0 : ids.length - 1;
+      } else if (viaTab && !panel.hidden && (next < 0 || next >= ids.length)) {
+        close.focus();
+        return true;
+      }
+      cursor = ids[(next + ids.length) % ids.length];
       markTargets();
       return true;
     },
     confirm() {
+      // The combat key handler prevents Enter’s native button click.
+      if (document.activeElement === close) {
+        close.click();
+        return;
+      }
       // Enter on a focused intent button opens its detail instead of playing the card.
       const focused = document.activeElement?.closest<HTMLElement>('.intent-btn, .badge.b-rule');
       if (focused && root.contains(focused)) {

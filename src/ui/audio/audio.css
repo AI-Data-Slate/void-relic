@@ -59,15 +59,14 @@
   }
 }
 
-/* Short landscape: the HUD bar is ~1.5rem tall and the stage is laid out against it. The toggle
-   stays in flow after the turn counter and uses negative block margins so it never grows the bar. */
+/* Short landscape: keep the toggle compact and in flow without negative margins that clip above the header. */
 @media (max-height: 520px) {
   .hud-title .sound-toggle {
     align-self: center;
     min-height: 0;
     height: 1.5rem;
     min-width: 6.5rem;
-    margin: -0.4rem 0 -0.4rem 0.4rem;
+    margin: 0 0 0 0.4rem;
     padding: 0 0.6rem;
     font-size: 0.8rem;
   }

@@ -156,6 +156,14 @@
   }
 }
 
+/* Even 1px can cover a label when placement falls back to a tight gap.
+   Keep the glow, but keep both the relic and the stage inside the bounds
+   used for placement. Let their animations keep time so clearing the
+   message never replays a hit. */
+.combat:has(.relic-callout:not([hidden])) :is(.stage.shake, .combat-relic.relic-fired) {
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .relic-callout,
   .relic-callout.callout-show {
@@ -163,5 +171,15 @@
     transition: none;
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Leave a clear line over the party without cutting the rule short. */
+@media (max-height: 320px) and (max-width: 480px) {
+  .relic-callout.slim {
+    padding: 0.08rem 0.2rem;
+  }
+  .relic-callout.slim :is(.relic-callout-name, .relic-callout-text) {
+    font-family: Arial, sans-serif;
   }
 }

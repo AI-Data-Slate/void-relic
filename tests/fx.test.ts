@@ -266,10 +266,23 @@ describe('cleanup', () => {
     play([{ type: 'immune', id: 'h1' }]);
     play([{ type: 'immune', id: 'h1' }]);
     vi.advanceTimersByTime(10);
+    expect(texts('h1')).toEqual(['immune']);
     clearFloats(rootEl as never);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(rafQueue.size).toBe(0);
     vi.advanceTimersByTime(3000);
     expect(texts('h1')).toEqual([]);
     expect(shown.length).toBe(1);
+  });
+
+  it('cancels live removal timers even if the unit left the screen before teardown', () => {
+    play([{ type: 'immune', id: 'h1' }]);
+    vi.advanceTimersByTime(10);
+    expect(texts('h1')).toEqual(['immune']);
+    units.h1.remove();
+    clearFloats(rootEl as never);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(texts('h1')).toEqual([]);
   });
 
   it('stops watching frames once no float is alive, and restarts for the next burst', () => {

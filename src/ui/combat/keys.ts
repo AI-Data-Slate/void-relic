@@ -1,6 +1,6 @@
 export interface KeyActions {
   selectCard(index: number): void;
-  cycleTarget(step: 1 | -1): boolean;
+  cycleTarget(step: 1 | -1, viaTab?: boolean): boolean;
   confirm(): void;
   cancel(): void;
   endTurn(): void;
@@ -28,12 +28,13 @@ export function bindKeys(actions: KeyActions): () => void {
         if (actions.cycleTarget(-1)) e.preventDefault();
         break;
       case 'Tab':
-        if (actions.cycleTarget(e.shiftKey ? -1 : 1)) e.preventDefault();
+        if (actions.cycleTarget(e.shiftKey ? -1 : 1, true)) e.preventDefault();
         break;
       case 'Enter':
         // Handled here so a focused button does not also fire its click.
         e.preventDefault();
-        actions.confirm();
+        // Holding Enter after closing details must not also play the pending card.
+        if (!e.repeat) actions.confirm();
         break;
       case 'Escape':
         actions.cancel();
