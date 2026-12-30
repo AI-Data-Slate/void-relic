@@ -266,17 +266,40 @@
 
 /* Short landscape: the strip shares the header row and gives way before the Dread bar does. */
 @media (max-height: 520px) and (min-width: 641px) {
+  .hud {
+    gap: 0.5rem;
+  }
+
   .combat-relics {
-    flex: 0 1 22rem;
+    flex: 0 2 14.5rem;
   }
 
   .hud .dread {
+    flex: 1 1 9rem;
     min-width: 9rem;
+    gap: 0.35rem;
     flex-wrap: nowrap;
   }
 
-  .hud-title {
+  .hud .hud-title {
+    display: grid;
+    grid-template-columns: minmax(3.5rem, auto) max-content max-content;
+    align-items: center;
+    column-gap: 0.45rem;
+    flex: 0 1 auto;
     white-space: nowrap;
+  }
+
+  .hud-title .enc-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud .hud-title .sound-toggle {
+    min-width: 0;
+    margin-left: 0;
+    padding: 0 0.5rem;
   }
 }
 
@@ -396,7 +419,9 @@
   /* Width saved here goes to the hand. */
   .end-turn {
     min-width: 5.6rem;
-    padding: 0.4rem 0.6rem;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
   }
 
   .enc-name {
@@ -417,15 +442,21 @@
     font-size: 0.75rem;
   }
 
+  /* Leave room for six cards at 844px even with wider system fonts. */
   .console {
-    gap: 0.6rem;
-    padding: 0.2rem 0.6rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.3rem;
+    padding: 0.2rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
     align-items: center;
   }
 
   .left-console {
     gap: 0.15rem;
     font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  .left-console .pile b {
+    margin-left: 0.15rem;
   }
 
   .energy-orb {
@@ -751,6 +782,10 @@
     white-space: nowrap;
   }
 
+  .hand .card {
+    min-height: 8rem;
+  }
+
   .hand .card-cost {
     top: -0.5rem;
   }
@@ -824,28 +859,66 @@
 /* A narrow short landscape header is one row: title, Dread, relics. */
 @media (max-height: 360px) and (max-width: 640px) {
   .hud {
-    gap: 0.4rem;
-    padding-inline: 0.4rem;
+    gap: 0.35rem;
+    padding-inline: 0.35rem;
   }
 
   .hud .hud-title {
-    flex: none;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: minmax(3rem, auto) max-content max-content;
     align-items: center;
-    gap: 0.3rem;
+    column-gap: 0.25rem;
+    flex: 0 1 auto;
     letter-spacing: 0;
   }
 
   .enc-name {
     font-size: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .turn {
+    font-size: 0.75rem;
+  }
+
+  .hud .hud-title .sound-toggle {
+    min-width: 0;
+    margin-left: 0;
+    padding: 0 0.4rem;
+    font-size: 0.75rem;
   }
 
   .hud .dread {
-    flex: 1;
+    flex: 1 1 7.5rem;
     flex-wrap: nowrap;
     gap: 0.3rem;
-    min-width: 0;
+    min-width: 7.5rem;
+    font-size: 0.75rem;
     letter-spacing: 0;
+  }
+
+  .hud .combat-relics {
+    flex: 0 2 7rem;
+  }
+}
+
+/* Below 540px wide, title, Sound, Dread, and relics share two compact header rows without overlap. */
+@media (max-height: 360px) and (max-width: 540px) {
+  .hud {
+    flex-flow: row wrap;
+    row-gap: 0.1rem;
+  }
+
+  .hud .hud-title {
+    flex: 1 0 100%;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+  }
+
+  .hud .dread {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .hud .combat-relics {
