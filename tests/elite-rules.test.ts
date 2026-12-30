@@ -3,6 +3,7 @@ import { createCombat, createRun, enemies, endTurn, playCard } from '../src/engi
 import type { CardInstance, CombatState, Content } from '../src/engine/types';
 import { buildGameData } from '../src/data';
 import { ENCOUNTERS } from '../src/data/encounters';
+import { validateElites } from '../src/data/validate-elites';
 import { CombatController } from '../src/ui/combat/controller';
 import { eliteRuleLine, intentDetail } from '../src/ui/combat/hud-info';
 
@@ -187,6 +188,99 @@ describe('elite signature rules', () => {
     expect(eliteRuleLine(ctl.st, weaver)).toContain('Block granted at turn start');
     // Live drop: intent chip loses the +2 when Dread falls below 50.
     expect(ctl.intentChips(weaver).find((c) => c.kind === 'attack')!.value).toBe(base);
+  });
+
+  it('Dread Resonance: resolved attack adds the live +2 damage', () => {
+    const slots = [{ enemy: 'psalmWeaver', rank: 1 as const }];
+    const makeAt = (dread: number) => {
+      const content = contentWithTestCards();
+      const run = createRun(content, `weaver-attack-${dread}`);
+      run.dread = dread;
+      const st = createCombat(content, run, slots);
+      for (const u of st.units) if (u.side === 'hero') u.hp = u.maxHp = 999;
+      return st;
+    };
+    const hpLoss = (st: CombatState): number => {
+      const before = st.units.filter((u) => u.side === 'hero').reduce((a, u) => a + u.hp, 0);
+      endTurn(st);
+      return before - st.units.filter((u) => u.side === 'hero').reduce((a, u) => a + u.hp, 0);
+    };
+    const high = hpLoss(makeAt(50));
+    const low = hpLoss(makeAt(0));
+    expect(high).toBe(low + 2);
+  });
+
+  it('rejects malformed eliteRule data on elites and non-elites', () => {
+    const base = buildGameData();
+    const clone = () => JSON.parse(JSON.stringify(base)) as typeof base;
+    const cases: Array<[string, (data: ReturnType<typeof clone>) => void, string]> = [
+      [
+        'missing elite rule on elite',
+        (d) => delete (d.content.enemies.carapaceBrute as { eliteRule?: unknown }).eliteRule,
+        "enemy 'carapaceBrute': elite needs an eliteRule",
+      ],
+      [
+        'blank id',
+        (d) => {
+          d.content.enemies.carapaceBrute!.eliteRule!.id = '   ';
+        },
+        "enemy 'carapaceBrute': eliteRule needs non-empty id/name/summary",
+      ],
+      [
+        'non-string name',
+        (d) => {
+          (d.content.enemies.carapaceBrute!.eliteRule as unknown as { name: unknown }).name = 42;
+        },
+        "enemy 'carapaceBrute': eliteRule needs non-empty id/name/summary",
+      ],
+      [
+        'bad kind',
+        (d) => {
+          (d.content.enemies.psalmWeaver!.eliteRule as unknown as { kind: unknown }).kind = 'bogus';
+        },
+        "enemy 'psalmWeaver': eliteRule has bad kind 'bogus'",
+      ],
+      [
+        'non-string dreadAt',
+        (d) => {
+          (d.content.enemies.psalmWeaver!.eliteRule as unknown as { dreadAt: unknown }).dreadAt =
+            '50';
+        },
+        "enemy 'psalmWeaver': eliteRule.dreadAt is invalid for dreadThreshold",
+      ],
+      [
+        'dreadAt mismatch',
+        (d) => {
+          d.content.enemies.psalmWeaver!.eliteRule!.dreadAt = 60;
+        },
+        "enemy 'psalmWeaver': eliteRule.dreadAt must equal threshold",
+      ],
+      [
+        'malformed rule on a non-elite',
+        (d) => {
+          d.content.enemies.skitterling!.eliteRule = {
+            id: 'x',
+            name: 'X',
+            summary: '',
+            kind: 'meleePlating',
+            startTurnBlock: 1,
+            damageDelta: -1,
+            blockGain: 1,
+          };
+        },
+        "enemy 'skitterling': eliteRule needs non-empty id/name/summary",
+      ],
+    ];
+    for (const [label, mutate, expected] of cases) {
+      const d = clone();
+      mutate(d);
+      const problems: string[] = [];
+      validateElites(d, problems);
+      expect(problems.join('\n'), label).toContain(expected);
+    }
+    const clean: string[] = [];
+    validateElites(base, clean);
+    expect(clean).toEqual([]);
   });
 
   it('is deterministic for the same seed', () => {

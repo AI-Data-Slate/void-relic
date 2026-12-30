@@ -593,6 +593,18 @@ export function playEvents(root: HTMLElement, stage: HTMLElement, events: GameEv
       case 'dread':
         if (amount > 0) pulse(root.querySelector<HTMLElement>('.dread'), 'throb', t, 600);
         break;
+      case 'eliteRule': {
+        const at = tick();
+        const host = unitEl(root, ev.id);
+        if (host) pulse(host, 'hit', at);
+        const pill = host?.querySelector<HTMLElement>('[data-testid="elite-rule-pill"]');
+        pulse(pill ?? null, 'relic-fired', at);
+        const effect = String(ev.effect);
+        const label =
+          amount > 0 && ev.rule !== 'reactive-plating' ? `${effect} +${amount}` : effect;
+        float(root, ev.id, `eliteRule:${String(ev.rule)}`, 'status', amount, word(label), at);
+        break;
+      }
       case 'relic': {
         const at = tick();
         const chip = root.querySelector<HTMLElement>(`[data-relic-id="${String(ev.id)}"]`);
