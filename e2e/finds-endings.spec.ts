@@ -526,10 +526,78 @@ test('relic callout defers while boss phase banner is visible and shows afterwar
   await expect(callout).toHaveAttribute('data-callout-relic', 'dreadMetronome');
 });
 
+// Seek the actual hit instead of hoping a screenshot samples its strongest frame.
+async function checkHitFrames(callout: Locator): Promise<void> {
+  const hit = await callout.evaluate((box) => {
+    const stage = document.querySelector<HTMLElement>('.stage')!;
+    const labels = document.querySelectorAll(
+      '.stage .unit :is(.intent, .plate, .bar, .unit-name), .hud .combat-relic',
+    );
+    // A relic can pulse independently of the impact. Hold it at its widest
+    // keyframe even when this callout was queued after the original pulse.
+    const chip = document.querySelector<HTMLElement>(
+      `.combat-relic[data-relic-id="${box.dataset.calloutRelic}"]`,
+    )!;
+    const fired = chip.classList.contains('relic-fired');
+    chip.classList.add('relic-fired');
+    const [pulse] = chip.getAnimations();
+    const elapsed = pulse.currentTime;
+    pulse.pause();
+    pulse.currentTime = Number(pulse.effect!.getTiming().duration) * 0.35;
+    const running = stage.classList.contains('shake');
+    stage.classList.add('shake');
+    const [shake] = stage.getAnimations();
+    try {
+      const effect = shake.effect as KeyframeEffect;
+      const duration = Number(effect.getTiming().duration);
+      shake.pause();
+      const hits = new Set<string>();
+      const frames = effect.getKeyframes();
+      for (const { computedOffset } of frames) {
+        shake.currentTime = duration * computedOffset;
+        const a = box.getBoundingClientRect();
+        for (const label of labels) {
+          const b = label.getBoundingClientRect();
+          if (!b.width || !b.height) continue;
+          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+            hits.add(
+              `${label.closest<HTMLElement>('.unit')?.dataset.def ?? 'HUD'}: ${label.className}`,
+            );
+          }
+        }
+      }
+      // Dismissal during an impact should reveal the same shake, not restart it.
+      shake.currentTime = duration * 0.9;
+      box.setAttribute('hidden', '');
+      const continued = stage.getAnimations().includes(shake);
+      const moved = getComputedStyle(stage).transform;
+      return { hits: [...hits], frames: frames.length, continued, moved };
+    } finally {
+      box.removeAttribute('hidden');
+      if (fired) {
+        pulse.currentTime = elapsed;
+        pulse.play();
+      } else chip.classList.remove('relic-fired');
+      if (running) shake.play();
+      else stage.classList.remove('shake');
+    }
+  });
+  expect(hit.frames).toBeGreaterThan(2);
+  expect.soft(hit.hits, 'relic message stays clear throughout the hit').toEqual([]);
+  expect.soft(hit.continued, 'dismissing a relic must not restart the hit').toBe(true);
+  expect.soft(hit.moved, 'a regular hit still shakes the stage').not.toBe('none');
+}
+
 for (const vp of [
   { tag: 'landscape', width: 844, height: 390 },
   { tag: 'short-landscape', width: 568, height: 320 },
   { tag: 'small-portrait', width: 320, height: 568 },
+  { tag: 'square', width: 320, height: 320 },
+  { tag: 'tight-portrait', width: 320, height: 521 },
+  { tag: 'near-square', width: 390, height: 375 },
+  { tag: 'short-portrait', width: 360, height: 415 },
+  { tag: 'above-breakpoint', width: 667, height: 521 },
+  { tag: 'short-window', width: 750, height: 568 },
 ] as const) {
   test(`relic callout stays clear of HUD and units on ${vp.tag} (${vp.width}x${vp.height})`, async ({
     page,
@@ -555,6 +623,7 @@ for (const vp of [
     const callout = page.getByTestId('relic-callout');
     await expect(callout).toBeVisible();
     await expect(callout).toHaveAttribute('data-callout-relic', 'cinderTally');
+    await checkHitFrames(callout);
     await expectNoCalloutOverlap(page);
     await expectReadableNoOverflow(page, '[data-testid="relic-callout"]');
     await page.screenshot({ path: `${SHOTS}/relic-callout-${vp.tag}.png` });
@@ -562,6 +631,7 @@ for (const vp of [
     // Check the queued follow-up callout too so both plates/badges stay clear.
     await expect(callout).toHaveAttribute('data-callout-relic', 'bulwarkDynamo', { timeout: 5000 });
     await expect(callout).toBeVisible();
+    await checkHitFrames(callout);
     await expectNoCalloutOverlap(page);
     await expectReadableNoOverflow(page, '[data-testid="relic-callout"]');
   });
