@@ -316,3 +316,38 @@ for (const [width, height] of [
     });
   });
 }
+
+test('pile labels clear End Turn with a wide serif on narrow phones', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  });
+  await enter(page, 'swarmPack');
+  await page.addStyleTag({ content: ":root { --font-display: 'DejaVu Serif', Georgia, serif; }" });
+  await page.evaluate(() => document.fonts.ready);
+  // The cabinet can give the game only 305px of a 320px phone. Resizing across
+  // the old 359px cutoff used to put the last letters of Exhaust under the button.
+  for (const width of [305, 320, 359, 360, 375, 390]) {
+    await page.setViewportSize({ width, height: 640 });
+    const row = await page.locator('.console').evaluate((el) => {
+      const end = el.querySelector('.end-turn')!.getBoundingClientRect();
+      const piles = [...el.querySelectorAll('.pile')];
+      const gaps = piles.map((pile, i) => {
+        const next = piles[i + 1]?.getBoundingClientRect() ?? end;
+        const text = document.createRange();
+        text.selectNodeContents(pile);
+        return next.left - text.getBoundingClientRect().right;
+      });
+      return { gaps, height: end.height, right: end.right };
+    });
+    expect(row.gaps).toHaveLength(3);
+    expect.soft(Math.min(...row.gaps), `pile clearance at ${width}px`).toBeGreaterThan(0);
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(row.right).toBeLessThanOrEqual(width);
+  }
+  await page.locator('.end-turn').tap();
+  await expect(page.locator('.turn')).toHaveText('Turn 2');
+  await page.close();
+});

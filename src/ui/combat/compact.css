@@ -874,7 +874,6 @@
   }
 }
 
-/* Leave Exhaust clear of End Turn even at 320px. Keep the touch target tall. */
 @media (max-width: 359px) and (min-height: 521px) {
   .stage {
     padding-inline: 0.25rem;
@@ -882,17 +881,33 @@
   .side.enemies {
     gap: 0.15rem;
   }
+}
 
+/* On narrow phones, use the height of the energy orb for the counts so a
+   wide serif or a two-digit discard pile can't push Exhaust under End Turn. */
+@media (max-width: 390px) and (min-height: 521px) {
   .left-console {
     padding-left: 0.4rem;
     gap: 0.3rem;
     letter-spacing: normal;
+    justify-items: center;
+  }
+
+  .pile {
+    text-align: center;
+  }
+
+  .pile b {
+    display: block;
+    margin-left: 0;
   }
 
   .end-turn {
     min-width: 5.6rem;
     margin-right: 0.4rem;
     padding-inline: 0.5rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
   }
 }
 
