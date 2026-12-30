@@ -173,3 +173,13 @@
     transform: none;
   }
 }
+
+/* Leave a clear line over the party without cutting the rule short. */
+@media (max-height: 320px) and (max-width: 480px) {
+  .relic-callout.slim {
+    padding: 0.08rem 0.2rem;
+  }
+  .relic-callout.slim :is(.relic-callout-name, .relic-callout-text) {
+    font-family: Arial, sans-serif;
+  }
+}

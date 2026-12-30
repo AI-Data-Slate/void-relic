@@ -200,6 +200,23 @@ for (const [width, height] of [
   });
 }
 
+test('compact single-enemy hand keeps long titles clear of the price and shortcut', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 305, height: 290 });
+  await page.goto('./');
+  await page.addScriptTag({ content: renderers });
+  await page.evaluate(() => {
+    const { readabilityRenderers } = window as unknown as {
+      readabilityRenderers: { mountFight(id: string, stress: boolean): void };
+    };
+    readabilityRenderers.mountFight('vaultWarden', true);
+  });
+  await expect(page.locator('.enemies .unit')).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await misfits(page, 'hand')).toEqual([]);
+});
+
 /**
  * Mount every encounter and report plates and intents that are off the battlefield, under
  * something else, or overlapping each other.

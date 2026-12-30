@@ -1,5 +1,6 @@
 import type { GameEvent } from '../../engine';
 import { playPhaseCinematic } from './cinematic';
+import { CALLOUT_MS } from './relic-callout';
 
 /** Damage at or above this shakes the screen. */
 export const BIG_HIT = 10;
@@ -77,11 +78,11 @@ function floatHost(host: HTMLElement): HTMLElement {
 
 /** Everything a label may not touch: the controls, plates and bars of the whole combat screen. */
 const FORBIDDEN =
-  '.intent, .bar, .hp-bar, .meter, .unit-name, .card, .end-turn, .energy-orb, [data-testid="relic-callout"]';
+  '.intent, .bar, .hp-bar, .meter, .unit-name, .plate, .badge, .card, .end-turn, .energy-orb, .hud, .console, .status-line, [data-testid="relic-callout"]';
 
 function forbiddenBoxes(root: HTMLElement): Rect[] {
   const boxes = Array.from(root.querySelectorAll<HTMLElement>(FORBIDDEN))
-    .filter((el) => visible(el) && el.getClientRects().length > 0)
+    .filter(visible)
     .map((el) => {
       const r = padded(layoutRect(el));
       // A card lifts 1.2rem (and grows 4%) when it is picked, and its neighbours slide when the
@@ -91,10 +92,9 @@ function forbiddenBoxes(root: HTMLElement): Rect[] {
     })
     .filter((r) => r.r - r.l >= 1 && r.b - r.t >= 1)
     .filter((r) => r.r > 0 && r.l < window.innerWidth && r.b > 0 && r.t < window.innerHeight);
-  // An enemy's intent is hidden during the player's turn and pops back when the enemy acts.
-  // Keep its band forever (a hidden intent still occupies the same space above the puppet),
-  // so a label is never dealt into a spot an intent will take a moment later.
-  for (const it of Array.from(root.querySelectorAll<HTMLElement>('.intent'))) {
+  // Only enemies can reveal intents. Reserving the same band for the heroes'
+  // empty placeholders would fence off the entire row when the art is hidden.
+  for (const it of Array.from(root.querySelectorAll<HTMLElement>('.enemy .intent'))) {
     if (!it.hidden) continue;
     const host = it.closest<HTMLElement>('.unit');
     if (!host) continue;
@@ -123,7 +123,6 @@ function place(rail: HTMLElement, fresh: HTMLElement, x: number, y: number): voi
   fresh.style.top = `${y - railRect.t}px`;
   fresh.style.marginTop = '0';
   fresh.style.setProperty('--lane', '0');
-  fresh.style.visibility = '';
 }
 
 /**
@@ -158,7 +157,7 @@ const clearOf = (boxes: Rect[], x: number, y: number, w: number, h: number): boo
  * reflows a few pixels when the hand changes, so the search uses the union of each box now and
  * its settled position (the unit's own box, which spans both).
  */
-function layoutFloat(rail: HTMLElement, fresh: HTMLElement): boolean {
+function layoutFloat(rail: HTMLElement, fresh: HTMLElement, ui?: Rect[]): boolean {
   if (typeof fresh.getBoundingClientRect !== 'function') return true;
   const root =
     rail.closest<HTMLElement>('.combat') ?? (rail.classList?.contains('combat') ? rail : null);
@@ -178,71 +177,38 @@ function layoutFloat(rail: HTMLElement, fresh: HTMLElement): boolean {
   const cx = (faceRect.l + faceRect.r) / 2;
   const cy = (faceRect.t + faceRect.b) / 2;
   const peers = Array.from(root.querySelectorAll<HTMLElement>('.float'))
-    .filter((f) => f !== fresh)
+    .filter((f) => f !== fresh && f.dataset.placed === '1')
     .map(layoutRect)
     .filter((r) => r.r - r.l >= 1 && r.b - r.t >= 1)
     .map((r) => padded(r));
-  // The stage shifts a few pixels between renders (a hand card leaves, an intent grows when an
-  // enemy acts, the console wraps). Keep more room around a box that can grow: an intent can
-  // double in height mid-turn, so labels keep clear of the whole space above it.
-  const blocked = forbiddenBoxes(root)
-    .map((r) => ({ l: r.l - 2, t: r.t - FLOAT_GAP - 4, r: r.r + 2, b: r.b + FLOAT_GAP + 4 }))
-    .concat(peers);
+  // The nearest free position either lines up with the figure or touches the
+  // boundary of an obstacle's clearance. Consider those boundaries directly:
+  // a coarse grid can skip the only gap in a crowded fight.
+  const blocked = (ui ?? forbiddenBoxes(root)).concat(peers);
   const maxX = Math.max(EDGE_PAD, window.innerWidth - EDGE_PAD - w);
   const maxY = Math.max(EDGE_PAD, window.innerHeight - EDGE_PAD - h);
+  const x0 = Math.round(cx - w / 2);
+  const y0 = Math.round(cy - h / 2);
+  const xs = new Set([Math.min(maxX, Math.max(EDGE_PAD, x0)), EDGE_PAD, maxX]);
+  const ys = new Set([Math.min(maxY, Math.max(EDGE_PAD, y0)), EDGE_PAD, maxY]);
+  for (const box of blocked) {
+    xs.add(box.l - w - 1).add(box.r + 1);
+    ys.add(box.t - h - 1).add(box.b + 1);
+  }
   let best: { x: number; y: number; d: number } | null = null;
-  const tried = new Set<string>();
-  const consider = (x: number, y: number): void => {
-    const px = Math.round(Math.min(maxX, Math.max(EDGE_PAD, x)));
-    const py = Math.round(Math.min(maxY, Math.max(EDGE_PAD, y)));
-    const key = `${px},${py}`;
-    if (tried.has(key)) return;
-    tried.add(key);
-    if (!clearOf(blocked, px, py, w, h)) return;
-    const d = Math.hypot(px + w / 2 - cx, py + h / 2 - cy);
-    if (!best || d < best.d) best = { x: px, y: py, d };
-  };
-  // Start on the puppet, then walk outward: above it (clear of an intent), to either side, below
-  // the intent, then further steps so a full column banks upward, and finally the screen margins.
-  const xs = [
-    cx - w / 2,
-    faceRect.t - h - FLOAT_GAP * 2,
-    faceRect.t + h,
-    faceRect.l - w - FLOAT_GAP * 2,
-    faceRect.r + FLOAT_GAP * 2,
-    EDGE_PAD,
-    window.innerWidth - EDGE_PAD - w,
-  ];
-  const ys = [
-    cy - h / 2,
-    faceRect.t - h - FLOAT_GAP * 2,
-    faceRect.t,
-    cy - h / 2,
-    cy - h / 2,
-    faceRect.t,
-    faceRect.t,
-  ];
-  for (let step = 0; step <= 640; step += 4) {
-    for (let i = 0; i < xs.length; i++) {
-      consider(xs[i], ys[i] - step);
-      consider(xs[i], ys[i] + step);
-      if (i < 5) {
-        consider(xs[i] - step, ys[i]);
-        consider(xs[i] + step, ys[i]);
-      }
+  for (const x of xs) {
+    if (x < EDGE_PAD || x > maxX) continue;
+    for (const y of ys) {
+      if (y < EDGE_PAD || y > maxY) continue;
+      const d = (x - x0) ** 2 + (y - y0) ** 2;
+      if ((!best || d < best.d) && clearOf(blocked, x, y, w, h)) best = { x, y, d };
     }
   }
-  for (let y = EDGE_PAD; y <= maxY; y += h + FLOAT_GAP) {
-    consider(EDGE_PAD, y);
-    consider(maxX, y);
-  }
-  const at = best as { x: number; y: number; d: number } | null;
-  if (at) {
-    place(rail, fresh, at.x, at.y);
+  if (best) {
+    place(rail, fresh, best.x, best.y);
     return true;
   }
-  // The screen genuinely has no free space: hold the label off the UI until there is.
-  fresh.style.visibility = 'hidden';
+  // The watcher will try again as the stage changes or other words expire.
   return false;
 }
 
@@ -258,7 +224,7 @@ function hits(f: HTMLElement, floats: HTMLElement[], ui: Rect[]): boolean {
     box.r > window.innerWidth - EDGE_PAD ||
     box.b > window.innerHeight - EDGE_PAD ||
     ui.some((u) => intersects(box, u)) ||
-    floats.some((o) => o !== f && intersects(box, layoutRect(o)))
+    floats.some((o) => o !== f && o.dataset.placed === '1' && intersects(box, layoutRect(o)))
   );
 }
 
@@ -267,6 +233,47 @@ function hostOf(f: HTMLElement): HTMLElement | null {
   const u = f.closest<HTMLElement>('.unit');
   if (!u || !u.isConnected) return null;
   return u;
+}
+
+/** Waiting for a clear line must not spend a word's readable time. Keep the
+ * total wait bounded across interruptions, even if no animation frames run. */
+const MAX_WAIT_MS = 2 * CALLOUT_MS + LANES * FLOAT_LIFE_MS;
+interface FloatClock {
+  timer: number;
+  since: number;
+  visible: number;
+  waiting: number;
+}
+
+function setPlaced(root: HTMLElement, word: HTMLElement, placed: boolean): void {
+  const state = placed ? '1' : '0';
+  if (state === word.dataset.placed) return;
+  const live = stateFor(root).live;
+  const now = performance.now();
+  let clock = live.get(word);
+  if (!clock) {
+    clock = { timer: 0, since: now, visible: FLOAT_LIFE_MS, waiting: MAX_WAIT_MS };
+    live.set(word, clock);
+  } else {
+    window.clearTimeout(clock.timer);
+    if (placed) {
+      clock.waiting -= now - clock.since;
+    } else {
+      clock.visible -= now - clock.since;
+      // WebKit can finish a paused animation on resume after a long interruption.
+      // Discard it while hidden, then start the next fade at the same visible age.
+      word.style.setProperty('--fade-offset', `${clock.visible - FLOAT_LIFE_MS}ms`);
+    }
+  }
+  word.dataset.placed = state;
+  clock.since = now;
+  clock.timer = window.setTimeout(
+    () => {
+      live.delete(word);
+      word.remove();
+    },
+    placed ? clock.visible : clock.waiting,
+  );
 }
 
 interface Watch {
@@ -291,10 +298,8 @@ function checkFloats(root: HTMLElement, floats: HTMLElement[]): void {
     // A label in a figure that is gone (dead, removed from the stage) has nowhere to sit:
     // leave it alone rather than re-placing it against a zero-size unit.
     if (!hostOf(f)) continue;
-    if (f.style.visibility !== 'hidden' && f.dataset.placed === '1' && !hits(f, floats, ui))
-      continue;
-    f.dataset.placed = '0';
-    if (layoutFloat(rail, f)) f.dataset.placed = '1';
+    if (f.dataset.placed === '1' && !hits(f, floats, ui)) continue;
+    setPlaced(root, f, layoutFloat(rail, f, ui));
   }
 }
 
@@ -390,6 +395,7 @@ interface RootFx {
   /** Per-unit time (ms, performance clock) when its next float slot opens. */
   free: Map<string, number>;
   pending: Set<Pending>;
+  live: Map<HTMLElement, FloatClock>;
 }
 
 const fxState = new WeakMap<HTMLElement, RootFx>();
@@ -397,7 +403,7 @@ const fxState = new WeakMap<HTMLElement, RootFx>();
 function stateFor(root: HTMLElement): RootFx {
   let s = fxState.get(root);
   if (!s) {
-    s = { free: new Map(), pending: new Set() };
+    s = { free: new Map(), pending: new Set(), live: new Map() };
     fxState.set(root, s);
   }
   return s;
@@ -412,10 +418,15 @@ export function clearFloats(root: HTMLElement): void {
   const s = fxState.get(root);
   if (s) {
     for (const p of s.pending) window.clearTimeout(p.timer);
+    // A dead unit may already have been removed from the combat DOM.
+    for (const [word, clock] of s.live) {
+      window.clearTimeout(clock.timer);
+      word.remove();
+    }
+    s.live.clear();
     s.pending.clear();
     s.free.clear();
   }
-  root.querySelectorAll('.float').forEach((n) => n.remove());
   unwatch(root);
 }
 
@@ -477,9 +488,8 @@ function float(
       n.textContent = p.fmt(p.amount, p.count);
       n.setAttribute('aria-hidden', 'true');
       rail.append(n);
-      n.dataset.placed = layoutFloat(rail, n) ? '1' : '0';
+      setPlaced(root, n, layoutFloat(rail, n));
       watchFloats(root);
-      window.setTimeout(() => n.remove(), FLOAT_LIFE_MS);
     },
     Math.max(0, at - now),
   );

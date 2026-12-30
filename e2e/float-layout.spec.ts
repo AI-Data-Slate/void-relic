@@ -107,7 +107,8 @@ const HARNESS = `
         });
         const ui = [];
         const forbidden = '.combat .unit-name, .combat .bar, .combat .hp-bar, .combat .meter, ' +
-          '.combat .intent, .combat .card, .combat .end-turn, .combat .energy-orb';
+          '.combat .intent, .combat .card, .combat .end-turn, .combat .energy-orb, ' +
+          '.combat .enc-name, .combat .turn, .combat .sound-toggle, .combat .combat-relic, .combat .dread, .combat .badge, .combat .pile, .combat .status-line';
         for (const e of Array.from(document.querySelectorAll(forbidden))) {
           const cs = getComputedStyle(e);
           const r = e.getBoundingClientRect();

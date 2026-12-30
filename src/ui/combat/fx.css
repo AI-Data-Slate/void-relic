@@ -70,7 +70,7 @@
   text-shadow:
     0 0.1rem 0 #000,
     0 0 0.4rem #000;
-  animation: float-up 1.4s ease-out forwards;
+  animation: float-up 1.4s ease-out var(--fade-offset, 0ms) forwards;
 }
 
 .float.enemy-float {
@@ -244,6 +244,23 @@
    blanket animation:none in combat.css). */
 @media (prefers-reduced-motion: reduce) {
   .combat .float {
-    animation: float-fade 1.4s linear forwards !important;
+    animation: float-fade 1.4s linear var(--fade-offset, 0ms) forwards !important;
   }
+}
+
+/* Keep compact combat feedback legible alongside the unit it belongs to. */
+@media (max-width: 640px), (max-height: 640px) {
+  .combat .float {
+    padding: 0 0.15rem;
+    font:
+      bold 0.75rem/1.15 Arial,
+      sans-serif;
+  }
+}
+
+/* Do not spend a word's readable time behind a relic panel. */
+.combat .float[data-placed='0'] {
+  visibility: hidden;
+  animation-name: none !important;
+  animation-play-state: paused !important;
 }
