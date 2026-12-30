@@ -402,19 +402,37 @@ test('six cards in short landscape: all of the last one is on screen', async ({ 
   await page.close();
 });
 
-test('sound button stays on screen across short-screen breakpoints', async ({ browser }) => {
-  test.setTimeout(90_000);
+test('sound button and HUD stay clear and on screen across short-screen breakpoints', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
   const boundaries = [
     [320, 320],
     [320, 360],
     [320, 361],
+    [320, 520],
+    [320, 568],
     [360, 360],
+    [360, 361],
+    [480, 320],
+    [480, 361],
+    [540, 320],
+    [541, 320],
+    [541, 360],
     [568, 320],
     [568, 361],
     [600, 390],
+    [640, 320],
+    [640, 360],
     [640, 361],
+    [640, 520],
     [641, 320],
+    [641, 360],
     [641, 361],
+    [641, 520],
+    [641, 521],
+    [750, 342],
+    [844, 390],
   ] as const;
   const page = await browser.newPage({ viewport: { width: 568, height: 361 } });
   await page.goto('./');
@@ -438,31 +456,122 @@ test('sound button stays on screen across short-screen breakpoints', async ({ br
         (s) => s.textContent === widerCss,
       )!;
       const issues: string[] = [];
+      const overlaps = (a: DOMRect, b: DOMRect): number => {
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return w > 0.5 && h > 0.5 ? w : 0;
+      };
+      const soundStates = [
+        { label: 'Sound: Off', state: 'off', pressed: 'false' },
+        { label: 'Sound: On', state: 'on', pressed: 'true' },
+        { label: 'Sound: unavailable', state: 'unavailable', pressed: null },
+      ] as const;
       for (const id of api.encounterIds()) {
         for (const stress of [false, true]) {
           api.mountFight(id, stress);
-          const relics = document.querySelector<HTMLElement>('.combat-relics')!;
-          const btn = document.querySelector<HTMLElement>('.hud-title .sound-toggle')!;
           const hud = document.querySelector<HTMLElement>('.hud')!;
+          const title = document.querySelector<HTMLElement>('.hud-title')!;
+          const enc = document.querySelector<HTMLElement>('.enc-name')!;
+          const turn = document.querySelector<HTMLElement>('.turn')!;
+          const btn = document.querySelector<HTMLElement>('.hud-title .sound-toggle')!;
+          const dread = document.querySelector<HTMLElement>('.dread')!;
+          const dreadLabel = document.querySelector<HTMLElement>('.dread-label')!;
+          const dreadBar = document.querySelector<HTMLElement>('.dread-bar')!;
+          const dreadNum = document.querySelector<HTMLElement>('.dread-num')!;
+          const relics = document.querySelector<HTMLElement>('.combat-relics')!;
           for (const wider of [false, true]) {
             widerStyle.disabled = !wider;
             for (const hideRelics of [false, true]) {
               relics.hidden = hideRelics;
-              const r = btn.getBoundingClientRect();
-              if (
-                r.top < 0 ||
-                r.left < 0 ||
-                r.right > window.innerWidth ||
-                r.bottom > window.innerHeight
-              ) {
-                issues.push(
-                  `${wider ? 'wider-serif' : 'default'} ${id}(${stress ? 'busy' : 'calm'},${hideRelics ? '0r' : '8r'}): top=${r.top.toFixed(2)} left=${r.left.toFixed(2)} right=${r.right.toFixed(2)}/${window.innerWidth} bottom=${r.bottom.toFixed(2)}/${window.innerHeight}`,
-                );
-              }
-              if (hud.scrollWidth > window.innerWidth + 1) {
-                issues.push(
-                  `${wider ? 'wider-serif' : 'default'} ${id}(${stress ? 'busy' : 'calm'},${hideRelics ? '0r' : '8r'}): hud scrollWidth=${hud.scrollWidth}/${window.innerWidth}`,
-                );
+              for (const s of soundStates) {
+                btn.textContent = s.label;
+                btn.dataset.state = s.state;
+                if (s.pressed === null) {
+                  btn.setAttribute('aria-disabled', 'true');
+                  btn.removeAttribute('aria-pressed');
+                } else {
+                  btn.removeAttribute('aria-disabled');
+                  btn.setAttribute('aria-pressed', s.pressed);
+                }
+                const tag = `${wider ? 'wider-serif' : 'default'} ${id}(${stress ? 'busy' : 'calm'},${hideRelics ? '0r' : '8r'},${s.state})`;
+                const r = btn.getBoundingClientRect();
+                const tr = title.getBoundingClientRect();
+                const er = enc.getBoundingClientRect();
+                const turnR = turn.getBoundingClientRect();
+                const dr = dread.getBoundingClientRect();
+                const dlr = dreadLabel.getBoundingClientRect();
+                const dbr = dreadBar.getBoundingClientRect();
+                const dnr = dreadNum.getBoundingClientRect();
+                const rr = hideRelics ? null : relics.getBoundingClientRect();
+
+                if (
+                  r.top < 0 ||
+                  r.left < 0 ||
+                  r.right > window.innerWidth ||
+                  r.bottom > window.innerHeight
+                ) {
+                  issues.push(
+                    `${tag}: sound out of viewport top=${r.top.toFixed(2)} left=${r.left.toFixed(2)} right=${r.right.toFixed(2)}/${window.innerWidth} bottom=${r.bottom.toFixed(2)}/${window.innerHeight}`,
+                  );
+                }
+                if (hud.scrollWidth > window.innerWidth + 1) {
+                  issues.push(`${tag}: hud scrollWidth=${hud.scrollWidth}/${window.innerWidth}`);
+                }
+                if (btn.scrollWidth > btn.clientWidth + 1 || r.width < 44) {
+                  issues.push(
+                    `${tag}: sound width=${r.width.toFixed(1)} scroll=${btn.scrollWidth}/${btn.clientWidth}`,
+                  );
+                }
+                if (er.width < 24 || er.height < 12) {
+                  issues.push(
+                    `${tag}: enc-name collapsed ${er.width.toFixed(1)}x${er.height.toFixed(1)}`,
+                  );
+                }
+                const pairs: [string, DOMRect, string, DOMRect][] = [
+                  ['enc', er, 'turn', turnR],
+                  ['enc', er, 'sound', r],
+                  ['turn', turnR, 'sound', r],
+                  ['sound', r, 'dread', dr],
+                  ['sound', r, 'dread-label', dlr],
+                  ['title', tr, 'dread', dr],
+                  ['dread-label', dlr, 'dread-bar', dbr],
+                  ['dread-bar', dbr, 'dread-num', dnr],
+                ];
+                if (rr) {
+                  pairs.push(
+                    ['sound', r, 'relics', rr],
+                    ['title', tr, 'relics', rr],
+                    ['dread', dr, 'relics', rr],
+                  );
+                }
+                for (const [na, ra, nb, rb] of pairs) {
+                  const ov = overlaps(ra, rb);
+                  if (ov > 0) issues.push(`${tag}: ${na} overlaps ${nb} by ${ov.toFixed(2)}px`);
+                }
+                if (
+                  r.right > tr.right + 1 ||
+                  dr.right > window.innerWidth + 1 ||
+                  (rr && rr.right > window.innerWidth + 1)
+                ) {
+                  issues.push(
+                    `${tag}: HUD child overflow soundR=${r.right.toFixed(1)} titleR=${tr.right.toFixed(1)} dreadR=${dr.right.toFixed(1)} relicsR=${rr ? rr.right.toFixed(1) : 'none'}`,
+                  );
+                }
+                for (const [name, target, box, owner] of [
+                  ['enc-name', enc, er, enc],
+                  ['turn', turn, turnR, turn],
+                  ['dread-label', dreadLabel, dlr, dread],
+                  ['dread-num', dreadNum, dnr, dread],
+                  ['sound-toggle', btn, r, btn],
+                ] as const) {
+                  const hit = document.elementFromPoint(
+                    box.left + Math.min(4, box.width / 2),
+                    box.top + box.height / 2,
+                  );
+                  if (hit && !owner.contains(hit) && hit !== target) {
+                    issues.push(`${tag}: ${name} covered by ${hit.className || hit.tagName}`);
+                  }
+                }
               }
             }
           }
