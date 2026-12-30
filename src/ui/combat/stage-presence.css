@@ -14,7 +14,20 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-height: 430px) {
+/* The banner takes a full header row, which on a short screen squeezes the
+ * battlefield (figures are sized off the viewport, not the shrunken stage)
+ * and clips plates. Show it only where the header has spare height; short
+ * screens still telegraph through the Rule pill and detail panel. */
+/* Only where the banner shows does the header wrap to give it its own row;
+ * below that the header stays one row (or the compact column) and relics
+ * never wrap into a second row that would squeeze the stage. */
+@media (min-height: 821px) {
+  .hud {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-height: 820px) {
   .elite-rule-banner {
     display: none;
   }
