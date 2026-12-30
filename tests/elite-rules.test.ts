@@ -112,6 +112,7 @@ describe('elite signature rules', () => {
   it('Brood Frenzy: ally death chips through Block', () => {
     const { st } = make(ENCOUNTERS.motherAndBrood.slots);
     const mother = enemies(st).find((u) => u.defId === 'broodMother')!;
+    expect(eliteRuleLine(st, mother)).toContain('Inactive (1 ally)');
     mother.block = 10;
     const motherHp = mother.hp;
     const skitter = enemies(st).find((u) => u.defId === 'skitterling')!;
@@ -120,11 +121,22 @@ describe('elite signature rules', () => {
     expect(skitter.dead).toBe(true);
     expect(mother.hp).toBe(motherHp - 4);
     expect(mother.block).toBe(10);
+    expect(eliteRuleLine(st, mother)).toContain('Inactive (0 allies)');
+  });
+
+  it('Brood Frenzy reports a loss, not a +4 bonus, when an ally falls', () => {
+    const { st } = make(ENCOUNTERS.motherAndBrood.slots);
+    const skitter = enemies(st).find((u) => u.defId === 'skitterling')!;
+    skitter.hp = 1;
+    expect(playCard(st, give(st, 'testRanged'), skitter.id).ok).toBe(true);
+    const trigger = st.log.find((e) => e.type === 'eliteRule' && e.rule === 'brood-frenzy');
+    expect(trigger?.amount).toBe(-4);
   });
 
   it('Brood Frenzy: Strength stacks with allies and decays when cleared', () => {
     const { st } = make(ENCOUNTERS.motherCourt.slots);
     const mother = enemies(st).find((u) => u.defId === 'broodMother')!;
+    expect(eliteRuleLine(st, mother)).toContain('Active (2 allies)');
     endTurn(st);
     expect(mother.statuses.strength).toBe(2); // +2 frenzy (decay applies next round)
     endTurn(st);

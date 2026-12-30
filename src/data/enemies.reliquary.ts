@@ -67,7 +67,7 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
     eliteRule: {
       id: 'crematory-rebuke',
       name: 'Crematory Rebuke',
-      summary: 'On your 4th card each turn it gains Block before that card resolves.',
+      summary: 'Gains 5 Block before your 4th card each turn.',
       kind: 'onNthCardPlay',
       threshold: 4,
       blockGain: 5,
@@ -92,7 +92,7 @@ export const RELIQUARY_ENEMIES: EnemyDef[] = [
     eliteRule: {
       id: 'dread-resonance',
       name: 'Dread Resonance',
-      summary: 'At Dread 50+, starts with Block and attacks for +2 damage.',
+      summary: 'At 50+ Dread: +5 Block at turn start and +2 attack damage.',
       kind: 'dreadThreshold',
       startTurnBlock: 5,
       threshold: 50,

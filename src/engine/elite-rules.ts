@@ -23,16 +23,9 @@ function ruleLog(
   u: Unit,
   rule: EliteRuleDef,
   effect: string,
-  amount?: number,
+  amount: number,
 ): void {
-  const ev: Record<string, string | number | undefined> = {
-    type: 'eliteRule',
-    id: u.id,
-    rule: rule.id,
-    effect,
-  };
-  if (amount !== undefined) ev.amount = amount;
-  log(st, ev as never);
+  log(st, { type: 'eliteRule', id: u.id, rule: rule.id, effect, amount });
 }
 
 type GainBlock = (st: CombatState, unit: Unit, amount: number) => void;
@@ -104,7 +97,8 @@ export function onEnemyDeathEliteRules(
     const rule = eliteRuleOf(st, u);
     if (rule?.kind !== 'broodFrenzy' || !(rule.chipOnAllyDeath ?? 0)) continue;
     const chip = rule.chipOnAllyDeath ?? 0;
-    ruleLog(st, u, rule, 'Brood Frenzy', chip);
+    // The rule cue uses a signed change; the damage event below uses a magnitude.
+    ruleLog(st, u, rule, 'Brood Frenzy', -chip);
     u.hp -= chip;
     log(st, { type: 'damage', id: u.id, amount: chip, source: dead.id });
     if (u.hp <= 0) markFelled(st, u, attacker);

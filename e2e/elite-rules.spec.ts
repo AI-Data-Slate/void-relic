@@ -106,7 +106,16 @@ test('elite rule is telegraphed before Turn 1 play (desktop)', async ({ page }) 
   await expect(page.locator('.detail-body')).toBeVisible();
   await expect(page.locator('.detail-body')).toContainText('Reactive Plating');
   await expect(hand).toHaveCount(before);
+  await page.screenshot({ path: `${SHOTS}/stage-elite-details.png` });
+  const close = page.getByRole('button', { name: 'Close details' });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.click();
+  await expect(page.locator('.hud-detail')).toBeHidden();
+  await expect(hand).toHaveCount(before);
+  await expect(page.locator('.end-turn')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `${SHOTS}/stage-elite-desktop.png` });
+  // Returning from the rule panel must restore an unobstructed, playable hand.
+  await page.locator('.card[data-playable="true"]').first().click({ trial: true });
 });
 
 test('elite rule pill targets like the intent button while picking', async ({ page }) => {
@@ -189,4 +198,43 @@ test('elite rule banner survives narrow laptop frames and hides at the 430px flo
 
   await page.setViewportSize({ width: 750, height: 430 });
   await expect(page.getByTestId('elite-rule-banner')).toBeHidden();
+});
+
+test('stacked elite headers keep Sound tappable without pushing allies under the message', async ({
+  page,
+}) => {
+  await enterElite(page, 'motherCourt');
+  for (const [width, height] of [
+    [390, 844],
+    [320, 701],
+    [320, 801],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    const banner = page.getByTestId('elite-rule-banner');
+    await expect(banner).toBeInViewport({ ratio: 1 });
+    await expect(banner).toContainText('Brood Frenzy');
+    expect(await bannerClipped(page, width)).toBeNull();
+    const sound = page.locator('.hud-title .sound-toggle');
+    await expect(sound).toBeInViewport({ ratio: 1 });
+    const toggle = await boxOf(page, '.hud-title .sound-toggle');
+    expect(
+      Math.min(toggle.width, toggle.height),
+      `${width}×${height}: Sound`,
+    ).toBeGreaterThanOrEqual(44);
+    const stage = await boxOf(page, '.stage');
+    const status = await boxOf(page, '.status-line');
+    const announcement = await boxOf(page, '[data-testid="elite-rule-banner"]');
+    expect(announcement.y + announcement.height).toBeLessThanOrEqual(stage.y + 1);
+    const plates = page.locator('.unit > .plate');
+    expect(await plates.count()).toBeGreaterThan(3);
+    for (const plate of await plates.all()) {
+      const box = await plate.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(
+        Math.min(status.y, stage.y + stage.height) + 1,
+      );
+    }
+  }
 });

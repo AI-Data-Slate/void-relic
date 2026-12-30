@@ -52,7 +52,7 @@ export const BROOD_ENEMIES: EnemyDef[] = [
     eliteRule: {
       id: 'reactive-plating',
       name: 'Reactive Plating',
-      summary: 'Starts with Block; first melee hit each turn deals -3 and replating.',
+      summary: '+6 Block per turn. First melee hit vs Block: −3 damage, then +2 Block.',
       kind: 'meleePlating',
       startTurnBlock: 6,
       damageDelta: -3,
@@ -77,7 +77,7 @@ export const BROOD_ENEMIES: EnemyDef[] = [
     eliteRule: {
       id: 'brood-frenzy',
       name: 'Brood Frenzy',
-      summary: 'Allied deaths chip her; with 2+ allies she gains Strength each round.',
+      summary: 'Each ally lost costs her 4 HP. With 2+ allies: +2 Strength per turn.',
       kind: 'broodFrenzy',
       chipOnAllyDeath: 4,
       frenzyMinAllies: 2,

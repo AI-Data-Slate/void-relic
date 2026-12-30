@@ -102,21 +102,22 @@ export function eliteRuleLine(st: CombatState, unit: Unit): string | null {
     return `${rule.name}: ${active ? 'Active' : 'Inactive'} (${active ? `+${rule.damageBonus ?? 0} dmg` : `Dread < ${rule.threshold ?? 0}`}) — ${rule.summary}`;
   }
   const fired = !!st.eliteState?.unitFires[unit.id];
-  const state =
-    rule.kind === 'meleePlating'
-      ? fired
-        ? 'Spent (reaction used)'
-        : unit.block > 0
-          ? 'Active (shielded)'
-          : 'Inactive (no Block)'
-      : rule.kind === 'onNthCardPlay'
-        ? fired || (st.eliteState?.cardsPlayed ?? 0) > (rule.threshold ?? 4)
-          ? 'Spent'
-          : `${st.eliteState?.cardsPlayed ?? 0}/${rule.threshold ?? 4} cards`
-        : st.units.filter((x) => x.side === 'enemy' && !x.dead && x.id !== unit.id).length >=
-            (rule.frenzyMinAllies ?? 2)
-          ? 'Active (allies present)'
-          : 'Inactive (allies cleared)';
+  let state: string;
+  if (rule.kind === 'meleePlating') {
+    state = fired
+      ? 'Spent (reaction used)'
+      : unit.block > 0
+        ? 'Active (shielded)'
+        : 'Inactive (no Block)';
+  } else if (rule.kind === 'onNthCardPlay') {
+    const played = st.eliteState?.cardsPlayed ?? 0;
+    const threshold = rule.threshold ?? 4;
+    state = fired || played >= threshold ? 'Spent' : `${played}/${threshold} cards`;
+  } else {
+    const allies = st.units.filter((x) => x.side === 'enemy' && !x.dead && x.id !== unit.id).length;
+    const active = allies >= (rule.frenzyMinAllies ?? 2);
+    state = `${active ? 'Active' : 'Inactive'} (${allies} ${allies === 1 ? 'ally' : 'allies'})`;
+  }
   return `${rule.name}: ${state} — ${rule.summary}`;
 }
 

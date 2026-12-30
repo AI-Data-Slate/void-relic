@@ -51,25 +51,14 @@ async function winFight(page: Page): Promise<void> {
       continue;
     }
     await card.click();
-    // The targeting state lands on a re-render after the click; reading the attribute
-    // synchronously races it and can send the second (play) click into a still-selected
-    // card, looping the fight forever. Settle briefly and re-read before deciding.
-    let targeting = (await page.locator('.combat').getAttribute('data-targeting')) === 'true';
-    if (!targeting) {
-      await page.waitForTimeout(60);
-      targeting = (await page.locator('.combat').getAttribute('data-targeting')) === 'true';
-    }
-    if (targeting) {
+    if ((await page.locator('.combat').getAttribute('data-targeting')) === 'true') {
       const target = pick.targetId
         ? page.locator(`.unit.targetable[data-uid="${pick.targetId}"]`).first()
         : page.locator('.unit.targetable').first();
       if (await target.count()) {
         await target.click();
-        // Let the play land before the next pick, so a stale pick is not re-enacted.
-        await page.waitForTimeout(60);
       } else {
         await page.keyboard.press('Escape');
-        await page.waitForTimeout(60);
         await page.getByRole('button', { name: /End Turn/ }).click();
       }
     } else {
