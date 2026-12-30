@@ -235,27 +235,39 @@ function hostOf(f: HTMLElement): HTMLElement | null {
   return u;
 }
 
-/** Keep a word's fade and its removal clock in step. A tiny stage can have
- * no free line while two consecutive relic notices are explaining a hit.
- * Leave time for both and one group of words ahead, but never keep a
- * layout observer alive indefinitely (even in a background tab). */
-const MAX_FLOAT_AGE = 2 * CALLOUT_MS + 2 * FLOAT_LIFE_MS;
-const clocks = new WeakMap<HTMLElement, { timer: number; since: number; remaining: number }>();
+/** Waiting for a clear line must not spend a word's readable time. Keep the
+ * total wait bounded across interruptions, even if no animation frames run. */
+const MAX_WAIT_MS = 2 * CALLOUT_MS + LANES * FLOAT_LIFE_MS;
+interface FloatClock {
+  timer: number;
+  since: number;
+  visible: number;
+  waiting: number;
+}
 
-function setPlaced(word: HTMLElement, placed: boolean): void {
+function setPlaced(root: HTMLElement, word: HTMLElement, placed: boolean): void {
   const state = placed ? '1' : '0';
   if (state === word.dataset.placed) return;
+  const live = stateFor(root).live;
   const now = performance.now();
-  const previous = clocks.get(word);
-  let remaining = previous?.remaining ?? FLOAT_LIFE_MS;
-  if (previous) {
-    window.clearTimeout(previous.timer);
-    if (!placed) remaining -= now - previous.since;
+  let clock = live.get(word);
+  if (!clock) {
+    clock = { timer: 0, since: now, visible: FLOAT_LIFE_MS, waiting: MAX_WAIT_MS };
+    live.set(word, clock);
+  } else {
+    window.clearTimeout(clock.timer);
+    if (placed) clock.waiting -= now - clock.since;
+    else clock.visible -= now - clock.since;
   }
   word.dataset.placed = state;
-  const limit = Number(word.dataset.born) + MAX_FLOAT_AGE - now;
-  const timer = window.setTimeout(() => word.remove(), placed ? Math.min(limit, remaining) : limit);
-  clocks.set(word, { timer, since: now, remaining });
+  clock.since = now;
+  clock.timer = window.setTimeout(
+    () => {
+      live.delete(word);
+      word.remove();
+    },
+    placed ? clock.visible : clock.waiting,
+  );
 }
 
 interface Watch {
@@ -281,7 +293,7 @@ function checkFloats(root: HTMLElement, floats: HTMLElement[]): void {
     // leave it alone rather than re-placing it against a zero-size unit.
     if (!hostOf(f)) continue;
     if (f.dataset.placed === '1' && !hits(f, floats, ui)) continue;
-    setPlaced(f, layoutFloat(rail, f, ui));
+    setPlaced(root, f, layoutFloat(rail, f, ui));
   }
 }
 
@@ -377,6 +389,7 @@ interface RootFx {
   /** Per-unit time (ms, performance clock) when its next float slot opens. */
   free: Map<string, number>;
   pending: Set<Pending>;
+  live: Map<HTMLElement, FloatClock>;
 }
 
 const fxState = new WeakMap<HTMLElement, RootFx>();
@@ -384,7 +397,7 @@ const fxState = new WeakMap<HTMLElement, RootFx>();
 function stateFor(root: HTMLElement): RootFx {
   let s = fxState.get(root);
   if (!s) {
-    s = { free: new Map(), pending: new Set() };
+    s = { free: new Map(), pending: new Set(), live: new Map() };
     fxState.set(root, s);
   }
   return s;
@@ -399,10 +412,15 @@ export function clearFloats(root: HTMLElement): void {
   const s = fxState.get(root);
   if (s) {
     for (const p of s.pending) window.clearTimeout(p.timer);
+    // A dead unit may already have been removed from the combat DOM.
+    for (const [word, clock] of s.live) {
+      window.clearTimeout(clock.timer);
+      word.remove();
+    }
+    s.live.clear();
     s.pending.clear();
     s.free.clear();
   }
-  root.querySelectorAll('.float').forEach((n) => n.remove());
   unwatch(root);
 }
 
@@ -464,7 +482,7 @@ function float(
       n.textContent = p.fmt(p.amount, p.count);
       n.setAttribute('aria-hidden', 'true');
       rail.append(n);
-      setPlaced(n, layoutFloat(rail, n));
+      setPlaced(root, n, layoutFloat(rail, n));
       watchFloats(root);
     },
     Math.max(0, at - now),

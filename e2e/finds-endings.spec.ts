@@ -645,91 +645,130 @@ test('the first reduced-motion relic fits after the status line wraps', async ({
 
 // Two successive panels can briefly take the last free line. A collision
 // test alone would pass if every damage number silently vanished.
-for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-  test(`crowded Warden feedback stays readable through both relics (${reducedMotion})`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 305, height: 305 });
-    await page.emulateMedia({ reducedMotion });
-    await openRelicFight(page);
-    const probe = await page.evaluateHandle(() => {
-      const visibleMs = new Map<HTMLElement, number>();
-      const failures = new Set<string>();
-      let previous = performance.now();
-      let frame = 0;
-      const sample = (now: number) => {
-        const elapsed = Math.max(0, now - previous);
-        previous = now;
-        const ui = Array.from(
-          document.querySelectorAll(
-            '.hud, .console, .status-line, .plate, .intent, .badge, [data-testid="relic-callout"]',
-          ),
-        )
-          .map((node) => node.getBoundingClientRect())
-          .filter((box) => box.width && box.height);
-        for (const label of document.querySelectorAll<HTMLElement>('.float')) {
-          const css = getComputedStyle(label);
-          if (css.visibility === 'hidden') {
-            if (css.animationPlayState !== 'paused')
-              failures.add(`${label.textContent} fading while hidden`);
-            continue;
-          }
-          if (Number(css.opacity) < 0.3) continue;
-          const a = label.getBoundingClientRect();
-          if (
-            !a.width ||
-            !a.height ||
-            a.left < 0 ||
-            a.right > innerWidth ||
-            a.top < 0 ||
-            a.bottom > innerHeight
+for (const [width, height] of [
+  [305, 305],
+  [305, 290],
+  [320, 290],
+  [305, 270],
+  [305, 250],
+]) {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`crowded Warden feedback stays readable through both relics (${reducedMotion}, ${width}x${height})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion });
+      await openRelicFight(page);
+      const probe = await page.evaluateHandle(() => {
+        const visibleMs = new Map<HTMLElement, number>();
+        const failures = new Set<string>();
+        const panels = new Set<string>();
+        let previous = new Set<HTMLElement>();
+        let lastFrame = performance.now();
+        let frame = 0;
+        const sample = (now: number) => {
+          const elapsed = Math.max(0, now - lastFrame);
+          lastFrame = now;
+          const seen = new Set<HTMLElement>();
+          const ui = Array.from(
+            document.querySelectorAll(
+              '.hud, .hud button, .combat-relic, .dread, .console, .status-line, .plate, .unit-name, .unit .bar, .intent, .badge',
+            ),
           )
-            failures.add(`${label.textContent} clipped`);
-          if (
-            ui.some(
-              (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+            .map((node) => node.getBoundingClientRect())
+            .filter((box) => box.width && box.height);
+          const check = (el: HTMLElement, name: string) => {
+            const a = el.getBoundingClientRect();
+            if (
+              !a.width ||
+              !a.height ||
+              a.left < 0 ||
+              a.right > innerWidth ||
+              a.top < 0 ||
+              a.bottom > innerHeight
             )
-          )
-            failures.add(`${label.textContent} overlaps`);
-          ui.push(a);
-          visibleMs.set(label, (visibleMs.get(label) ?? 0) + elapsed);
-        }
+              failures.add(`${name} clipped`);
+            if (
+              ui.some(
+                (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+              )
+            )
+              failures.add(`${name} overlaps`);
+            ui.push(a);
+          };
+          const hud = document.querySelector('.hud')!.getBoundingClientRect();
+          for (const intent of document.querySelectorAll('.intent')) {
+            const box = intent.getBoundingClientRect();
+            if (box.height && box.top < hud.bottom) failures.add('intent crosses HUD');
+          }
+          const panel = document.querySelector<HTMLElement>('[data-callout-relic]:not([hidden])');
+          if (panel) {
+            const id = panel.dataset.calloutRelic!;
+            check(panel, id);
+            if (
+              panel.scrollWidth > panel.clientWidth + 1 ||
+              panel.scrollHeight > panel.clientHeight + 1
+            )
+              failures.add(`${id} content clipped`);
+            if (
+              Number(getComputedStyle(panel).opacity) >= 0.3 &&
+              panel.querySelector('.relic-callout-name')?.getClientRects().length
+            )
+              panels.add(id);
+          }
+          for (const label of document.querySelectorAll<HTMLElement>('.float')) {
+            const css = getComputedStyle(label);
+            if (css.visibility === 'hidden') {
+              if (css.animationPlayState !== 'paused')
+                failures.add(`${label.textContent} fading while hidden`);
+              continue;
+            }
+            if (Number(css.opacity) < 0.3) continue;
+            check(label, label.textContent ?? 'float');
+            seen.add(label);
+            // Never count the last hidden frame toward the first visible one.
+            visibleMs.set(label, (visibleMs.get(label) ?? 0) + (previous.has(label) ? elapsed : 0));
+          }
+          previous = seen;
+          frame = requestAnimationFrame(sample);
+        };
         frame = requestAnimationFrame(sample);
-      };
-      frame = requestAnimationFrame(sample);
-      return { visibleMs, failures, stop: () => cancelAnimationFrame(frame) };
+        return { visibleMs, failures, panels, stop: () => cancelAnimationFrame(frame) };
+      });
+      await triggerBothRelics(page);
+      await expect(page.getByTestId('relic-callout')).toHaveAttribute(
+        'data-callout-relic',
+        'bulwarkDynamo',
+        { timeout: 5000 },
+      );
+      await expect(page.getByTestId('relic-callout')).toBeHidden({ timeout: 5000 });
+      await expect(page.locator('.float')).toHaveCount(0, { timeout: 10000 });
+      const report = await probe.evaluate(({ stop, visibleMs, failures, panels }) => {
+        stop();
+        const words = Array.from(visibleMs, ([el, ms]) => ({ text: el.textContent, ms }));
+        return { words, failures: [...failures], panels: [...panels] };
+      });
+      expect.soft(report.failures).toEqual([]);
+      expect(report.panels).toEqual(['cinderTally', 'bulwarkDynamo']);
+      expect(report.words.map((w) => w.text).sort()).toEqual(
+        [
+          '+vulnerable',
+          '+vulnerable',
+          '-5',
+          '-30',
+          '+5 block',
+          '+5 block',
+          '+5 block',
+          'Cinder Tally',
+          'Bulwark Dynamo',
+        ].sort(),
+      );
+      expect(
+        report.words.filter((w) => w.ms < 900),
+        'each word remains readable for its fade',
+      ).toEqual([]);
     });
-    await triggerBothRelics(page);
-    await expect(page.getByTestId('relic-callout')).toHaveAttribute(
-      'data-callout-relic',
-      'bulwarkDynamo',
-      { timeout: 5000 },
-    );
-    await expect(page.locator('.float')).toHaveCount(0, { timeout: 10000 });
-    const report = await probe.evaluate(({ stop, visibleMs, failures }) => {
-      stop();
-      const words = Array.from(visibleMs, ([el, ms]) => ({ text: el.textContent, ms }));
-      return { words, failures: [...failures] };
-    });
-    expect(report.failures).toEqual([]);
-    expect(report.words.map((w) => w.text).sort()).toEqual(
-      [
-        '+vulnerable',
-        '+vulnerable',
-        '-5',
-        '-30',
-        '+5 block',
-        '+5 block',
-        '+5 block',
-        'Cinder Tally',
-        'Bulwark Dynamo',
-      ].sort(),
-    );
-    expect(
-      report.words.filter((w) => w.ms < 900),
-      'each word remains readable for its fade',
-    ).toEqual([]);
-  });
+  }
 }
 
 for (const vp of [
